@@ -5,8 +5,9 @@ import { signOut } from "@/app/actions/auth";
 import { createHotelByAdmin, updateHotelStatusByAdmin, approveCancellationAndIssueRefund, reconcileRefundOperation } from "@/app/actions/admin";
 
 type Hotel = { id: string; name: string; city: string; address: string; status: string; created_at: string };
+type RefundOperation = { id: string; booking_code: string; hotel_name: string; provider_payment_id: string; provider_refund_id: string | null; cancellation_reason: string; updated_at: string; status: string; amount_paise: number };
 
-export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ error?: string; created?: string; updated?: string; refund?: string }> }) {
+export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ error?: string; created?: string; updated?: string; refund?: string; reconciled?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
