@@ -104,6 +104,17 @@ export async function updateRoomOperationalStatus(formData: FormData) {
     redirect("/partner/dashboard?error=You%20are%20not%20authorized%20to%20manage%20this%20room");
   }
 
+  const transitions: Record<string, string[]> = {
+    ready: ["cleaning", "maintenance"],
+    available: ["cleaning", "maintenance"],
+    cleaning: ["inspection"],
+    inspection: ["ready", "cleaning"],
+    maintenance: ["inspection"],
+  };
+  if (!(transitions[room.operational_status] ?? []).includes(nextStatus)) {
+    redirect("/partner/dashboard?error=Invalid%20housekeeping%20step.%20Follow%20the%20room%20workflow");
+  }
+
   const { data: activeStay } = await supabase.from("bookings")
     .select("id").eq("room_id", roomId).eq("status", "checked_in").limit(1);
   if (activeStay?.length) {
