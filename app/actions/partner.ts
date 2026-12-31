@@ -12,11 +12,22 @@ async function getApprovedHotel() {
   const { data, error } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (error || !userId) redirect("/partner/login");
-  const { data: hotels } = await supabase.from("hotels")
-    .select("id,status").eq("owner_user_id", userId)
-    .eq("status", "approved").order("created_at", { ascending: false }).limit(1);
-  if (!hotels?.[0]) redirect("/partner/dashboard?error=Your%20property%20must%20be%20approved%20before%20inventory%20setup");
-  return { supabase, hotelId: hotels[0].id };
+  const { data: owned } = await supabase.from("hotels")
+    .select("id,status").eq("owner_user_id", userId).eq("status", "approved")
+    .order("created_at", { ascending: false }).limit(1);
+  let hotelId = owned?.[0]?.id;
+  if (!hotelId) {
+    const { data: assignments } = await supabase.from("user_roles")
+      .select("hotel_id").eq("user_id", userId).eq("role", "hotel_owner").limit(1);
+    const assignedId = assignments?.[0]?.hotel_id;
+    if (assignedId) {
+      const { data: assignedHotel } = await supabase.from("hotels")
+        .select("id").eq("id", assignedId).eq("status", "approved").maybeSingle();
+      hotelId = assignedHotel?.id;
+    }
+  }
+  if (!hotelId) redirect("/partner/dashboard?error=Only%20an%20approved%20hotel%20owner%20can%20manage%20inventory");
+  return { supabase, hotelId };
 }
 
 export async function createRoomCategory(formData: FormData) {
