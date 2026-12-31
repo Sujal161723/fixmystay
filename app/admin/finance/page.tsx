@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 import { updatePayoutStatus } from "@/app/actions/admin-finance";
 const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n/100);
-export default async function AdminFinance({searchParams}:{searchParams:Promise<{error?:string;updated?:string}>}){\n const params=await searchParams;
+export default async function AdminFinance({searchParams}:{searchParams:Promise<{error?:string;updated?:string}>}){
+ const params=await searchParams;
  const supabase=await createClient();const {data:claims}=await supabase.auth.getClaims();const uid=claims?.claims?.sub;if(!uid)redirect("/admin/login");
  const {data:roles}=await supabase.from("user_roles").select("role").eq("user_id",uid).in("role",["super_admin","finance_manager"]).limit(2);if(!roles?.length)redirect("/admin/login?error=Finance%20access%20required");
  const [{data:payouts},{data:payments}]=await Promise.all([
