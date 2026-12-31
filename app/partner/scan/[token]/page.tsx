@@ -1,0 +1,19 @@
+import Link from "next/link";
+import { createHash } from "crypto";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { checkInBooking } from "@/app/actions/partner";
+
+export default async function PartnerQrScanPage({params}:{params:Promise<{token:string}>}) {
+ const {token}=await params;
+ if(!/^[a-f0-9]{64}$/i.test(token)) return <main className="auth-page"><section className="auth-card"><h1>Invalid QR pass</h1><Link href="/partner/dashboard">Back to partner dashboard</Link></section></main>;
+ const supabase=await createClient();
+ const {data:claims,error:authError}=await supabase.auth.getClaims();
+ if(authError||!claims?.claims?.sub) redirect("/partner/login");
+ const tokenHash=createHash("sha256").update(token).digest("hex");
+ const {data,error}=await supabase.rpc("partner_lookup_passport_token",{p_token_hash:tokenHash});
+ const booking=Array.isArray(data)?data[0]:data;
+ if(error||!booking) return <main className="auth-page"><section className="auth-card"><p className="auth-kicker">FIXMYSTAY RECEPTION</p><h1>QR pass unavailable</h1><p>This pass may have expired, been replaced, or may belong to another property. Ask the guest to refresh their QR pass.</p><Link className="back-link" href="/partner/dashboard">Back to partner dashboard</Link></section></main>;
+ const date=(value:string)=>new Date(value).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});
+ return <main className="passport-shell"><header className="passport-header"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><Link className="back-link" href="/partner/dashboard">Partner dashboard</Link></header><section className="passport-wrap"><div className="passport-top"><div><p className="auth-kicker">RECEPTION · QR VERIFICATION</p><h1>Booking verified</h1><p>Valid token matched to this property's booking.</p></div><span className={"booking-status booking-"+booking.status}>{booking.status.replace(/_/g," ")}</span></div><article className="passport-card"><div className="passport-card-head"><div><span>BOOKING REFERENCE</span><strong>{booking.booking_code}</strong></div><span className="passport-mark">FIXMY<br/>STAY</span></div><div className="passport-details"><div><span>GUEST</span><strong>{booking.guest_name}</strong></div><div><span>MOBILE</span><strong>{booking.guest_phone}</strong></div><div><span>PROPERTY</span><strong>{booking.hotel_name}</strong></div><div><span>ROOM</span><strong>{booking.room_code}</strong></div><div><span>CHECK-IN</span><strong>{date(booking.check_in)}</strong></div><div><span>CHECK-OUT</span><strong>{date(booking.check_out)}</strong></div></div></article>{booking.status==="confirmed"&&<section className="passport-events"><h2>Guest identity verification</h2><p className="passport-footnote">Compare the guest in person with their original valid photo ID. Do not photograph or upload identity documents into this workflow.</p><form action={checkInBooking} className="booking-checkin"><input type="hidden" name="booking_id" value={booking.booking_id}/><label><input type="checkbox" name="identity_verified" value="yes" required/> I physically checked the guest's original photo ID and confirmed the booking guest.</label><button type="submit">Verify identity & check in</button></form></section>}{booking.status==="checked_in"&&<section className="passport-events"><h2>Guest is checked in</h2><p className="passport-footnote">This booking has already completed check-in. Use the partner dashboard for checkout.</p><Link className="back-link" href="/partner/dashboard">Open partner dashboard</Link></section>}<p className="passport-footnote">QR token is short-lived and can be refreshed by the guest. This screen is available only to authorized staff of the booking property.</p></section></main>;
+}
