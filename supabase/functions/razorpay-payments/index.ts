@@ -189,7 +189,7 @@ Deno.serve(async (req) => {
     if (!["payment.captured", "payment.failed"].includes(String(event.event ?? ""))) return json({ received: true, ignored: true });
     const payment = asRecord(asRecord(event.payload).payment).entity;
     const expectedStatus = String(event.event) === "payment.captured" ? "captured" : "failed";
-    if (!isValidPaymentEvent(event.event, payment)) return json({ error: "Malformed payment event" }, 400);
+    if (!isValidPaymentEvent(String(event.event ?? ""), payment)) return json({ error: "Malformed payment event" }, 400);
     const eventId = req.headers.get("x-razorpay-event-id") ?? "";
     if (expectedStatus === "failed" && !eventId) return json({ error: "Missing Razorpay event id" }, 400);
     const rpcName = expectedStatus === "captured" ? "webhook_confirm_razorpay_payment" : "webhook_mark_razorpay_payment_failed";
