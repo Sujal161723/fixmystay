@@ -85,11 +85,15 @@ Deno.serve(async (req) => {
     const payment = event.payload?.payment?.entity;
     const expectedStatus = event.event === "payment.captured" ? "captured" : "failed";
     if (!isValidPaymentEvent(event.event, payment)) return json({ error: "Malformed payment event" }, 400);
+    const eventId = req.headers.get("x-razorpay-event-id") ?? "";
+    if (expectedStatus === "failed" && !eventId) return json({ error: "Missing Razorpay event id" }, 400);
     const rpcName = expectedStatus === "captured" ? "webhook_confirm_razorpay_payment" : "webhook_mark_razorpay_payment_failed";
-    const { data, error } = await admin.rpc(rpcName, {
+    const rpcArgs = {
       p_order_id: payment.order_id, p_payment_id: payment.id,
       p_amount_paise: payment.amount, p_currency: payment.currency,
-    });
+      ...(expectedStatus === "failed" ? { p_event_id: eventId } : {}),
+    };
+    const { data, error } = await admin.rpc(rpcName, rpcArgs);
     if (error) return json({ error: "Payment reconciliation failed" }, 500);
     return json({ received: true, booking_payment_status: data });
   }
