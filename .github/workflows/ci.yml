@@ -36,7 +36,7 @@ jobs:
         with:
           deno-version: v2.x
       - name: Type-check Razorpay Edge Function
-        run: deno check supabase/functions/razorpay-payments/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/razorpay-payments/index.ts
       - name: Razorpay security tests
         run: deno test --allow-read supabase/functions/razorpay-payments/security_test.ts
       - name: TypeScript validation
