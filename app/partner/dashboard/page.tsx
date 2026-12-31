@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
-import { createPhysicalRoom, createRatePlan, createRoomCategory, updateRoomOperationalStatus, reassignBookingRoom } from "@/app/actions/partner";
+import { createPhysicalRoom, createRatePlan, createRoomCategory, updateRoomOperationalStatus, reassignBookingRoom, checkInBooking, checkOutBooking } from "@/app/actions/partner";
 
 type Params = { submitted?: string; saved?: string; error?: string };
 
@@ -33,7 +33,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
     supabase.from("room_categories").select("id,name,max_guests").eq("hotel_id", hotel.id).order("created_at"),
     supabase.from("rooms").select("id,room_code,operational_status,room_category_id,active").eq("hotel_id", hotel.id).order("room_code"),
     supabase.from("rate_plans").select("id,label,duration_minutes,price_paise,room_category_id,active").eq("hotel_id", hotel.id).order("duration_minutes"),
-    supabase.from("bookings").select("id,booking_code,guest_name,check_in,check_out,status,total_amount_paise,room_id").eq("hotel_id", hotel.id).order("check_in", { ascending: false }).limit(8),
+    supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at,guest_id_verified_at").eq("hotel_id", hotel.id).order("check_in", { ascending: false }).limit(8),
   ]) : [{ data: [] },{ data: [] },{ data: [] },{ data: [] }];
 
   const status = hotel.status === "pending_review" ? "Pending review" : hotel.status === "rejected" ? "Needs changes / rejected" : hotel.status;
@@ -45,7 +45,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
     <div className="partner-content">
       <div className="partner-heading"><div><p className="auth-kicker">PROPERTY OPERATIONS</p><h1>{hotel.name}</h1><p>{hotel.city} · Property management workspace</p></div><span className={approved ? "status-pill approved" : "status-pill"}>{status}</span></div>
       {submitted === "1" && <p className="auth-success">Your property application was submitted for review.</p>}
-      {saved && <p className="auth-success">{saved === "category" ? "Room category added." : saved === "room" ? "Physical room added." : saved === "rate" ? "Rate plan saved." : saved === "assignment" ? "Booking room reassigned." : "Housekeeping status updated."}</p>}
+      {saved && <p className="auth-success">{saved === "category" ? "Room category added." : saved === "room" ? "Physical room added." : saved === "rate" ? "Rate plan saved." : saved === "assignment" ? "Booking room reassigned." : saved === "checkin" ? "Guest checked in. Identity verification was logged." : saved === "checkout" ? "Guest checked out. Housekeeping can now process the room." : "Housekeeping status updated."}</p>}
       {message && <p className="auth-error">{message}</p>}
       {!approved ? <section className="partner-pending"><h2>Property verification in progress</h2><p>Room inventory and pricing setup unlock after FIXMYSTAY approves your property. This prevents unverified listings from becoming bookable.</p><div className="pending-steps"><span>01 · Application received</span><span>02 · Property verification</span><span>03 · Inventory setup</span><span>04 · Go live</span></div></section> : <>
         <section className="partner-metrics"><article><strong>{categories?.length ?? 0}</strong><span>Room categories</span></article><article><strong>{rooms?.length ?? 0}</strong><span>Physical rooms</span></article><article><strong>{rates?.length ?? 0}</strong><span>Rate plans</span></article><article><strong>{bookings?.length ?? 0}</strong><span>Recent bookings</span></article></section>
@@ -66,7 +66,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
               </form>}
             </article>;
           })}{!rooms?.length && <p className="empty-note">Add physical rooms to start housekeeping operations.</p>}</div>
-          <p className="housekeeping-note">Rooms with an active checked-in guest cannot be moved into housekeeping. Checkout and automatic room-state transitions will be added in the booking operations phase.</p>
+          <p className="housekeeping-note">Rooms with an active checked-in guest cannot be moved into housekeeping. After checkout, move the room through cleaning → inspection → ready.</p>
         </section>
         <div className="partner-grid">
           <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">ROOM SETUP</p><h2>Room categories</h2></div></div>{canManage ? <form action={createRoomCategory} className="partner-form"><label>Category name<input name="name" required placeholder="Deluxe AC"/></label><label>Maximum guests<input name="max_guests" type="number" min="1" max="20" defaultValue="2" required/></label><label>Description<textarea name="description" rows={2} placeholder="Bed type, room features..."/></label><button type="submit">Add category</button></form> : <p className="empty-note">Hotel staff access is view-only. Ask the property owner to update inventory.</p>}<div className="partner-list">{categories?.map((c) => <div className="partner-list-row" key={c.id}><strong>{c.name}</strong><span>Up to {c.max_guests} guests</span></div>)}{!categories?.length && <p className="empty-note">No room categories added yet.</p>}</div></section>
@@ -76,7 +76,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
             const assignedRoom = rooms?.find((room) => room.id === b.room_id);
             const candidates = rooms?.filter((room) => room.room_category_id === assignedRoom?.room_category_id && room.active !== false && ["ready", "available"].includes(room.operational_status)) ?? [];
             const canReassign = ["hold", "confirmed"].includes(b.status) && candidates.some((room) => room.id !== b.room_id);
-            return <div className="partner-list-row booking-row" key={b.id}><div><strong>{b.booking_code}</strong><small>{b.guest_name} · {new Date(b.check_in).toLocaleString("en-IN")}</small><small>Assigned room: {assignedRoom?.room_code ?? "Not found"}</small>{canReassign && <form action={reassignBookingRoom} className="booking-reassign"><input type="hidden" name="booking_id" value={b.id}/><select name="room_id" defaultValue={b.room_id} aria-label={"Assign room for booking " + b.booking_code}>{candidates.map((room) => <option value={room.id} key={room.id}>Room {room.room_code}</option>)}</select><button type="submit">Reassign</button></form>}</div><span>{b.status} · {money(b.total_amount_paise)}</span></div>;
+            return <div className="partner-list-row booking-row" key={b.id}><div><strong>{b.booking_code}</strong><small>{b.guest_name} · {new Date(b.check_in).toLocaleString("en-IN")}</small><small>Assigned room: {assignedRoom?.room_code ?? "Not found"}</small>{canReassign && <form action={reassignBookingRoom} className="booking-reassign"><input type="hidden" name="booking_id" value={b.id}/><select name="room_id" defaultValue={b.room_id} aria-label={"Assign room for booking " + b.booking_code}>{candidates.map((room) => <option value={room.id} key={room.id}>Room {room.room_code}</option>)}</select><button type="submit">Reassign</button></form>}</div><div className="booking-ops"><span className={"booking-status booking-" + b.status}>{b.status.replace(/_/g," ")} · {money(b.total_amount_paise)}</span>{b.status === "confirmed" && <form action={checkInBooking} className="booking-checkin"><input type="hidden" name="booking_id" value={b.id}/><label><input type="checkbox" name="identity_verified" value="yes" required/> Guest identity checked against original ID</label><button type="submit">Confirm check-in</button></form>}{b.status === "checked_in" && <form action={checkOutBooking} className="booking-checkout"><input type="hidden" name="booking_id" value={b.id}/><input name="checkout_note" placeholder="Optional checkout note" maxLength={300}/><button type="submit">Check out guest</button></form>}{b.checked_in_at && <small>Checked in: {new Date(b.checked_in_at).toLocaleString("en-IN")}</small>}{b.checked_out_at && <small>Checked out: {new Date(b.checked_out_at).toLocaleString("en-IN")}</small>}</div></div>;
           })}{!bookings?.length && <p className="empty-note">No bookings yet. Booking operations will appear here when reservations start.</p>}</div></section>
         </div>
       </>}
