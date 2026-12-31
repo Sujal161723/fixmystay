@@ -36,6 +36,30 @@ Deno.serve(async (req) => {
   const keySecret = Deno.env.get("RAZORPAY_KEY_SECRET");
   const webhookSecret = Deno.env.get("RAZORPAY_WEBHOOK_SECRET");
 
+  if (url.pathname.endsWith("/verify")) {
+    if (!keyId || !keySecret) return json({ error: "Razorpay is not configured" }, 503);
+    const authHeader = req.headers.get("authorization") ?? "";
+    const token = authHeader.replace(/^Bearer\\s+/i, "");
+    if (!token) return json({ error: "Sign in required" }, 401);
+    const userClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: "Bearer " + token } } });
+    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+    if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
+    let body: any;
+    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    const orderId = String(body.razorpay_order_id ?? "");
+    const paymentId = String(body.razorpay_payment_id ?? "");
+    const signature = String(body.razorpay_signature ?? "");
+    if (!/^order_[A-Za-z0-9]+$/.test(orderId) || !/^pay_[A-Za-z0-9]+$/.test(paymentId) || !/^[a-f0-9]{64}$/i.test(signature)) return json({ error: "Invalid payment verification details" }, 400);
+    const expected = await hmac(keySecret, orderId + "|" + paymentId);
+    if (!safeEqual(signature.toLowerCase(), expected.toLowerCase())) return json({ error: "Invalid payment signature" }, 401);
+    const paymentResponse = await fetch("https://api.razorpay.com/v1/payments/" + paymentId, { headers: { Authorization: "Basic " + btoa(keyId + ":" + keySecret) } });
+    const payment = await paymentResponse.json();
+    if (!paymentResponse.ok || payment.order_id !== orderId || payment.status !== "captured") return json({ error: "Payment is not yet captured. Booking remains unconfirmed." }, 409);
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const { data, error } = await admin.rpc("webhook_confirm_razorpay_payment", { p_order_id: orderId, p_payment_id: paymentId, p_amount_paise: payment.amount, p_currency: payment.currency });
+    if (error) return json({ error: "Payment reconciliation failed" }, 500);
+    return json({ verified: true, booking_payment_status: data });
+  }
   if (url.pathname.endsWith("/webhook")) {
     if (!webhookSecret) return json({ error: "Webhook is not configured" }, 503);
     const raw = await req.text();
