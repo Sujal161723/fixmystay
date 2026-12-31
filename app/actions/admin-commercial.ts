@@ -47,8 +47,9 @@ export async function createFeaturedSlot(formData: FormData) {
   const startsAt = String(formData.get("starts_at") ?? "").trim();
   const expiresAt = String(formData.get("expires_at") ?? "").trim();
   const amountRupees = Number(formData.get("amount_rupees"));
-  const start = new Date(startsAt);
-  const end = new Date(expiresAt);
+  const localDateTime = (value: string) => /^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(value) ? new Date(value + ":00+05:30") : new Date(NaN);
+  const start = localDateTime(startsAt);
+  const end = localDateTime(expiresAt);
   if (!/^[0-9a-f-]{36}$/i.test(hotelId) || !startsAt || !expiresAt ||
       Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || end <= start ||
       !Number.isSafeInteger(amountRupees) || amountRupees < 0 || amountRupees > 100000000) {
