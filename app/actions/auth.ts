@@ -1,10 +1,16 @@
 "use server";
 
+import { randomUUID } from "crypto";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
+function value(formData: FormData, key: string) {
+  return String(formData.get(key) ?? "").trim();
+}
+
 async function signInAndCheckRole(formData: FormData, allowedRoles: string[], destination: string, errorPath: string) {
-  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const email = value(formData, "email").toLowerCase();
   const password = String(formData.get("password") ?? "");
   if (!email || !password) redirect(`${errorPath}?error=Enter%20your%20email%20and%20password`);
 
@@ -13,11 +19,15 @@ async function signInAndCheckRole(formData: FormData, allowedRoles: string[], de
   if (error || !data.user) redirect(`${errorPath}?error=Invalid%20email%20or%20password`);
 
   const { data: roleRows, error: roleError } = await supabase
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", data.user.id);
-
+    .from("user_roles").select("role").eq("user_id", data.user.id);
   const hasRole = !roleError && (roleRows ?? []).some((row) => allowedRoles.includes(row.role));
+
+  if (!hasRole && errorPath === "/partner/login") {
+    const { data: applications } = await supabase.from("hotels")
+      .select("id").eq("owner_user_id", data.user.id).limit(1);
+    if (applications && applications.length > 0) redirect(destination);
+  }
+
   if (!hasRole) {
     await supabase.auth.signOut();
     redirect(`${errorPath}?error=This%20account%20is%20not%20authorized%20for%20this%20portal`);
@@ -31,6 +41,72 @@ export async function partnerLogin(formData: FormData) {
 
 export async function adminLogin(formData: FormData) {
   await signInAndCheckRole(formData, ["admin", "super_admin"], "/admin/dashboard", "/admin/login");
+}
+
+export async function customerSignup(formData: FormData) {
+  const name = value(formData, "name");
+  const phone = value(formData, "phone");
+  const email = value(formData, "email").toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  if (name.length < 2 || !/^[6-9]\d{9}$/.test(phone) || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8) {
+    redirect("/signup?error=Enter%20valid%20details.%20Password%20must%20be%20at%20least%208%20characters.");
+  }
+
+  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email, password,
+    options: { emailRedirectTo: `${origin}/auth/confirm?next=/account`, data: { display_name: name, phone } },
+  });
+  if (error) redirect("/signup?error=Could%20not%20create%20account.%20Check%20your%20details%20or%20try%20signing%20in.");
+  redirect("/auth/check-email?type=customer");
+}
+
+export async function partnerSignup(formData: FormData) {
+  const name = value(formData, "name");
+  const phone = value(formData, "phone");
+  const email = value(formData, "email").toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  if (name.length < 2 || !/^[6-9]\d{9}$/.test(phone) || !/^\S+@\S+\.\S+$/.test(email) || password.length < 8) {
+    redirect("/partner/signup?error=Enter%20valid%20details.%20Password%20must%20be%20at%20least%208%20characters.");
+  }
+
+  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email, password,
+    options: { emailRedirectTo: `${origin}/auth/confirm?next=/partner/apply`, data: { display_name: name, phone } },
+  });
+  if (error) redirect("/partner/signup?error=Could%20not%20create%20account.%20Check%20your%20details%20or%20try%20signing%20in.");
+  redirect("/auth/check-email?type=partner");
+}
+
+export async function submitHotelApplication(formData: FormData) {
+  const supabase = await createClient();
+  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (claimsError || !userId) redirect("/partner/login?error=Please%20sign%20in%20to%20continue");
+
+  const name = value(formData, "hotel_name");
+  const address = value(formData, "address");
+  const city = value(formData, "city");
+  const locality = value(formData, "locality");
+  const pincode = value(formData, "pincode");
+  const contactName = value(formData, "contact_name");
+  const phone = value(formData, "phone");
+  if (name.length < 3 || address.length < 8 || city.length < 2 || contactName.length < 2 || !/^[6-9]\d{9}$/.test(phone) || (pincode && !/^\d{6}$/.test(pincode))) {
+    redirect("/partner/apply?error=Please%20check%20the%20required%20fields");
+  }
+
+  const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)}-${randomUUID().slice(0, 8)}`;
+  const { error } = await supabase.from("hotels").insert({
+    owner_user_id: userId, name, slug, address, locality: locality || null,
+    city, state: "Maharashtra", pincode: pincode || null,
+    status: "pending_review", management_model: "marketplace",
+    description: `Partner application submitted by ${contactName}. Contact: ${phone}.`,
+  });
+  if (error) redirect("/partner/apply?error=Application%20could%20not%20be%20submitted.%20Please%20contact%20support.");
+  redirect("/partner/dashboard?submitted=1");
 }
 
 export async function signOut() {
