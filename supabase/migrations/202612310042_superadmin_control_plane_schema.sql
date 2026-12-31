@@ -216,7 +216,11 @@ with check (exists(select 1 from public.user_roles ur where ur.user_id=(select a
 create policy "super admins manage customer flags" on public.customer_account_flags for all to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
-create policy "support agents manage customer flags" on public.customer_account_flags for all to authenticated
+create policy "support agents read customer flags" on public.customer_account_flags for select to authenticated
+using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
+create policy "support agents create customer flags" on public.customer_account_flags for insert to authenticated
+with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
+create policy "support agents update customer flags" on public.customer_account_flags for update to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
 
