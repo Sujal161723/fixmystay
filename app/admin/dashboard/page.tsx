@@ -20,12 +20,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     supabase.from("hotels").select("id,name,city,address,status,created_at").order("created_at", { ascending: false }),
     supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,hotel_id").order("created_at", { ascending: false }).limit(20),
     supabase.from("payment_attempts").select("id,booking_id,provider_order_id,provider_payment_id,amount_paise,currency,status,provider_refund_id,created_at").order("created_at", { ascending: false }).limit(20),
-    supabase.from("booking_cancellation_requests").select("id,booking_id,hotel_id,reason,status,partner_note,created_at").order("created_at", { ascending: false }).limit(20),\n    supabase.rpc("admin_list_refund_operations"),
+    supabase.from("booking_cancellation_requests").select("id,booking_id,hotel_id,reason,status,partner_note,created_at").order("created_at", { ascending: false }).limit(20),
+    supabase.rpc("admin_list_refund_operations"),
   ]);
   const hotels = (hotelsData ?? []) as Hotel[];
   const bookings = bookingsData ?? [];
   const payments = paymentsData ?? [];
-  const cancellations = cancellationData ?? [];\n  const refunds = refundData ?? [];
+  const cancellations = cancellationData ?? [];
+  const refunds = refundData ?? [];
   const pending = hotels.filter((h) => ["pending_review", "draft"].includes(h.status)).length;
   const approved = hotels.filter((h) => h.status === "approved").length;
   const suspended = hotels.filter((h) => h.status === "suspended").length;
