@@ -207,8 +207,6 @@ using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.u
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
 create policy "finance managers read payout items" on public.hotel_payout_items for select to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
-create policy "finance managers create payout items" on public.hotel_payout_items for insert to authenticated
-with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
 
 create policy "super admins manage promos" on public.promo_codes for all to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
