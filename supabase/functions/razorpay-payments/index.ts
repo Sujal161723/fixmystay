@@ -68,11 +68,22 @@ Deno.serve(async (req) => {
     if (!safeEqual(supplied, expected)) return json({ error: "Invalid webhook signature" }, 401);
     let event: any;
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (event.event === "refund.processed") {
+      const refund = event.payload?.refund?.entity;
+      if (!refund?.payment_id || !refund?.id || refund.status !== "processed" || !Number.isInteger(refund.amount)) {
+        return json({ error: "Malformed processed refund event" }, 400);
+      }
+      const { data, error } = await admin.rpc("webhook_mark_razorpay_refund_processed", {
+        p_payment_id: refund.payment_id, p_refund_id: refund.id, p_refund_amount_paise: refund.amount,
+      });
+      if (error) return json({ error: "Refund reconciliation failed" }, 500);
+      return json({ received: true, refund_status: data });
+    }
     if (!["payment.captured", "payment.failed"].includes(event.event)) return json({ received: true, ignored: true });
     const payment = event.payload?.payment?.entity;
     const expectedStatus = event.event === "payment.captured" ? "captured" : "failed";
     if (!payment?.order_id || !payment?.id || payment.status !== expectedStatus) return json({ error: "Malformed payment event" }, 400);
-    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const rpcName = expectedStatus === "captured" ? "webhook_confirm_razorpay_payment" : "webhook_mark_razorpay_payment_failed";
     const { data, error } = await admin.rpc(rpcName, {
       p_order_id: payment.order_id, p_payment_id: payment.id,
