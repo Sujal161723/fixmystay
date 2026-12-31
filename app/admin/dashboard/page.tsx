@@ -16,16 +16,16 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     .eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).limit(1);
   if (!roleRows?.length) redirect("/admin/login?error=Super%20Admin%20access%20required");
 
-  const [{ data: hotelsData, error: hotelsError }, { data: bookingsData, error: bookingsError }, { data: paymentsData, error: paymentsError }, { data: cancellationData, error: cancellationError }] = await Promise.all([
+  const [{ data: hotelsData, error: hotelsError }, { data: bookingsData, error: bookingsError }, { data: paymentsData, error: paymentsError }, { data: cancellationData, error: cancellationError }, { data: refundData, error: refundError }] = await Promise.all([
     supabase.from("hotels").select("id,name,city,address,status,created_at").order("created_at", { ascending: false }),
     supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,hotel_id").order("created_at", { ascending: false }).limit(20),
     supabase.from("payment_attempts").select("id,booking_id,provider_order_id,provider_payment_id,amount_paise,currency,status,provider_refund_id,created_at").order("created_at", { ascending: false }).limit(20),
-    supabase.from("booking_cancellation_requests").select("id,booking_id,hotel_id,reason,status,partner_note,created_at").order("created_at", { ascending: false }).limit(20),
+    supabase.from("booking_cancellation_requests").select("id,booking_id,hotel_id,reason,status,partner_note,created_at").order("created_at", { ascending: false }).limit(20),\n    supabase.rpc("admin_list_refund_operations"),
   ]);
   const hotels = (hotelsData ?? []) as Hotel[];
   const bookings = bookingsData ?? [];
   const payments = paymentsData ?? [];
-  const cancellations = cancellationData ?? [];
+  const cancellations = cancellationData ?? [];\n  const refunds = refundData ?? [];
   const pending = hotels.filter((h) => ["pending_review", "draft"].includes(h.status)).length;
   const approved = hotels.filter((h) => h.status === "approved").length;
   const suspended = hotels.filter((h) => h.status === "suspended").length;
@@ -95,6 +95,14 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         </div>)}{!payments.length && !paymentsError && <p className="empty-note">No payment attempts have been recorded yet.</p>}</div>
       </section>
       <section className="partner-panel" style={{marginTop:16}}><div className="panel-heading"><p className="auth-kicker">CANCELLATION MONITOR</p><h2>Customer cancellation requests</h2><p>Approve only after checking the reason and booking. Full refund is initiated through Razorpay; the room remains blocked until the signed processed-refund webhook confirms completion.</p></div>{cancellationError && <p className="auth-error">Cancellation requests could not be loaded.</p>}<div className="partner-list">{cancellations.map((request) => <div className="partner-list-row booking-row" key={request.id}><div><strong>{bookings.find((b) => b.id === request.booking_id)?.booking_code ?? "Booking request"}</strong><small>{hotelName(request.hotel_id)}</small><small>{request.reason}</small>{request.partner_note && <small>{request.partner_note}</small>}<small>{date(request.created_at)}</small></div><div className="booking-ops"><span className="booking-status booking-hold">{request.status.replace(/_/g," ")}</span>{request.status === "under_review" && <form action={approveCancellationAndIssueRefund}><input type="hidden" name="cancellation_request_id" value={request.id}/><button type="submit">Approve & issue full refund</button></form>}</div></div>)}{!cancellations.length && !cancellationError && <p className="empty-note">No cancellation requests have been submitted.</p>}</div></section>
+      <section className="partner-panel" style={{marginTop:16}}>
+        <div className="panel-heading"><p className="auth-kicker">REFUND RECONCILIATION</p><h2>Provider refund operations</h2><p>Failed refunds require provider-side investigation. Do not issue a second refund until the original Razorpay refund is confirmed as failed.</p></div>
+        {refundError && <p className="auth-error">Refund operations could not be loaded. Check the admin reconciliation RPC and access.</p>}
+        <div className="partner-list">{refunds.map((refund: any) => <div className="partner-list-row booking-row" key={refund.id}>
+          <div><strong>{refund.booking_code} · {refund.hotel_name}</strong><small>Payment: {refund.provider_payment_id}</small><small>Refund: {refund.provider_refund_id || "Provider reference pending"}</small><small>{refund.cancellation_reason}</small><small>Updated {date(refund.updated_at)}</small></div>
+          <div className="booking-ops"><span className={"booking-status booking-" + refund.status}>{String(refund.status).replace(/_/g," ")}</span><strong>{money(Number(refund.amount_paise))}</strong>{refund.status === "failed" && <small>Manual review required. Verify Razorpay Dashboard before any retry.</small>}</div>
+        </div>)}{!refunds.length && !refundError && <p className="empty-note">No refund operations have been recorded.</p>}</div>
+      </section>
       <p className="partner-footnote">Real production data only. No demo properties or fabricated bookings are inserted.</p>
     </div>
   </main>;
