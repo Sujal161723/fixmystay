@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
-import { adminCreateCategory, adminCreateRoom, adminCreateRate } from "@/app/actions/admin-inventory";\nimport { adminUploadHotelPhoto } from "@/app/actions/admin-photos";
+import { adminCreateCategory, adminCreateRoom, adminCreateRate } from "@/app/actions/admin-inventory";
+import { adminUploadHotelPhoto } from "@/app/actions/admin-photos";
 
 export default async function AdminHotelInventory({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<{error?:string;saved?:string}>}) {
  const {id}=await params; const q=await searchParams; const supabase=await createClient();
@@ -14,7 +15,8 @@ export default async function AdminHotelInventory({params,searchParams}:{params:
  const [{data:cats},{data:rooms},{data:rates},{data:photos}]=await Promise.all([
  supabase.from("room_categories").select("id,name,max_guests,active").eq("hotel_id",id).order("created_at"),
  supabase.from("rooms").select("id,room_code,operational_status,room_category_id,active").eq("hotel_id",id).order("room_code"),
- supabase.from("rate_plans").select("id,label,duration_minutes,price_paise,room_category_id,active").eq("hotel_id",id).order("created_at")
+ supabase.from("rate_plans").select("id,label,duration_minutes,price_paise,room_category_id,active").eq("hotel_id",id).order("created_at"),
+ supabase.from("hotel_photos").select("id,storage_path,caption,is_primary,created_at").eq("hotel_id",id).order("created_at",{ascending:false})
  ]);
  const money=(n:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(n/100);
  return <main className="partner-shell"><header className="partner-header"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><div><span className="partner-chip">SUPER ADMIN</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header><div className="partner-content"><Link className="text-link" href="/admin/dashboard">← Back to hotels</Link><div className="partner-heading"><div><p className="auth-kicker">PROPERTY INVENTORY</p><h1>{hotel.name}</h1><p>{hotel.address} · {hotel.city}</p></div><span className={"status-pill "+(hotel.status==="approved"?"approved":"")}>{hotel.status.replace("_"," ")}</span></div>
