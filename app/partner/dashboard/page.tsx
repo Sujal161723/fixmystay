@@ -2,28 +2,60 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
+import { createPhysicalRoom, createRatePlan, createRoomCategory } from "@/app/actions/partner";
 
-export default async function PartnerDashboard({ searchParams }: { searchParams: Promise<{ submitted?: string }> }) {
-  const { submitted } = await searchParams;
+type Params = { submitted?: string; saved?: string; error?: string };
+
+export default async function PartnerDashboard({ searchParams }: { searchParams: Promise<Params> }) {
+  const { submitted, saved, error: message } = await searchParams;
   const supabase = await createClient();
-  const { data: claimsData, error } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub;
-  if (error || !userId) redirect("/partner/login");
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/partner/login");
 
-  const { data: roles } = await supabase.from("user_roles").select("role, hotel_id").eq("user_id", userId);
-  const role = roles?.find((item) => ["hotel_owner", "hotel_staff"].includes(item.role));
-  const { data: hotels } = await supabase.from("hotels").select("id,name,status,city").eq("owner_user_id", userId).order("created_at", { ascending: false }).limit(1);
-  const hotel = hotels?.[0];
-  if (!role && !hotel) redirect("/partner/apply");
+  const { data: roleRows } = await supabase.from("user_roles").select("role,hotel_id").eq("user_id", userId);
+  const { data: ownedHotels } = await supabase.from("hotels")
+    .select("id,name,status,city").eq("owner_user_id", userId)
+    .order("created_at", { ascending: false }).limit(1);
+  let hotel = ownedHotels?.[0] ?? null;
+  if (!hotel && roleRows?.length) {
+    const hotelId = roleRows.find((r) => ["hotel_owner","hotel_staff"].includes(r.role))?.hotel_id;
+    if (hotelId) {
+      const { data } = await supabase.from("hotels").select("id,name,status,city").eq("id", hotelId).maybeSingle();
+      hotel = data;
+    }
+  }
+  if (!hotel) redirect("/partner/apply");
 
-  const statusLabel = hotel?.status === "pending_review" ? "Pending review" : hotel?.status === "approved" ? "Approved" : hotel?.status === "rejected" ? "Needs changes / rejected" : hotel?.status ?? "Not submitted";
-  return <main className="auth-page"><section className="auth-card">
-    <p className="auth-kicker">FIXMYSTAY PARTNER WORKSPACE</p><h1>Partner dashboard</h1>
-    {submitted === "1" && <p className="auth-success" role="status">Your property application was submitted for review.</p>}
-    <p>{hotel ? "Your property application is available below." : "Your authorized partner account is active."}</p>
-    {hotel ? <><div className="dashboard-stat"><strong>{hotel.name}</strong><span>Property</span></div><div className="dashboard-stat"><strong>{hotel.city}</strong><span>City</span></div><div className="dashboard-stat"><strong>{statusLabel}</strong><span>Application status</span></div></> : <div className="dashboard-stat"><strong>{role?.role.replace("_", " ")}</strong><span>Account role</span></div>}
-    <p className="dashboard-note">Hotel approval, room inventory, bookings, housekeeping and payouts will be enabled in later partner operations modules. Your property is not bookable until approved and inventory is configured.</p>
-    <form action={signOut}><button type="submit">Sign out</button></form>
-    <Link className="back-link" href="/">Back to FIXMYSTAY</Link>
-  </section></main>;
+  const approved = hotel.status === "approved";
+  const [{ data: categories }, { data: rooms }, { data: rates }, { data: bookings }] = approved ? await Promise.all([
+    supabase.from("room_categories").select("id,name,max_guests").eq("hotel_id", hotel.id).order("created_at"),
+    supabase.from("rooms").select("id,room_code,operational_status,room_category_id").eq("hotel_id", hotel.id).order("room_code"),
+    supabase.from("rate_plans").select("id,label,duration_minutes,price_paise,room_category_id,active").eq("hotel_id", hotel.id).order("duration_minutes"),
+    supabase.from("bookings").select("id,booking_code,guest_name,check_in,check_out,status,total_amount_paise").eq("hotel_id", hotel.id).order("check_in", { ascending: false }).limit(8),
+  ]) : [{ data: [] },{ data: [] },{ data: [] },{ data: [] }];
+
+  const status = hotel.status === "pending_review" ? "Pending review" : hotel.status === "rejected" ? "Needs changes / rejected" : hotel.status;
+  const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
+  const categoryName = (id: string) => categories?.find((c) => c.id === id)?.name ?? "Room category";
+
+  return <main className="partner-shell">
+    <header className="partner-header"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><div><span className="partner-chip">PARTNER WORKSPACE</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
+    <div className="partner-content">
+      <div className="partner-heading"><div><p className="auth-kicker">PROPERTY OPERATIONS</p><h1>{hotel.name}</h1><p>{hotel.city} · Property management workspace</p></div><span className={approved ? "status-pill approved" : "status-pill"}>{status}</span></div>
+      {submitted === "1" && <p className="auth-success">Your property application was submitted for review.</p>}
+      {saved && <p className="auth-success">{saved === "category" ? "Room category added." : saved === "room" ? "Physical room added." : "Rate plan saved."}</p>}
+      {message && <p className="auth-error">{message}</p>}
+      {!approved ? <section className="partner-pending"><h2>Property verification in progress</h2><p>Room inventory and pricing setup unlock after FIXMYSTAY approves your property. This prevents unverified listings from becoming bookable.</p><div className="pending-steps"><span>01 · Application received</span><span>02 · Property verification</span><span>03 · Inventory setup</span><span>04 · Go live</span></div></section> : <>
+        <section className="partner-metrics"><article><strong>{categories?.length ?? 0}</strong><span>Room categories</span></article><article><strong>{rooms?.length ?? 0}</strong><span>Physical rooms</span></article><article><strong>{rates?.length ?? 0}</strong><span>Rate plans</span></article><article><strong>{bookings?.length ?? 0}</strong><span>Recent bookings</span></article></section>
+        <div className="partner-grid">
+          <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">ROOM SETUP</p><h2>Room categories</h2></div></div><form action={createRoomCategory} className="partner-form"><label>Category name<input name="name" required placeholder="Deluxe AC"/></label><label>Maximum guests<input name="max_guests" type="number" min="1" max="20" defaultValue="2" required/></label><label>Description<textarea name="description" rows={2} placeholder="Bed type, room features..."/></label><button type="submit">Add category</button></form><div className="partner-list">{categories?.map((c) => <div className="partner-list-row" key={c.id}><strong>{c.name}</strong><span>Up to {c.max_guests} guests</span></div>)}{!categories?.length && <p className="empty-note">No room categories added yet.</p>}</div></section>
+          <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">PHYSICAL INVENTORY</p><h2>Individual rooms</h2></div></div><form action={createPhysicalRoom} className="partner-form"><label>Room category<select name="room_category_id" required defaultValue=""><option value="" disabled>Select category</option>{categories?.map((c) => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label><label>Room number / code<input name="room_code" required placeholder="101"/></label><button type="submit" disabled={!categories?.length}>Add physical room</button></form><div className="partner-list">{rooms?.map((r) => <div className="partner-list-row" key={r.id}><strong>Room {r.room_code}</strong><span>{categoryName(r.room_category_id)} · {r.operational_status}</span></div>)}{!rooms?.length && <p className="empty-note">No physical rooms added yet.</p>}</div></section>
+          <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">HOURLY + OVERNIGHT PRICING</p><h2>Rate plans</h2></div></div><form action={createRatePlan} className="partner-form"><label>Room category<select name="room_category_id" required defaultValue=""><option value="" disabled>Select category</option>{categories?.map((c) => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label><label>Rate name<input name="label" required placeholder="3-hour day use"/></label><div className="form-two"><label>Duration (hours)<input name="duration_hours" type="number" min="1" max="72" required placeholder="3"/></label><label>Price (₹)<input name="price_rupees" type="number" min="1" step="1" required placeholder="999"/></label></div><button type="submit" disabled={!categories?.length}>Save rate plan</button></form><div className="partner-list">{rates?.map((r) => <div className="partner-list-row" key={r.id}><strong>{r.label}</strong><span>{r.duration_minutes / 60}h · {money(r.price_paise)}</span></div>)}{!rates?.length && <p className="empty-note">No rate plans configured yet.</p>}</div></section>
+          <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">RESERVATIONS</p><h2>Recent bookings</h2></div></div><div className="partner-list">{bookings?.map((b) => <div className="partner-list-row booking-row" key={b.id}><div><strong>{b.booking_code}</strong><small>{b.guest_name} · {new Date(b.check_in).toLocaleString("en-IN")}</small></div><span>{b.status} · {money(b.total_amount_paise)}</span></div>)}{!bookings?.length && <p className="empty-note">No bookings yet. Booking operations will appear here when reservations start.</p>}</div></section>
+        </div>
+      </>}
+      <p className="partner-footnote">Room availability is not advertised as live until physical-room inventory and booking controls are fully operational.</p>
+    </div>
+  </main>;
 }
