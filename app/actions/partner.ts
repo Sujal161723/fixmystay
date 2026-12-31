@@ -73,3 +73,45 @@ export async function createRatePlan(formData: FormData) {
   if (error) redirect("/partner/dashboard?error=Could%20not%20save%20rate%20plan");
   redirect("/partner/dashboard?saved=rate");
 }
+
+
+export async function updateRoomOperationalStatus(formData: FormData) {
+  const roomId = field(formData, "room_id");
+  const nextStatus = field(formData, "operational_status");
+  const allowed = ["cleaning", "inspection", "ready", "maintenance"];
+  if (!roomId || !allowed.includes(nextStatus)) {
+    redirect("/partner/dashboard?error=Invalid%20room%20status%20request");
+  }
+
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/partner/login");
+
+  const { data: room } = await supabase.from("rooms")
+    .select("id,hotel_id,operational_status").eq("id", roomId).maybeSingle();
+  if (!room) redirect("/partner/dashboard?error=Room%20not%20found%20or%20access%20denied");
+
+  const { data: hotel } = await supabase.from("hotels")
+    .select("id,status,owner_user_id").eq("id", room.hotel_id).maybeSingle();
+  const { data: roles } = await supabase.from("user_roles")
+    .select("role").eq("user_id", userId).eq("hotel_id", room.hotel_id);
+  const authorized = hotel && (
+    hotel.owner_user_id === userId ||
+    (roles ?? []).some((r) => ["hotel_owner", "hotel_staff"].includes(r.role))
+  );
+  if (!authorized || hotel.status !== "approved") {
+    redirect("/partner/dashboard?error=You%20are%20not%20authorized%20to%20manage%20this%20room");
+  }
+
+  const { data: activeStay } = await supabase.from("bookings")
+    .select("id").eq("room_id", roomId).eq("status", "checked_in").limit(1);
+  if (activeStay?.length) {
+    redirect("/partner/dashboard?error=This%20room%20has%20an%20active%20guest.%20Complete%20checkout%20first");
+  }
+
+  const { error } = await supabase.from("rooms")
+    .update({ operational_status: nextStatus }).eq("id", roomId);
+  if (error) redirect("/partner/dashboard?error=Could%20not%20update%20room%20status");
+  redirect("/partner/dashboard?saved=housekeeping");
+}
