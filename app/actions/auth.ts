@@ -49,7 +49,9 @@ export async function customerLogin(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) redirect("/login?error=Invalid%20email%20or%20password");
-  redirect("/account");
+  const requested = value(formData, "next");
+  const destination = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/account";
+  redirect(destination);
 }
 
 export async function customerSignup(formData: FormData) {
