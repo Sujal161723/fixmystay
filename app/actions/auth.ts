@@ -99,11 +99,11 @@ export async function submitHotelApplication(formData: FormData) {
   }
 
   const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)}-${randomUUID().slice(0, 8)}`;
-  const { error } = await supabase.from("hotels").insert({
+  await supabase.from("profiles").update({ phone, display_name: contactName }).eq("id", userId);\n  const { error } = await supabase.from("hotels").insert({
     owner_user_id: userId, name, slug, address, locality: locality || null,
     city, state: "Maharashtra", pincode: pincode || null,
     status: "pending_review", management_model: "marketplace",
-    description: `Partner application submitted by ${contactName}. Contact: ${phone}.`,
+    description: "Submitted through the FIXMYSTAY partner onboarding form.",
   });
   if (error) redirect("/partner/apply?error=Application%20could%20not%20be%20submitted.%20Please%20contact%20support.");
   redirect("/partner/dashboard?submitted=1");
