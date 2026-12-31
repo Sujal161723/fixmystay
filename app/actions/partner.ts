@@ -212,3 +212,36 @@ export async function checkOutBooking(formData: FormData) {
   if (error) redirect("/partner/dashboard?error=" + encodeURIComponent(error.message));
   redirect("/partner/dashboard?saved=checkout");
 }
+
+
+export async function reviewCancellationRequest(formData: FormData) {
+  const requestId = field(formData, "request_id");
+  const decision = field(formData, "decision");
+  const note = field(formData, "partner_note").slice(0, 500);
+  if (!/^[0-9a-f-]{36}$/i.test(requestId) || !["under_review", "rejected"].includes(decision)) {
+    redirect("/partner/dashboard?error=Invalid%20cancellation%20review");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/partner/login");
+  const { data: request } = await supabase.from("booking_cancellation_requests")
+    .select("id,status,hotel_id").eq("id", requestId).maybeSingle();
+  if (!request || !["requested", "under_review"].includes(request.status)) {
+    redirect("/partner/dashboard?error=Cancellation%20request%20is%20no%20longer%20open");
+  }
+  const { data: hotel } = await supabase.from("hotels")
+    .select("id,owner_user_id,status").eq("id", request.hotel_id).maybeSingle();
+  const { data: roles } = await supabase.from("user_roles")
+    .select("role").eq("user_id", userId).eq("hotel_id", request.hotel_id);
+  const authorized = hotel && hotel.status === "approved" && (
+    hotel.owner_user_id === userId ||
+    (roles ?? []).some((r) => ["hotel_owner", "hotel_staff"].includes(r.role))
+  );
+  if (!authorized) redirect("/partner/dashboard?error=Not%20authorized%20to%20review%20this%20request");
+  const { error } = await supabase.from("booking_cancellation_requests").update({
+    status: decision, partner_note: note || null, reviewed_by: userId, reviewed_at: new Date().toISOString(),
+  }).eq("id", requestId).in("status", ["requested", "under_review"]);
+  if (error) redirect("/partner/dashboard?error=Could%20not%20save%20cancellation%20review");
+  redirect("/partner/dashboard?saved=cancellation_review");
+}

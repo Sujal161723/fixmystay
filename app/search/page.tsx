@@ -59,7 +59,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
         </article>)}
       </div>
       {checkIn && rooms.length === 0 && !searchError && <p className="empty-note">No matching rooms are currently available. Try another time or duration.</p>}
-      <p className="search-disclaimer">A room hold is not a confirmed or paid booking. Payment gateway integration and verified payment capture are still pending. A hold expires after 10 minutes.</p>
+      <p className="search-disclaimer">A room hold is temporary and expires after 10 minutes. Your booking is confirmed only after Razorpay payment is verified by the server; never rely on the checkout success screen alone.</p>
       <Link href="/" className="back-link">← Back to home</Link>
     </section>
   </main>;

@@ -59,10 +59,26 @@ export function RazorpayCheckout({ bookingId }: { bookingId: string }) {
         prefill: order.customer,
         theme: { color: "#244d3b" },
         modal: { ondismiss: () => setBusy(false) },
-        handler: () => {
-          setMessage("Payment submitted. Waiting for secure bank confirmation; your booking changes to Confirmed only after server verification.");
-          setBusy(false);
-          window.setTimeout(() => router.refresh(), 2500);
+        handler: async (result: { razorpay_order_id: string; razorpay_payment_id: string; razorpay_signature: string }) => {
+          try {
+            const verifyResponse = await fetch(`${process.env.NEXT_PUBLIC_SUPABASE_URL}/functions/v1/razorpay-payments/verify`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                apikey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+                Authorization: `Bearer ${session.access_token}`,
+              },
+              body: JSON.stringify(result),
+            });
+            const verification = await verifyResponse.json();
+            if (!verifyResponse.ok || !verification.verified) throw new Error(verification.error ?? "Payment is not yet verified. Your booking is not confirmed.");
+            setMessage(verification.booking_payment_status === "captured" ? "Payment verified. Your booking is confirmed." : "Payment received after the hold expired. Refund reconciliation is required.");
+          } catch (error) {
+            setMessage(error instanceof Error ? error.message : "Payment verification is pending. Do not assume the booking is confirmed.");
+          } finally {
+            setBusy(false);
+            router.refresh();
+          }
         },
       });
       checkout.open();

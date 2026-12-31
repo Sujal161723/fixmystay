@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import { RealtimeRefresh } from "@/app/components/realtime-refresh";
 
 export const metadata: Metadata = {
   title: "FIXMYSTAY | Find your stay, your way",
@@ -7,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <html lang="en"><body>{children}</body></html>;
+  return <html lang="en"><body><RealtimeRefresh />{children}</body></html>;
 }

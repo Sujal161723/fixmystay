@@ -2,7 +2,7 @@ name: FIXMYSTAY CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, "feature/**"]
   pull_request:
     branches: [main]
 
@@ -31,6 +31,14 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install --no-audit --no-fund
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Type-check Razorpay Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/razorpay-payments/index.ts
+      - name: Razorpay security tests
+        run: deno test --allow-read supabase/functions/razorpay-payments/security_test.ts
       - name: TypeScript validation
         run: npx tsc --noEmit
       - name: Production build
