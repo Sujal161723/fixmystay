@@ -43,7 +43,16 @@ export async function adminLogin(formData: FormData) {
   await signInAndCheckRole(formData, ["admin", "super_admin"], "/admin/dashboard", "/admin/login");
 }
 
-export async function customerLogin(formData: FormData) {\n  const email = value(formData, "email").toLowerCase();\n  const password = String(formData.get("password") ?? "");\n  const supabase = await createClient();\n  const { error } = await supabase.auth.signInWithPassword({ email, password });\n  if (error) redirect("/login?error=Invalid%20email%20or%20password");\n  redirect("/account");\n}\n\nexport async function customerSignup(formData: FormData) {
+export async function customerLogin(formData: FormData) {
+  const email = value(formData, "email").toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error) redirect("/login?error=Invalid%20email%20or%20password");
+  redirect("/account");
+}
+
+export async function customerSignup(formData: FormData) {
   const name = value(formData, "name");
   const phone = value(formData, "phone");
   const email = value(formData, "email").toLowerCase();
@@ -99,7 +108,8 @@ export async function submitHotelApplication(formData: FormData) {
   }
 
   const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)}-${randomUUID().slice(0, 8)}`;
-  await supabase.from("profiles").update({ phone, display_name: contactName }).eq("id", userId);\n  const { error } = await supabase.from("hotels").insert({
+  await supabase.from("profiles").update({ phone, display_name: contactName }).eq("id", userId);
+  const { error } = await supabase.from("hotels").insert({
     owner_user_id: userId, name, slug, address, locality: locality || null,
     city, state: "Maharashtra", pincode: pincode || null,
     status: "pending_review", management_model: "marketplace",
