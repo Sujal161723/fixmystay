@@ -126,3 +126,56 @@ export async function updateRoomOperationalStatus(formData: FormData) {
   if (error) redirect("/partner/dashboard?error=Could%20not%20update%20room%20status");
   redirect("/partner/dashboard?saved=housekeeping");
 }
+
+
+export async function reassignBookingRoom(formData: FormData) {
+  const bookingId = field(formData, "booking_id");
+  const targetRoomId = field(formData, "room_id");
+  if (!bookingId || !targetRoomId) redirect("/partner/dashboard?error=Select%20a%20booking%20and%20room");
+
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/partner/login");
+
+  const { data: booking } = await supabase.from("bookings")
+    .select("id,hotel_id,room_id,status,rate_plan_id").eq("id", bookingId).maybeSingle();
+  if (!booking || !["hold", "confirmed"].includes(booking.status)) {
+    redirect("/partner/dashboard?error=Only%20pending%20or%20confirmed%20bookings%20can%20be%20reassigned");
+  }
+
+  const { data: hotel } = await supabase.from("hotels")
+    .select("id,owner_user_id,status").eq("id", booking.hotel_id).maybeSingle();
+  const { data: roles } = await supabase.from("user_roles")
+    .select("role").eq("user_id", userId).eq("hotel_id", booking.hotel_id);
+  const authorized = hotel && (
+    hotel.owner_user_id === userId ||
+    (roles ?? []).some((r) => ["hotel_owner", "hotel_staff"].includes(r.role))
+  );
+  if (!authorized || hotel.status !== "approved") {
+    redirect("/partner/dashboard?error=You%20are%20not%20authorized%20to%20reassign%20this%20booking");
+  }
+
+  const [{ data: currentRoom }, { data: targetRoom }] = await Promise.all([
+    supabase.from("rooms").select("room_category_id").eq("id", booking.room_id).eq("hotel_id", booking.hotel_id).maybeSingle(),
+    supabase.from("rooms").select("id,room_category_id,operational_status,active").eq("id", targetRoomId).eq("hotel_id", booking.hotel_id).maybeSingle(),
+  ]);
+  if (!currentRoom || !targetRoom || !targetRoom.active || !["ready", "available"].includes(targetRoom.operational_status)) {
+    redirect("/partner/dashboard?error=Choose%20an%20active%20ready%20room%20in%20this%20hotel");
+  }
+
+  let requiredCategoryId = currentRoom.room_category_id;
+  if (booking.rate_plan_id) {
+    const { data: rate } = await supabase.from("rate_plans")
+      .select("room_category_id").eq("id", booking.rate_plan_id).eq("hotel_id", booking.hotel_id).maybeSingle();
+    if (rate?.room_category_id) requiredCategoryId = rate.room_category_id;
+  }
+  if (targetRoom.room_category_id !== requiredCategoryId) {
+    redirect("/partner/dashboard?error=Room%20must%20match%20the%20booked%20room%20category");
+  }
+
+  const { error } = await supabase.from("bookings")
+    .update({ room_id: targetRoomId }).eq("id", bookingId);
+  if (error) redirect("/partner/dashboard?error=Room%20is%20not%20available%20for%20that%20time%20or%20assignment%20failed");
+  redirect("/partner/dashboard?saved=assignment");
+}
