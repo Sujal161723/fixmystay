@@ -81,7 +81,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         {bookingsError && <p className="auth-error">Bookings could not be loaded. Check admin booking access.</p>}
         <div className="partner-list">{bookings.map((booking) => <div className="partner-list-row booking-row" key={booking.id}>
           <div><strong>{booking.booking_code}</strong><small>{booking.guest_name} · {booking.guest_phone}</small><small>{hotelName(booking.hotel_id)}</small><small>{date(booking.check_in)} – {date(booking.check_out)}</small></div>
-          <div className="booking-ops"><span className={"booking-status booking-" + booking.status}>{booking.status.replace(/_/g," ")} · {money(booking.total_amount_paise)}</span><Link className="text-link" href={"/account/bookings/"+booking.id}>Booking record is customer-private</Link></div>
+          <div className="booking-ops"><span className={"booking-status booking-" + booking.status}>{booking.status.replace(/_/g," ")} · {money(booking.total_amount_paise)}</span><small>Customer Stay Passport remains private to the booking owner.</small></div>
         </div>)}{!bookings.length && !bookingsError && <p className="empty-note">No customer bookings have been recorded yet.</p>}</div>
       </section>
       <section className="partner-panel" style={{marginTop:16}}>
