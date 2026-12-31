@@ -4,7 +4,7 @@ import { hmacSha256, safeEqual, isValidPaymentEvent, isValidProcessedRefund } fr
 Deno.test("Razorpay HMAC matches SHA-256 signature", async () => {
   assertEquals(
     await hmacSha256("secret", "order_123|pay_456"),
-    "9f9b2a9f5f8e6f6c",
+    "18bfc0baafae8f6367711ee362f2201aaa3654274683100e5367bb9a2bd29cbe",
   );
 });
 
