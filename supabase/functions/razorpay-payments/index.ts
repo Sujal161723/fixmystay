@@ -65,6 +65,7 @@ Deno.serve(async (req) => {
     global: { headers: { Authorization: `Bearer ${token}` } },
   });
   const { data: userData, error: userError } = await userClient.auth.getUser(token);
+  const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
 
   let body: any;
@@ -90,8 +91,8 @@ Deno.serve(async (req) => {
   const order = await orderResponse.json();
   if (!orderResponse.ok || !order.id) return json({ error: "Could not create payment order" }, 502);
   orderId = order.id;
-  const { error: attachError } = await userClient.rpc("customer_attach_razorpay_order", {
-    p_booking_id: booking.booking_id, p_order_id: orderId,
+  const { error: attachError } = await admin.rpc("customer_attach_razorpay_order", {
+    p_booking_id: booking.booking_id, p_customer_user_id: userData.user.id, p_order_id: orderId,
     p_amount_paise: booking.amount_paise, p_currency: booking.currency,
   });
   if (attachError) return json({ error: "Could not safely attach payment order. Please retry." }, 409);
