@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 import { createHotelByAdmin, updateHotelStatusByAdmin } from "@/app/actions/admin";
 
-type Hotel = { id: string; name: string; city: string; address: string; status: string; created_at: string; };
+type Hotel = { id: string; name: string; city: string; address: string; status: string; created_at: string };
 
 export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ error?: string; created?: string; updated?: string }> }) {
   const params = await searchParams;
@@ -16,17 +16,25 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
     .eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).limit(1);
   if (!roleRows?.length) redirect("/admin/login?error=Super%20Admin%20access%20required");
 
-  const { data: hotelsData, error: hotelsError } = await supabase.from("hotels")
-    .select("id,name,city,address,status,created_at").order("created_at", { ascending: false });
+  const [{ data: hotelsData, error: hotelsError }, { data: bookingsData, error: bookingsError }, { data: paymentsData, error: paymentsError }] = await Promise.all([
+    supabase.from("hotels").select("id,name,city,address,status,created_at").order("created_at", { ascending: false }),
+    supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,hotel_id").order("created_at", { ascending: false }).limit(20),
+    supabase.from("payment_attempts").select("id,booking_id,provider_order_id,provider_payment_id,amount_paise,currency,status,provider_refund_id,created_at").order("created_at", { ascending: false }).limit(20),
+  ]);
   const hotels = (hotelsData ?? []) as Hotel[];
+  const bookings = bookingsData ?? [];
+  const payments = paymentsData ?? [];
   const pending = hotels.filter((h) => ["pending_review", "draft"].includes(h.status)).length;
   const approved = hotels.filter((h) => h.status === "approved").length;
   const suspended = hotels.filter((h) => h.status === "suspended").length;
+  const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
+  const date = (value: string) => new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
+  const hotelName = (id: string) => hotels.find((hotel) => hotel.id === id)?.name ?? "Property";
 
   return <main className="partner-shell">
     <header className="partner-header"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><div><span className="partner-chip">SUPER ADMIN</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
     <div className="partner-content">
-      <div className="partner-heading"><div><p className="auth-kicker">RESTRICTED CONTROL CENTER</p><h1>Admin workspace</h1><p>Manage hotel onboarding and listing status.</p></div><span className="status-pill approved">Super Admin verified</span></div>
+      <div className="partner-heading"><div><p className="auth-kicker">RESTRICTED CONTROL CENTER</p><h1>Admin workspace</h1><p>Manage hotels, partner operations, bookings and payment visibility.</p></div><span className="status-pill approved">Super Admin verified</span></div>
       {params.error && <p className="auth-error">{params.error}</p>}
       {params.created && <p className="auth-success">Hotel created as draft. Add rooms and pricing before approving it.</p>}
       {params.updated && <p className="auth-success">Hotel status updated.</p>}
@@ -50,12 +58,12 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           <p className="partner-footnote">New listings remain hidden from customers until rooms, rates and details are ready and you approve them. The current Super Admin is set as temporary owner.</p>
         </section>
         <section className="partner-panel">
-          <div className="panel-heading"><p className="auth-kicker">OPERATIONS</p><h2>Next steps</h2></div>
+          <div className="panel-heading"><p className="auth-kicker">OPERATIONS</p><h2>Connected modules</h2></div>
           <div className="partner-list">
-            <div className="partner-list-row"><strong>Hotel profiles</strong><span>Created in this workspace</span></div>
-            <div className="partner-list-row"><strong>Room inventory & pricing</strong><span>Next admin module</span></div>
-            <div className="partner-list-row"><strong>Partner ownership transfer</strong><span>Needs verified partner account</span></div>
-            <div className="partner-list-row"><strong>Customer bookings & payments</strong><span>Separate end-to-end validation</span></div>
+            <div className="partner-list-row"><strong>Hotel profiles & verification</strong><span>Admin controlled</span></div>
+            <div className="partner-list-row"><strong>Partner inventory & pricing</strong><span>Partner managed, admin supervised</span></div>
+            <div className="partner-list-row"><strong>Customer bookings</strong><span>{bookings.length} recent records</span></div>
+            <div className="partner-list-row"><strong>Payment attempts</strong><span>{payments.length} recent records</span></div>
           </div>
         </section>
       </div>
@@ -67,6 +75,22 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
             <div style={{display:"grid",gap:8,minWidth:190}}><span className={`status-pill ${hotel.status === "approved" ? "approved" : ""}`}>{hotel.status.replace("_"," ")}</span><form action={updateHotelStatusByAdmin} className="partner-form"><input type="hidden" name="hotel_id" value={hotel.id}/><select name="status" defaultValue={hotel.status}><option value="draft">Draft</option><option value="pending_review">Pending review</option><option value="approved">Approved</option><option value="rejected">Rejected</option><option value="suspended">Suspended</option></select><button type="submit">Update status</button></form></div>
           </div>)}
         </div>}
+      </section>
+      <section className="partner-panel" style={{marginTop:16}}>
+        <div className="panel-heading"><p className="auth-kicker">LIVE BOOKING OPERATIONS</p><h2>Recent customer bookings</h2><p>Read-only admin visibility. Booking state changes happen through customer and partner workflows.</p></div>
+        {bookingsError && <p className="auth-error">Bookings could not be loaded. Check admin booking access.</p>}
+        <div className="partner-list">{bookings.map((booking) => <div className="partner-list-row booking-row" key={booking.id}>
+          <div><strong>{booking.booking_code}</strong><small>{booking.guest_name} · {booking.guest_phone}</small><small>{hotelName(booking.hotel_id)}</small><small>{date(booking.check_in)} – {date(booking.check_out)}</small></div>
+          <div className="booking-ops"><span className={"booking-status booking-" + booking.status}>{booking.status.replace(/_/g," ")} · {money(booking.total_amount_paise)}</span><Link className="text-link" href={"/account/bookings/"+booking.id}>Booking record is customer-private</Link></div>
+        </div>)}{!bookings.length && !bookingsError && <p className="empty-note">No customer bookings have been recorded yet.</p>}</div>
+      </section>
+      <section className="partner-panel" style={{marginTop:16}}>
+        <div className="panel-heading"><p className="auth-kicker">PAYMENT MONITOR</p><h2>Recent payment attempts</h2><p>Provider references and webhook-updated status. Refund actions remain restricted to the payment workflow.</p></div>
+        {paymentsError && <p className="auth-error">Payment records could not be loaded. Check admin payment access.</p>}
+        <div className="partner-list">{payments.map((payment) => <div className="partner-list-row" key={payment.id}>
+          <div><strong>{payment.provider_order_id || payment.booking_id}</strong><small>Payment ID: {payment.provider_payment_id || "Not captured"}</small>{payment.provider_refund_id && <small>Refund: {payment.provider_refund_id}</small>}<small>{date(payment.created_at)}</small></div>
+          <div className="booking-ops"><span className={"booking-status booking-" + payment.status}>{payment.status.replace(/_/g," ")}</span><strong>{money(payment.amount_paise)}</strong></div>
+        </div>)}{!payments.length && !paymentsError && <p className="empty-note">No payment attempts have been recorded yet.</p>}</div>
       </section>
       <p className="partner-footnote">Real production data only. No demo properties or fabricated bookings are inserted.</p>
     </div>
