@@ -26,3 +26,20 @@
 
 /* Customer availability search and booking hold */
 .search-page{min-height:100vh;background:var(--cream)}.search-content{max-width:1120px;margin:0 auto;padding:58px 28px 90px}.search-content>h1{color:var(--ink);font-size:clamp(38px,5vw,58px);letter-spacing:-2px;margin:12px 0}.search-intro{max-width:650px;color:var(--muted);font-size:14px;line-height:1.7}.search-filters{display:grid;grid-template-columns:1.1fr 1.5fr 1fr auto;gap:12px;align-items:end;background:#fff;border:1px solid var(--line);border-radius:12px;padding:18px;margin:28px 0}.search-filters label,.hold-form label{display:grid;gap:7px;color:#64716a;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.6px}.search-filters input,.search-filters select,.hold-form input{width:100%;min-width:0;border:1px solid #dce4dd;border-radius:7px;padding:12px;color:var(--ink);background:#fff;font:500 13px 'DM Sans'}.search-filters button,.hold-form button{border:0;border-radius:7px;background:var(--green);color:#fff;padding:13px 17px;font:700 12px 'DM Sans';cursor:pointer;min-height:42px}.search-result-count{font-size:13px;font-weight:700;margin:25px 0 14px}.search-results{display:grid;gap:14px}.search-result-card{display:grid;grid-template-columns:1fr minmax(260px,320px);gap:24px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:23px}.search-result-card h2{font-size:22px;margin:14px 0 5px}.search-result-card h3{font-size:15px;margin:19px 0 5px}.search-result-card p{font-size:12px;color:var(--muted);margin:6px 0}.search-price{border-left:1px solid var(--line);padding-left:22px;display:grid;align-content:start;gap:5px}.search-price>strong{font-size:25px;color:var(--green)}.search-price>small{font-size:10px;color:var(--muted)}.hold-form{display:grid;gap:10px;margin-top:13px}.hold-form button{margin-top:3px}.search-disclaimer{font-size:11px;line-height:1.6;color:#7b857f;margin:25px 0;max-width:800px}.search-content .back-link{display:inline-block;margin-top:12px}@media(max-width:760px){.search-filters{grid-template-columns:1fr 1fr}.search-filters button{grid-column:1/-1}.search-result-card{grid-template-columns:1fr}.search-price{border-left:0;border-top:1px solid var(--line);padding:17px 0 0}.search-content{padding:35px 17px 60px}}@media(max-width:460px){.search-filters{grid-template-columns:1fr}.search-result-card{padding:17px}}
+
+.hotel-image-live{display:grid;place-items:center;background:linear-gradient(135deg,#e8eee7,#d5e3d8);color:#39715c}
+.hotel-image-live>svg{width:38px;height:38px;opacity:.75}
+.live-tag{font-size:9px!important;letter-spacing:1px;color:#176b55!important;background:#eaf4ec;padding:5px 8px;border-radius:20px;font-weight:700}
+.empty-listing{border:1px solid var(--line);border-radius:12px;background:#f8faf7;padding:38px 28px;text-align:center;max-width:760px;margin:0 auto}
+.empty-listing h3{font-size:21px;margin:12px 0 8px}
+.empty-listing p{max-width:590px;margin:0 auto 18px;color:var(--muted);font-size:13px;line-height:1.7}
+.empty-listing-icon{display:grid;place-items:center;width:48px;height:48px;margin:auto;border-radius:50%;background:#e8f1e8;color:var(--green)}
+.empty-listing .search-button{display:inline-flex}
+.search-field input,.search-field select{border:0;background:transparent;color:var(--ink);font:600 12px 'DM Sans';outline:none;min-width:120px;max-width:190px}
+.search-field input[type=datetime-local]{font-size:11px}
+.search-filters label{display:grid;gap:7px;font-size:10px;font-weight:700;color:var(--muted)}
+.search-filters input,.search-filters select{min-width:0;width:100%}
+.search-auth-cta{display:grid;gap:10px;max-width:240px}
+.search-auth-cta p{font-size:11px;line-height:1.5;color:var(--muted)}
+.search-auth-cta>a:last-child{font-size:11px;color:var(--green);font-weight:700}
+@media(max-width:760px){.search-panel{display:grid;grid-template-columns:1fr 1fr}.search-field{border-right:0;border-bottom:1px solid var(--line);padding:10px}.search-button{grid-column:1/-1}.hotel-grid{grid-template-columns:1fr}.duration-grid{grid-template-columns:repeat(2,1fr)}.quick-strip{gap:18px;flex-wrap:wrap}.topbar nav{display:none}}
