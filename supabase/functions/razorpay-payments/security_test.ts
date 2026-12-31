@@ -30,6 +30,15 @@ Deno.test("captured and failed payment event payloads are validated", () => {
   assertEquals(isValidPaymentEvent("payment.captured", {
     order_id: "order_123", id: "pay_456", status: "captured", amount: "25000", currency: "INR",
   }), false);
+  assertEquals(isValidPaymentEvent("payment.captured", {
+    order_id: "order_123", id: "pay_456", status: "captured", amount: 0, currency: "INR",
+  }), false);
+  assertEquals(isValidPaymentEvent("payment.captured", {
+    order_id: "order_123", id: "pay_456", status: "captured", amount: 25000, currency: "USD",
+  }), false);
+  assertEquals(isValidPaymentEvent("payment.captured", {
+    order_id: " ", id: "pay_456", status: "captured", amount: 25000, currency: "INR",
+  }), false);
 });
 
 Deno.test("only processed refunds with complete identifiers and integer amount pass", () => {
@@ -41,5 +50,11 @@ Deno.test("only processed refunds with complete identifiers and integer amount p
   }), false);
   assertEquals(isValidProcessedRefund({
     payment_id: "pay_456", id: "rfnd_123", status: "processed", amount: 25000.5,
+  }), false);
+  assertEquals(isValidProcessedRefund({
+    payment_id: "pay_456", id: "rfnd_123", status: "processed", amount: 0,
+  }), false);
+  assertEquals(isValidProcessedRefund({
+    payment_id: "pay_456", id: "rfnd_123", status: "processed", amount: Number.MAX_SAFE_INTEGER + 1,
   }), false);
 });
