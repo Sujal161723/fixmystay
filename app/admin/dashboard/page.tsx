@@ -2,11 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
-import { createHotelByAdmin, updateHotelStatusByAdmin } from "@/app/actions/admin";
+import { createHotelByAdmin, updateHotelStatusByAdmin, approveCancellationAndIssueRefund } from "@/app/actions/admin";
 
 type Hotel = { id: string; name: string; city: string; address: string; status: string; created_at: string };
 
-export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ error?: string; created?: string; updated?: string }> }) {
+export default async function AdminDashboard({ searchParams }: { searchParams: Promise<{ error?: string; created?: string; updated?: string; refund?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
@@ -39,7 +39,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       <div className="partner-heading"><div><p className="auth-kicker">RESTRICTED CONTROL CENTER</p><h1>Admin workspace</h1><p>Manage hotels, partner operations, bookings and payment visibility.</p></div><span className="status-pill approved">Super Admin verified</span></div>
       {params.error && <p className="auth-error">{params.error}</p>}
       {params.created && <p className="auth-success">Hotel created as draft. Add rooms and pricing before approving it.</p>}
-      {params.updated && <p className="auth-success">Hotel status updated.</p>}
+      {params.updated && <p className="auth-success">Hotel status updated.</p>}{params.refund && <p className="auth-success">Refund request accepted. Final booking and cancellation status will update after Razorpay webhook confirmation.</p>}
       {hotelsError && <p className="auth-error">Could not load hotels. Refresh and try again.</p>}
       <section className="partner-metrics">
         <article><strong>{hotels.length}</strong><span>Total hotels</span></article>
@@ -94,7 +94,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
           <div className="booking-ops"><span className={"booking-status booking-" + payment.status}>{payment.status.replace(/_/g," ")}</span><strong>{money(payment.amount_paise)}</strong></div>
         </div>)}{!payments.length && !paymentsError && <p className="empty-note">No payment attempts have been recorded yet.</p>}</div>
       </section>
-      <section className="partner-panel" style={{marginTop:16}}><div className="panel-heading"><p className="auth-kicker">CANCELLATION MONITOR</p><h2>Customer cancellation requests</h2><p>Admin visibility only. Refunds must be reconciled through the verified payment-provider workflow.</p></div>{cancellationError && <p className="auth-error">Cancellation requests could not be loaded.</p>}<div className="partner-list">{cancellations.map((request) => <div className="partner-list-row booking-row" key={request.id}><div><strong>{bookings.find((b) => b.id === request.booking_id)?.booking_code ?? "Booking request"}</strong><small>{hotelName(request.hotel_id)}</small><small>{request.reason}</small><small>{date(request.created_at)}</small></div><span className="booking-status booking-hold">{request.status.replace(/_/g," ")}</span></div>)}{!cancellations.length && !cancellationError && <p className="empty-note">No cancellation requests have been submitted.</p>}</div></section>
+      <section className="partner-panel" style={{marginTop:16}}><div className="panel-heading"><p className="auth-kicker">CANCELLATION MONITOR</p><h2>Customer cancellation requests</h2><p>Approve only after checking the reason and booking. Full refund is initiated through Razorpay; the room remains blocked until the signed processed-refund webhook confirms completion.</p></div>{cancellationError && <p className="auth-error">Cancellation requests could not be loaded.</p>}<div className="partner-list">{cancellations.map((request) => <div className="partner-list-row booking-row" key={request.id}><div><strong>{bookings.find((b) => b.id === request.booking_id)?.booking_code ?? "Booking request"}</strong><small>{hotelName(request.hotel_id)}</small><small>{request.reason}</small><small>{date(request.created_at)}</small></div><div className="booking-ops"><span className="booking-status booking-hold">{request.status.replace(/_/g," ")}</span>{request.status === "under_review" && <form action={approveCancellationAndIssueRefund}><input type="hidden" name="cancellation_request_id" value={request.id}/><button type="submit">Approve & issue full refund</button></form>}</div></div>)}{!cancellations.length && !cancellationError && <p className="empty-note">No cancellation requests have been submitted.</p>}</div></section>
       <p className="partner-footnote">Real production data only. No demo properties or fabricated bookings are inserted.</p>
     </div>
   </main>;
