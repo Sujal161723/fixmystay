@@ -260,6 +260,65 @@ with check (exists(select 1 from public.user_roles ur where ur.user_id=(select a
 create policy "support agents view bookings" on public.bookings for select to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
 
+
+-- Privileged staff provisioning: only a global Super Admin can assign/revoke operational roles.
+create or replace function public.admin_assign_staff_role(p_user_id uuid, p_role public.app_role, p_city text default null)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.user_roles ur
+    where ur.user_id = auth.uid() and ur.role::text = 'super_admin' and ur.hotel_id is null
+  ) then
+    raise exception 'Super Admin access required' using errcode = '42501';
+  end if;
+  if p_role::text not in ('field_executive','support_agent','finance_manager') then
+    raise exception 'Role cannot be assigned through staff management';
+  end if;
+  if p_role::text = 'field_executive' and nullif(trim(p_city),'') is null then
+    raise exception 'Field executives must be assigned a city';
+  end if;
+  if not exists (select 1 from auth.users u where u.id = p_user_id) then
+    raise exception 'User account not found';
+  end if;
+  insert into public.user_roles(user_id,role,hotel_id,city)
+  values(p_user_id,p_role,null,nullif(trim(p_city),''))
+  on conflict(user_id,role,hotel_id) do update set city=excluded.city;
+  insert into public.admin_audit_logs(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'staff_role_assigned','user',p_user_id,jsonb_build_object('role',p_role::text,'city',nullif(trim(p_city),'')));
+end;
+$;
+
+create or replace function public.admin_revoke_staff_role(p_user_id uuid, p_role public.app_role)
+returns void
+language plpgsql
+security definer
+set search_path = ''
+as $
+begin
+  if auth.uid() is null or not exists (
+    select 1 from public.user_roles ur
+    where ur.user_id = auth.uid() and ur.role::text = 'super_admin' and ur.hotel_id is null
+  ) then
+    raise exception 'Super Admin access required' using errcode = '42501';
+  end if;
+  if p_role::text not in ('field_executive','support_agent','finance_manager') then
+    raise exception 'Role cannot be revoked through staff management';
+  end if;
+  delete from public.user_roles where user_id=p_user_id and role=p_role and hotel_id is null;
+  insert into public.admin_audit_logs(actor_user_id,action,entity_type,entity_id,details)
+  values(auth.uid(),'staff_role_revoked','user',p_user_id,jsonb_build_object('role',p_role::text));
+end;
+$;
+
+revoke all on function public.admin_assign_staff_role(uuid,public.app_role,text) from public, anon;
+revoke all on function public.admin_revoke_staff_role(uuid,public.app_role) from public, anon;
+grant execute on function public.admin_assign_staff_role(uuid,public.app_role,text) to authenticated;
+grant execute on function public.admin_revoke_staff_role(uuid,public.app_role) to authenticated;
+
 -- Audit logs are global-admin only. Finance and support work is still recorded by server actions.
 create policy "super admins read audit logs" on public.admin_audit_logs for select to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
