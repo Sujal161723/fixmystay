@@ -118,7 +118,7 @@ export async function reconcileRefundOperation(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(operationId)) {
     redirect("/admin/dashboard?error=Invalid%20refund%20operation");
   }
-  const { supabase } = await requireSuperAdmin();
+  const { supabase, userId } = await requireSuperAdmin();
   const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
   const accessToken = sessionData.session?.access_token;
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -137,7 +137,7 @@ export async function reconcileRefundOperation(formData: FormData) {
     redirect("/admin/dashboard?error=" + encodeURIComponent(result.error ?? "Refund reconciliation failed"));
   }
   await supabase.from("admin_audit_logs").insert({
-    actor_user_id: (await supabase.auth.getUser()).data.user?.id,
+    actor_user_id: userId,
     action: "refund_provider_reconciled",
     entity_type: "refund_operation",
     entity_id: operationId,
