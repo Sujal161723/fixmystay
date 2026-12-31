@@ -1,0 +1,45 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/app/actions/auth";
+import { reviewKycDocument } from "@/app/actions/admin-kyc";
+
+type KycRow = {
+  id: string;
+  hotel_id: string;
+  document_type: string;
+  storage_path: string;
+  document_label: string | null;
+  verification_status: string;
+  review_note: string | null;
+  created_at: string;
+  hotels: { name: string; city: string } | null;
+};
+
+export default async function AdminKyc({ searchParams }: { searchParams: Promise<{ error?: string; updated?: string }> }) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles").select("user_id").eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
+
+  const { data, error } = await supabase
+    .from("hotel_kyc_documents")
+    .select("id,hotel_id,document_type,storage_path,document_label,verification_status,review_note,created_at,hotels(name,city)")
+    .order("created_at", { ascending: false })
+    .limit(300);
+  const rows = (data ?? []) as unknown as KycRow[];
+  return <main className="partner-shell">
+    <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">KYC REVIEW</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
+    <div className="partner-content">
+      <div className="partner-heading"><div><p className="auth-kicker">SUPER ADMIN · COMPLIANCE</p><h1>Hotel KYC review</h1><p>Review submitted property documents and record an explicit decision.</p></div><Link className="text-link" href="/admin/control-center">← Control center</Link></div>
+      {params.error && <p className="auth-error">{params.error}</p>}{params.updated && <p className="auth-success">KYC decision saved.</p>}
+      {error && <section className="partner-panel" role="alert"><h2>KYC data unavailable</h2><p>{error.message}. Confirm the Super Admin control-plane migration is deployed.</p></section>}
+      <section className="partner-panel"><div className="panel-heading"><h2>{rows.length} submitted documents</h2><p>Document links are private storage paths. The reviewer must have access to the configured private bucket.</p></div>
+        {rows.length ? <div className="partner-list">{rows.map(row=><article className="partner-list-row" key={row.id} style={{alignItems:"flex-start"}}><div style={{flex:1,minWidth:220}}><strong>{row.hotels?.name ?? "Property"} · {row.hotels?.city ?? "Unknown city"}</strong><small>{row.document_label || row.document_type.replace(/_/g," ")} · submitted {new Date(row.created_at).toLocaleDateString("en-IN")}</small><small>Storage object: {row.storage_path}</small>{row.review_note && <small>Previous note: {row.review_note}</small>}</div><div style={{display:"grid",gap:8,minWidth:220}}><span className="status-pill">{row.verification_status}</span>{row.verification_status === "pending" && <form className="partner-form" action={reviewKycDocument}><input type="hidden" name="document_id" value={row.id}/><label>Review note<input name="review_note" placeholder="Reason or internal note"/></label><div className="form-two"><button name="status" value="approved">Approve</button><button name="status" value="on_hold">Hold</button></div><button name="status" value="rejected">Reject with reason</button></form>}</div></article>)}</div> : !error && <p className="empty-note">No KYC documents have been submitted.</p>}
+      </section>
+    </div>
+  </main>;
+}

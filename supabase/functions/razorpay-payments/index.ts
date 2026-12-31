@@ -8,6 +8,10 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
 function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
@@ -43,7 +47,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    let body: any;
+    let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
     const operationId = String(body.refund_operation_id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(operationId)) return json({ error: "Invalid refund operation" }, 400);
@@ -92,7 +96,7 @@ Deno.serve(async (req) => {
     });
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
-    let body: any;
+    let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
     const requestId = String(body.cancellation_request_id ?? "");
     if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ error: "Invalid cancellation request" }, 400);
@@ -131,7 +135,7 @@ Deno.serve(async (req) => {
     const userClient = createClient(supabaseUrl, anonKey, { auth: { persistSession: false, autoRefreshToken: false }, global: { headers: { Authorization: "Bearer " + token } } });
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
-    let body: any;
+    let body: Record<string, unknown>;
     try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
     const orderId = String(body.razorpay_order_id ?? "");
     const paymentId = String(body.razorpay_payment_id ?? "");
@@ -153,11 +157,11 @@ Deno.serve(async (req) => {
     const supplied = req.headers.get("x-razorpay-signature") ?? "";
     const expected = await hmacSha256(webhookSecret, raw);
     if (!safeEqual(supplied, expected)) return json({ error: "Invalid webhook signature" }, 401);
-    let event: any;
+    let event: Record<string, unknown>;
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (event.event === "refund.failed") {
-      const refund = event.payload?.refund?.entity;
+      const refund = asRecord(asRecord(asRecord(event.payload).refund).entity);
       if (!refund || typeof refund.payment_id !== "string" || typeof refund.id !== "string" || refund.status !== "failed") {
         return json({ error: "Malformed failed refund event" }, 400);
       }
@@ -173,7 +177,7 @@ Deno.serve(async (req) => {
       return json({ received: true, refund_status: data });
     }
     if (event.event === "refund.processed") {
-      const refund = event.payload?.refund?.entity;
+      const refund = asRecord(asRecord(asRecord(event.payload).refund).entity);
       if (!isValidProcessedRefund(refund)) {
         return json({ error: "Malformed processed refund event" }, 400);
       }
@@ -186,10 +190,10 @@ Deno.serve(async (req) => {
       if (error) return json({ error: "Refund reconciliation failed" }, 500);
       return json({ received: true, refund_status: data });
     }
-    if (!["payment.captured", "payment.failed"].includes(event.event)) return json({ received: true, ignored: true });
-    const payment = event.payload?.payment?.entity;
-    const expectedStatus = event.event === "payment.captured" ? "captured" : "failed";
-    if (!isValidPaymentEvent(event.event, payment)) return json({ error: "Malformed payment event" }, 400);
+    if (!["payment.captured", "payment.failed"].includes(String(event.event ?? ""))) return json({ received: true, ignored: true });
+    const payment = asRecord(asRecord(asRecord(event.payload).payment).entity);
+    const expectedStatus = String(event.event) === "payment.captured" ? "captured" : "failed";
+    if (!isValidPaymentEvent(String(event.event ?? ""), payment)) return json({ error: "Malformed payment event" }, 400);
     const eventId = req.headers.get("x-razorpay-event-id") ?? "";
     if (expectedStatus === "failed" && !eventId) return json({ error: "Missing Razorpay event id" }, 400);
     const rpcName = expectedStatus === "captured" ? "webhook_confirm_razorpay_payment" : "webhook_mark_razorpay_payment_failed";
@@ -215,7 +219,7 @@ Deno.serve(async (req) => {
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
 
-  let body: any;
+  let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
   const bookingId = String(body.booking_id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return json({ error: "Invalid booking" }, 400);
