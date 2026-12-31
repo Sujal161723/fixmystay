@@ -21,7 +21,7 @@ export default async function SuperadminControlCenter() {
     supabase.from("hotels").select("id,name,city,status").order("created_at", { ascending: false }),
     supabase.from("bookings").select("id,booking_code,total_amount_paise,status,hotel_id,created_at").gte("created_at", start.toISOString()).order("created_at", { ascending: false }).limit(1000),
     supabase.from("hotel_kyc_documents").select("id", { count: "exact", head: true }).eq("verification_status", "pending"),
-    supabase.from("hotel_payouts").select("id,net_payable_paise,status").in("status", ["draft","approved","processing","on_hold"]).limit(500),
+    supabase.from("hotel_payouts").select("id,net_payable_paise,commission_paise,status").in("status", ["draft","approved","processing","on_hold"]).limit(500),
     supabase.from("support_tickets").select("id,ticket_code,subject,priority,status,created_at").in("status", ["open","in_progress","waiting_customer"]).order("created_at", { ascending: false }).limit(8)
   ]);
   const sourceErrors = [hotelsResult.error, bookingsResult.error, kycResult.error, payoutsResult.error, ticketsResult.error].filter(Boolean);
@@ -38,11 +38,14 @@ export default async function SuperadminControlCenter() {
   const activeHotels = hotels.filter(h => h.status === "approved").length;
   const todayGMV = bookings.filter(b => ["confirmed","checked_in","checked_out"].includes(b.status)).reduce((sum,b)=>sum+Number(b.total_amount_paise),0);
   const pendingPayout = payouts.reduce((sum,p)=>sum+Number(p.net_payable_paise),0);
+  const openBatchCommission = payouts.reduce((sum,p)=>sum+Number(p.commission_paise),0);
   const cityMap = new Map<string,{count:number;gmv:number}>();
   for (const booking of bookings) {
     const city = hotels.find(h=>h.id===booking.hotel_id)?.city ?? "Other";
     const current = cityMap.get(city) ?? {count:0,gmv:0};
-    current.count += 1; current.gmv += Number(booking.total_amount_paise); cityMap.set(city,current);
+    current.count += 1;
+    if (["confirmed","checked_in","checked_out"].includes(booking.status)) current.gmv += Number(booking.total_amount_paise);
+    cityMap.set(city,current);
   }
   const cityRows = [...cityMap.entries()].sort((a,b)=>b[1].gmv-a[1].gmv).slice(0,8);
   const maxCityGmv = Math.max(1,...cityRows.map(x=>x[1].gmv));
@@ -50,7 +53,7 @@ export default async function SuperadminControlCenter() {
   const cards = [
     ["Today's bookings", String(bookings.length), "Bookings created today"],
     ["Today's GMV", money(todayGMV), "Confirmed and completed-value basis"],
-    ["Net commission", "Calculated at settlement", "Payout ledger is the source of truth"],
+    ["Commission in open batches", money(openBatchCommission), "Commission recorded in unsettled payout batches"],
     ["Active hotels", String(activeHotels), "Approved properties"],
     ["Pending KYC", String(pendingKyc ?? 0), "Documents awaiting review"],
     ["Pending payouts", money(pendingPayout), "Unsettled ledger balance"]
@@ -68,7 +71,7 @@ export default async function SuperadminControlCenter() {
       <section className="partner-metrics">{cards.map(([label,value,sub])=><article key={label}><strong>{value}</strong><span>{label}</span><small>{sub}</small></article>)}</section>
       <div className="partner-grid">
         <section className="partner-panel" id="cities"><div className="panel-heading"><p className="auth-kicker">TODAY · CITY BREAKDOWN</p><h2>Revenue and booking activity</h2></div>
-          {cityRows.length ? <div className="partner-list">{cityRows.map(([city,v])=><div className="partner-list-row" key={city}><div style={{flex:1}}><strong>{city}</strong><small>{v.count} bookings · {money(v.gmv)}</small><div style={{height:7,background:"#e9eee9",borderRadius:99,marginTop:8,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.round(v.gmv/maxCityGmv*100)}%`,background:"#1d6a4b",borderRadius:99}}/></div></div></div>)}</div> : <p className="empty-note">No bookings recorded today.</p>}
+          {cityRows.length ? <div className="partner-list">{cityRows.map(([city,v])=><div className="partner-list-row" key={city}><div style={{flex:1}}><strong>{city}</strong><small>{v.count} bookings · confirmed/stay GMV {money(v.gmv)}</small><div style={{height:7,background:"#e9eee9",borderRadius:99,marginTop:8,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.round(v.gmv/maxCityGmv*100)}%`,background:"#1d6a4b",borderRadius:99}}/></div></div></div>)}</div> : <p className="empty-note">No bookings recorded today.</p>}
         </section>
         <section className="partner-panel" id="support"><div className="panel-heading"><p className="auth-kicker">CUSTOMER EXPERIENCE</p><h2>Open support tickets</h2></div>
           {tickets.length ? <div className="partner-list">{tickets.map(t=><div className="partner-list-row" key={t.id}><div><strong>{t.ticket_code}</strong><small>{t.subject}</small></div><span className={"booking-status booking-"+t.priority}>{t.priority} · {t.status.replace(/_/g," ")}</span></div>)}</div> : <p className="empty-note">No open support tickets.</p>}
