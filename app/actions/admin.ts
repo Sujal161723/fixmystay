@@ -59,3 +59,18 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
   });
   redirect("/admin/dashboard?updated=1");
 }
+
+export async function transferHotelOwnerByAdmin(formData: FormData) {
+  const hotelId = field(formData, "hotel_id");
+  const phone = field(formData, "partner_phone");
+  if (!hotelId || !/^[6-9][0-9]{9}$/.test(phone)) {
+    redirect("/admin/hotels/" + hotelId + "?error=Enter%20a%20valid%20partner%20mobile%20number");
+  }
+  const { supabase } = await requireSuperAdmin();
+  const { error } = await supabase.rpc("admin_transfer_hotel_owner", {
+    p_hotel_id: hotelId,
+    p_partner_phone: phone,
+  });
+  if (error) redirect("/admin/hotels/" + hotelId + "?error=" + encodeURIComponent(error.message));
+  redirect("/admin/hotels/" + hotelId + "?saved=owner");
+}
