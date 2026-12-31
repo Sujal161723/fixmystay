@@ -53,14 +53,16 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
         <section className="partner-panel housekeeping-panel"><div className="panel-heading"><div><p className="auth-kicker">LIVE ROOM OPERATIONS</p><h2>Housekeeping board</h2><p className="housekeeping-subtitle">Move rooms through cleaning, inspection and ready status.</p></div></div>
           <div className="housekeeping-grid">{rooms?.map((room) => {
             const locked = ["occupied", "booked"].includes(room.operational_status);
-            const statusText = room.operational_status.replaceAll("_", " ");
+            const statusText = room.operational_status.replace(/_/g, " ");
+            const nextSteps: Record<string, string[]> = { ready: ["cleaning", "maintenance"], available: ["cleaning", "maintenance"], cleaning: ["inspection"], inspection: ["ready", "cleaning"], maintenance: ["inspection"] };
+            const choices = nextSteps[room.operational_status] ?? [];
             return <article className="housekeeping-room" key={room.id}>
               <div className="housekeeping-room-head"><div><strong>Room {room.room_code}</strong><small>{categoryName(room.room_category_id)}</small></div><span className={"room-status status-" + room.operational_status}>{statusText}</span></div>
               {locked ? <p className="housekeeping-locked">Room status is controlled by the booking/check-in workflow.</p> : <form action={updateRoomOperationalStatus} className="housekeeping-form">
                 <input type="hidden" name="room_id" value={room.id}/>
-                <select name="operational_status" defaultValue={["cleaning","inspection","ready","maintenance"].includes(room.operational_status) ? room.operational_status : "ready"} aria-label={"Status for room " + room.room_code}>
-                  <option value="cleaning">Cleaning</option><option value="inspection">Inspection</option><option value="ready">Ready</option><option value="maintenance">Maintenance</option>
-                </select><button type="submit">Update</button>
+                <select name="operational_status" defaultValue={choices[0] ?? ""} aria-label={"Next status for room " + room.room_code} required>
+                  {choices.map((choice) => <option value={choice} key={choice}>{choice.charAt(0).toUpperCase() + choice.slice(1)}</option>)}
+                </select><button type="submit" disabled={!choices.length}>Move room</button>
               </form>}
             </article>;
           })}{!rooms?.length && <p className="empty-note">Add physical rooms to start housekeeping operations.</p>}</div>
