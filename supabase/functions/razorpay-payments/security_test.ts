@@ -1,5 +1,8 @@
-import { assertEquals } from "jsr:@std/assert@1";
 import { hmacSha256, safeEqual, isValidPaymentEvent, isValidProcessedRefund } from "./security.ts";
+
+function assertEquals(actual: unknown, expected: unknown) {
+  if (actual !== expected) throw new Error("Expected " + String(expected) + ", received " + String(actual));
+}
 
 Deno.test("Razorpay HMAC matches SHA-256 signature", async () => {
   assertEquals(
