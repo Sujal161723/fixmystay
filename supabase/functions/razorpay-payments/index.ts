@@ -113,6 +113,22 @@ Deno.serve(async (req) => {
     let event: any;
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    if (event.event === "refund.failed") {
+      const refund = event.payload?.refund?.entity;
+      if (!refund || typeof refund.payment_id !== "string" || typeof refund.id !== "string" || refund.status !== "failed") {
+        return json({ error: "Malformed failed refund event" }, 400);
+      }
+      const eventId = req.headers.get("x-razorpay-event-id") ?? "";
+      if (!eventId) return json({ error: "Missing Razorpay event id" }, 400);
+      const { data, error } = await admin.rpc("webhook_mark_razorpay_refund_failed", {
+        p_payment_id: refund.payment_id,
+        p_refund_id: refund.id,
+        p_event_id: eventId,
+        p_failure_reason: String(refund.error_description ?? refund.failure_reason ?? "Provider did not supply a reason"),
+      });
+      if (error) return json({ error: "Failed refund reconciliation failed" }, 500);
+      return json({ received: true, refund_status: data });
+    }
     if (event.event === "refund.processed") {
       const refund = event.payload?.refund?.entity;
       if (!isValidProcessedRefund(refund)) {
