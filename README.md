@@ -39,7 +39,7 @@ npm run dev
 7. Build admin hotel approvals, city operations, payments, commissions and audit controls.
 8. Add payment gateway only after merchant onboarding and compliance setup.
 
-## Not production-ready yet
+## Customer and partner onboarding\n- Customer email/password registration and sign-in pages.\n- Email confirmation callback supporting Supabase PKCE code and token-hash flows.\n- Partner account registration followed by authenticated hotel application submission.\n- Hotel applications are inserted as `pending_review`; public discovery remains restricted to approved properties.\n- Partner dashboard shows the submitted property and review status.\n- New auth users receive a profile row from a database trigger; profile metadata is never used for authorization.\n\n## Not production-ready yet
 - No admin or partner accounts are seeded by this repository.
 - The login screens work only after Supabase Auth users and trusted database role rows are configured.
 - Dashboard pages are authenticated shells, not working operational dashboards.
