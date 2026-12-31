@@ -8,7 +8,11 @@ const cors = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 
-function asRecord(value: unknown): Record<string, unknown> {\n  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};\n}\n\nfunction json(data: unknown, status = 200) {
+function asRecord(value: unknown): Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function json(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
 function safeEqual(a: string, b: string) {
