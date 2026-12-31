@@ -1,0 +1,61 @@
+"use server";
+
+import { randomUUID } from "crypto";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+function field(data: FormData, key: string) { return String(data.get(key) ?? "").trim(); }
+
+async function requireSuperAdmin() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (error || !userId) redirect("/admin/login");
+  const { data: roles, error: roleError } = await supabase.from("user_roles")
+    .select("role,hotel_id").eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).limit(1);
+  if (roleError || !roles?.length) redirect("/admin/login?error=Super%20Admin%20access%20required");
+  return { supabase, userId };
+}
+
+export async function createHotelByAdmin(formData: FormData) {
+  const name = field(formData, "name");
+  const address = field(formData, "address");
+  const city = field(formData, "city");
+  const pincode = field(formData, "pincode");
+  const description = field(formData, "description");
+  if (name.length < 3 || address.length < 8 || city.length < 2 || (pincode && !/^\\d{6}$/.test(pincode))) {
+    redirect("/admin/dashboard?error=Enter%20valid%20hotel%20details");
+  }
+  const { supabase, userId } = await requireSuperAdmin();
+  const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)}-${randomUUID().slice(0, 8)}`;
+  const { data: hotel, error } = await supabase.from("hotels").insert({
+    owner_user_id: userId, name, slug, address, city, state: "Maharashtra",
+    pincode: pincode || null, description: description || null,
+    status: "draft", management_model: "marketplace",
+  }).select("id").single();
+  if (error || !hotel) redirect("/admin/dashboard?error=Hotel%20could%20not%20be%20created");
+  await supabase.from("admin_audit_logs").insert({
+    actor_user_id: userId, action: "hotel_created", entity_type: "hotel",
+    entity_id: hotel.id, details: { name, city, status: "draft" },
+  });
+  redirect("/admin/dashboard?created=1");
+}
+
+export async function updateHotelStatusByAdmin(formData: FormData) {
+  const hotelId = field(formData, "hotel_id");
+  const status = field(formData, "status");
+  if (!hotelId || !["draft", "pending_review", "approved", "rejected", "suspended"].includes(status)) {
+    redirect("/admin/dashboard?error=Invalid%20hotel%20status");
+  }
+  const { supabase, userId } = await requireSuperAdmin();
+  const update = status === "approved"
+    ? { status, verified_at: new Date().toISOString() }
+    : { status };
+  const { error } = await supabase.from("hotels").update(update).eq("id", hotelId);
+  if (error) redirect("/admin/dashboard?error=Hotel%20status%20could%20not%20be%20updated");
+  await supabase.from("admin_audit_logs").insert({
+    actor_user_id: userId, action: "hotel_status_changed", entity_type: "hotel",
+    entity_id: hotelId, details: { status },
+  });
+  redirect("/admin/dashboard?updated=1");
+}
