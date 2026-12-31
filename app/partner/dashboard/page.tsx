@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
+import { updatePartnerProperty, updatePartnerAmenities, uploadPartnerHotelPhoto, deletePartnerHotelPhoto, setPartnerPrimaryPhoto } from "@/app/actions/partner-property";
 import { createPhysicalRoom, createRatePlan, createRoomCategory, updateRoomOperationalStatus, reassignBookingRoom, checkInBooking, checkOutBooking, reviewCancellationRequest } from "@/app/actions/partner";
 
 type Params = { submitted?: string; saved?: string; error?: string };
@@ -15,13 +16,13 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
 
   const { data: roleRows } = await supabase.from("user_roles").select("role,hotel_id").eq("user_id", userId);
   const { data: ownedHotels } = await supabase.from("hotels")
-    .select("id,name,status,city,owner_user_id").eq("owner_user_id", userId)
+    .select("id,name,status,city,address,locality,description,check_in_notes,cancellation_policy,owner_user_id").eq("owner_user_id", userId)
     .order("created_at", { ascending: false }).limit(1);
   let hotel = ownedHotels?.[0] ?? null;
   if (!hotel && roleRows?.length) {
     const hotelId = roleRows.find((r) => ["hotel_owner","hotel_staff"].includes(r.role))?.hotel_id;
     if (hotelId) {
-      const { data } = await supabase.from("hotels").select("id,name,status,city,owner_user_id").eq("id", hotelId).maybeSingle();
+      const { data } = await supabase.from("hotels").select("id,name,status,city,address,locality,description,check_in_notes,cancellation_policy,owner_user_id").eq("id", hotelId).maybeSingle();
       hotel = data;
     }
   }
@@ -29,15 +30,15 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
 
   const approved = hotel.status === "approved";
   const canManage = hotel.owner_user_id === userId || (roleRows ?? []).some((r) => r.hotel_id === hotel.id && r.role === "hotel_owner");
-  const [{ data: categories }, { data: rooms }, { data: rates }, { data: bookings }, { data: cancellationRequests }] = approved ? await Promise.all([
-    supabase.from("room_categories").select("id,name,max_guests").eq("hotel_id", hotel.id).order("created_at"),
+  const [{ data: categories }, { data: rooms }, { data: rates }, { data: bookings }, { data: cancellationRequests }, { data: photos }] = approved ? await Promise.all([
+    supabase.from("room_categories").select("id,name,max_guests,amenities").eq("hotel_id", hotel.id).order("created_at"),
     supabase.from("rooms").select("id,room_code,operational_status,room_category_id,active").eq("hotel_id", hotel.id).order("room_code"),
     supabase.from("rate_plans").select("id,label,duration_minutes,price_paise,room_category_id,active").eq("hotel_id", hotel.id).order("duration_minutes"),
     supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at,guest_id_verified_at").eq("hotel_id", hotel.id).order("check_in", { ascending: false }).limit(8),
     supabase.from("booking_cancellation_requests").select("id,booking_id,reason,status,created_at").eq("hotel_id", hotel.id).in("status", ["requested","under_review","approved_pending_refund"]).order("created_at", { ascending: false }).limit(20),
   ]) : [{ data: [] },{ data: [] },{ data: [] },{ data: [] },{ data: [] }];
 
-  const status = hotel.status === "pending_review" ? "Pending review" : hotel.status === "rejected" ? "Needs changes / rejected" : hotel.status;
+  const photoUrls = await Promise.all((photos ?? []).map(async (p) => { const { data } = await supabase.storage.from("hotel-photos").createSignedUrl(p.storage_path, 3600); return { ...p, url: data?.signedUrl ?? null }; }));\n  const status = hotel.status === "pending_review" ? "Pending review" : hotel.status === "rejected" ? "Needs changes / rejected" : hotel.status;
   const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
   const categoryName = (id: string) => categories?.find((c) => c.id === id)?.name ?? "Room category";
 
@@ -46,9 +47,12 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
     <div className="partner-content">
       <div className="partner-heading"><div><p className="auth-kicker">PROPERTY OPERATIONS</p><h1>{hotel.name}</h1><p>{hotel.city} · Property management workspace</p></div><span className={approved ? "status-pill approved" : "status-pill"}>{status}</span></div>
       {submitted === "1" && <p className="auth-success">Your property application was submitted for review.</p>}
-      {saved && <p className="auth-success">{saved === "category" ? "Room category added." : saved === "room" ? "Physical room added." : saved === "rate" ? "Rate plan saved." : saved === "assignment" ? "Booking room reassigned." : saved === "checkin" ? "Guest checked in. Identity verification was logged." : saved === "checkout" ? "Guest checked out. Housekeeping can now process the room." : "Housekeeping status updated."}</p>}
+      {saved && <p className="auth-success">{saved === "category" ? "Room category added." : saved === "room" ? "Physical room added." : saved === "rate" ? "Rate plan saved." : saved === "assignment" ? "Booking room reassigned." : saved === "checkin" ? "Guest checked in. Identity verification was logged." : saved === "checkout" ? "Guest checked out. Housekeeping can now process the room." : saved === "profile" ? "Property profile updated." : saved === "amenities" ? "Room amenities updated." : saved === "photo_deleted" ? "Photo deleted." : saved === "photo" ? "Photo settings saved." : "Housekeeping status updated."}</p>}
       {message && <p className="auth-error">{message}</p>}
       {!approved ? <section className="partner-pending"><h2>Property verification in progress</h2><p>Room inventory and pricing setup unlock after FIXMYSTAY approves your property. This prevents unverified listings from becoming bookable.</p><div className="pending-steps"><span>01 · Application received</span><span>02 · Property verification</span><span>03 · Inventory setup</span><span>04 · Go live</span></div></section> : <>
+        <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">PROPERTY PROFILE</p><h2>Manage hotel details</h2><p>Keep public listing information accurate. Only property owners can edit.</p></div></div>{canManage ? <form action={updatePartnerProperty} className="partner-form"><label>Hotel name<input name="name" defaultValue={hotel.name} minLength={3} required/></label><label>Address<input name="address" defaultValue={hotel.address ?? ""} minLength={8} required/></label><div className="form-two"><label>Locality<input name="locality" defaultValue={hotel.locality ?? ""}/></label><label>City<input name="city" defaultValue={hotel.city} minLength={2} required/></label></div><label>Description<textarea name="description" rows={4} maxLength={3000} defaultValue={hotel.description ?? ""}/></label><label>Check-in instructions<textarea name="check_in_notes" rows={2} maxLength={1000} defaultValue={hotel.check_in_notes ?? ""}/></label><label>Cancellation policy<textarea name="cancellation_policy" rows={2} maxLength={2000} defaultValue={hotel.cancellation_policy ?? ""}/></label><button type="submit">Save property profile</button></form> : <p className="empty-note">Only the hotel owner can edit property details.</p>}</section>
+        <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">PROPERTY MEDIA</p><h2>Hotel & room photos</h2><p>Upload JPG, PNG or WebP images up to 10 MB. Optionally link a photo to a room category.</p></div></div>{canManage ? <form action={uploadPartnerHotelPhoto} className="partner-form" encType="multipart/form-data"><label>Photo<input type="file" name="photo" accept="image/jpeg,image/png,image/webp" required/></label><label>Room category (optional)<select name="room_category_id" defaultValue=""><option value="">Hotel / common area</option>{categories?.map(cat=><option value={cat.id} key={cat.id}>{cat.name}</option>)}</select></label><label>Caption<input name="caption" maxLength={200} placeholder="Exterior, lobby, Deluxe room..."/></label><button type="submit">Upload photo</button></form> : <p className="empty-note">Hotel staff can view media but cannot upload or delete it.</p>}<div className="partner-list">{photoUrls.map(photo=><div className="partner-list-row" key={photo.id}><div><strong>{photo.caption || "Hotel photo"}</strong><small>{photo.room_category_id ? categoryName(photo.room_category_id) : "Hotel / common area"} · {photo.is_primary ? "Primary listing photo" : "Gallery photo"}</small>{photo.url && <a className="text-link" href={photo.url} target="_blank" rel="noreferrer">View image</a>}</div>{canManage && <div className="partner-actions">{!photo.is_primary && <form action={setPartnerPrimaryPhoto}><input type="hidden" name="photo_id" value={photo.id}/><button type="submit">Set primary</button></form>}<form action={deletePartnerHotelPhoto}><input type="hidden" name="photo_id" value={photo.id}/><button type="submit" className="secondary-button">Delete</button></form></div>}</div>)}{!photoUrls.length && <p className="empty-note">No property photos uploaded yet.</p>}</div></section>
+        <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">ROOM FEATURES</p><h2>Amenities by room category</h2><p>Enter comma-separated features, for example AC, Wi-Fi, attached bathroom, TV.</p></div></div>{categories?.map(cat=><form action={updatePartnerAmenities} className="partner-form" key={cat.id}><input type="hidden" name="room_category_id" value={cat.id}/><label>{cat.name} amenities<input name="amenities" defaultValue={Array.isArray(cat.amenities) ? cat.amenities.join(", ") : ""} placeholder="AC, Wi-Fi, TV, attached bathroom"/></label><button type="submit" disabled={!canManage}>Save amenities</button></form>)}{!categories?.length && <p className="empty-note">Create a room category first to add amenities.</p>}</section>
         <section className="partner-metrics"><article><strong>{categories?.length ?? 0}</strong><span>Room categories</span></article><article><strong>{rooms?.length ?? 0}</strong><span>Physical rooms</span></article><article><strong>{rates?.length ?? 0}</strong><span>Rate plans</span></article><article><strong>{bookings?.length ?? 0}</strong><span>Recent bookings</span></article></section>
 
         <section className="partner-panel housekeeping-panel"><div className="panel-heading"><div><p className="auth-kicker">LIVE ROOM OPERATIONS</p><h2>Housekeeping board</h2><p className="housekeeping-subtitle">Move rooms through cleaning, inspection and ready status.</p></div></div>

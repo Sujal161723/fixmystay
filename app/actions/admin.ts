@@ -48,6 +48,20 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
     redirect("/admin/dashboard?error=Invalid%20hotel%20status");
   }
   const { supabase, userId } = await requireSuperAdmin();
+  if (status === "approved") {
+    const { data: hotel } = await supabase.from("hotels").select("id,name,address,city,description").eq("id",hotelId).maybeSingle();
+    if (!hotel || !hotel.name?.trim() || !hotel.address?.trim() || !hotel.city?.trim() || !hotel.description?.trim()) {
+      redirect("/admin/hotels/" + hotelId + "?error=Complete%20the%20property%20profile%20before%20approval");
+    }
+    const [{ count: roomCount }, { count: rateCount }, { count: photoCount }] = await Promise.all([
+      supabase.from("rooms").select("id",{count:"exact",head:true}).eq("hotel_id",hotelId).eq("active",true),
+      supabase.from("rate_plans").select("id",{count:"exact",head:true}).eq("hotel_id",hotelId).eq("active",true),
+      supabase.from("hotel_photos").select("id",{count:"exact",head:true}).eq("hotel_id",hotelId),
+    ]);
+    if (!roomCount || !rateCount || !photoCount) {
+      redirect("/admin/hotels/" + hotelId + "?error=Approval%20requires%20at%20least%20one%20active%20room%2C%20active%20rate%20plan%20and%20property%20photo");
+    }
+  }
   const update = status === "approved"
     ? { status, verified_at: new Date().toISOString() }
     : { status };
