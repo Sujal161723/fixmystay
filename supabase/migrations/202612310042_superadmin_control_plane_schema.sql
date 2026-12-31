@@ -199,8 +199,6 @@ using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.u
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
 create policy "finance managers read payouts" on public.hotel_payouts for select to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
-create policy "finance managers create payouts" on public.hotel_payouts for insert to authenticated
-with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
 create policy "finance managers update payouts" on public.hotel_payouts for update to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
@@ -252,6 +250,8 @@ with check (exists(select 1 from public.user_roles ur where ur.user_id=(select a
 -- Field executives can see and update only hotels in their assigned city.
 create policy "field executives view assigned city hotels" on public.hotels for select to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is not null and lower(ur.city)=lower(hotels.city))));
+create policy "field executives add assigned city hotels" on public.hotels for insert to authenticated
+with check (owner_user_id=(select auth.uid()) and exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and ur.city is not null and lower(ur.city)=lower(hotels.city)));
 create policy "field executives update assigned city hotels" on public.hotels for update to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is not null and lower(ur.city)=lower(hotels.city))))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is not null and lower(ur.city)=lower(hotels.city))));
