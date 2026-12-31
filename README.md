@@ -55,6 +55,16 @@ Subscribe to the payment and refund events handled by the function: `payment.cap
 
 Apply database migrations in numeric order. The migration history in this branch includes the booking, inventory, role/RLS, payment, cancellation, refund and reconciliation changes. Do not run a migration twice manually if the Supabase migration ledger already records it.
 
+## Applied production migrations
+
+The connected Supabase project has these additional migrations recorded as applied:
+
+- `20261231190908_fix_rls_policy_recursion` — removes recursive hotel/booking RLS evaluation.
+- `20261231191255_add_superadmin_staff_roles` — adds operational staff roles.
+- `20261231191302_superadmin_control_plane_schema` — adds the Super Admin control-plane tables and policies.
+
+The migration filenames in this repository must retain these exact version prefixes. Do not manually reapply them when syncing the project.
+
 ## Security model
 
 - Authorization is based on trusted database role records, not user-editable profile metadata.
