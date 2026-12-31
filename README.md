@@ -7,21 +7,44 @@ FIXMYSTAY is a hotel booking platform foundation with three role-separated porta
 - Restricted admin portal
 
 ## Stack
-- Next.js App Router + TypeScript
-- React
-- CSS design system
-- Planned backend: Supabase PostgreSQL, Auth, Storage and Realtime
+- Next.js 15 App Router + TypeScript
+- React 19
+- Supabase Auth with cookie-based SSR sessions
+- Supabase PostgreSQL and Row Level Security
 
-## Current status
-This repository contains the initial responsive website shell and visual portal entry points. Login forms are UI placeholders and do not authenticate users yet. Hotel cards are illustrative previews, not real partner listings, live prices or available rooms.
+## Current implementation
+- Responsive customer-facing landing page and preview-only hotel cards.
+- Supabase browser/server authentication dependencies pinned in `package.json`.
+- Cookie-based server client and Next.js 15 `middleware.ts` session refresh.
+- Partner and admin email/password login server actions.
+- Portal access checks against the caller's own `user_roles` rows.
+- Initial partner and admin dashboard shells.
 
-## Next implementation milestones
-1. Create a dedicated Supabase project in the selected organization.
-2. Add schema and Row Level Security for profiles, roles, hotels, room categories, physical rooms, rate plans and bookings.
-3. Implement secure username/password partner and admin authentication with server-side role checks.
-4. Implement customer booking authentication at checkout.
-5. Add inventory holds and transactional prevention of overlapping room reservations.
-6. Connect real hotel onboarding, verified room photos and availability.
-7. Add payment gateway only after merchant onboarding and compliance setup.
+## Configure locally
+Create `.env.local` from `.env.example` and fill in the Supabase project URL and publishable key. Never put a service-role or secret key in a `NEXT_PUBLIC_` variable.
 
-Never commit service-role keys or other secrets. Configure environment variables in the deployment platform.
+Install dependencies and run:
+```bash
+npm install
+npm run dev
+```
+
+## Important setup still required
+1. Create/invite users through Supabase Auth, then assign approved roles in the Supabase SQL editor. Do not let users self-assign `admin`, `super_admin`, `hotel_owner` or `hotel_staff`.
+2. Configure the Supabase Auth Site URL and allowed redirect URLs for local and deployed domains.
+3. Create and test a controlled partner onboarding/approval workflow.
+4. Implement customer registration and booking-time authentication.
+5. Implement server-side inventory holds and transactional prevention of overlapping room reservations.
+6. Build partner inventory, room assignment, housekeeping and booking operations.
+7. Build admin hotel approvals, city operations, payments, commissions and audit controls.
+8. Add payment gateway only after merchant onboarding and compliance setup.
+
+## Not production-ready yet
+- No admin or partner accounts are seeded by this repository.
+- The login screens work only after Supabase Auth users and trusted database role rows are configured.
+- Dashboard pages are authenticated shells, not working operational dashboards.
+- Customer search is still a UI shell; there is no live inventory or booking API.
+- Hotel cards are illustrative previews, not real partner listings, prices or availability.
+- No payment integration or live deployment is configured.
+
+Never commit service-role keys, passwords, access tokens or other secrets. Configure environment variables in the deployment platform.
