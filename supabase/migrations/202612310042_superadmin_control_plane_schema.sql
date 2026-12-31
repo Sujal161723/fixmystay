@@ -247,6 +247,54 @@ create policy "super admins manage platform settings" on public.platform_setting
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
 
+
+-- Prevent non-super-admin hotel editors from changing approval or ownership fields.
+create or replace function public.guard_field_executive_hotel_updates()
+returns trigger language plpgsql set search_path = '' as $guard$
+begin
+  if exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role::text='field_executive') then
+    if new.status is distinct from old.status or new.owner_user_id is distinct from old.owner_user_id then
+      raise exception 'Field executives cannot change hotel approval status or ownership' using errcode='42501';
+    end if;
+  end if;
+  return new;
+end;
+$guard$;
+drop trigger if exists guard_field_executive_hotel_updates on public.hotels;
+create trigger guard_field_executive_hotel_updates before update on public.hotels
+for each row execute function public.guard_field_executive_hotel_updates();
+
+-- Finance managers can settle approved batches, but cannot rewrite the financial calculation.
+create or replace function public.guard_finance_payout_updates()
+returns trigger language plpgsql set search_path = '' as $guard$
+begin
+  if exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role::text='finance_manager')
+     and not exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role::text='super_admin' and ur.hotel_id is null) then
+    if new.hotel_id is distinct from old.hotel_id
+      or new.period_start is distinct from old.period_start
+      or new.period_end is distinct from old.period_end
+      or new.gross_booking_paise is distinct from old.gross_booking_paise
+      or new.commission_paise is distinct from old.commission_paise
+      or new.tds_paise is distinct from old.tds_paise
+      or new.refund_paise is distinct from old.refund_paise
+      or new.adjustment_paise is distinct from old.adjustment_paise then
+      raise exception 'Finance managers cannot modify payout calculation inputs' using errcode='42501';
+    end if;
+    if new.status not in ('paid','failed','on_hold') then
+      raise exception 'Finance managers may only settle, fail or hold an approved payout' using errcode='42501';
+    end if;
+    if new.status='paid' and (nullif(trim(new.utr_reference),'') is null or new.paid_at is null) then
+      raise exception 'UTR and paid timestamp are required' using errcode='23514';
+    end if;
+    new.paid_by := auth.uid();
+  end if;
+  return new;
+end;
+$guard$;
+drop trigger if exists guard_finance_payout_updates on public.hotel_payouts;
+create trigger guard_finance_payout_updates before update on public.hotel_payouts
+for each row execute function public.guard_finance_payout_updates();
+
 -- Field executives can see and update only hotels in their assigned city.
 create policy "field executives view assigned city hotels" on public.hotels for select to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is not null and lower(ur.city)=lower(hotels.city))));
