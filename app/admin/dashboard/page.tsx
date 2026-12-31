@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
-import { createHotelByAdmin, updateHotelStatusByAdmin, approveCancellationAndIssueRefund } from "@/app/actions/admin";
+import { createHotelByAdmin, updateHotelStatusByAdmin, approveCancellationAndIssueRefund, reconcileRefundOperation } from "@/app/actions/admin";
 
 type Hotel = { id: string; name: string; city: string; address: string; status: string; created_at: string };
 
@@ -39,7 +39,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       <div className="partner-heading"><div><p className="auth-kicker">RESTRICTED CONTROL CENTER</p><h1>Admin workspace</h1><p>Manage hotels, partner operations, bookings and payment visibility.</p></div><span className="status-pill approved">Super Admin verified</span></div>
       {params.error && <p className="auth-error">{params.error}</p>}
       {params.created && <p className="auth-success">Hotel created as draft. Add rooms and pricing before approving it.</p>}
-      {params.updated && <p className="auth-success">Hotel status updated.</p>}{params.refund && <p className="auth-success">Refund request accepted. Final booking and cancellation status will update after Razorpay webhook confirmation.</p>}
+      {params.updated && <p className="auth-success">Hotel status updated.</p>}{params.refund && <p className="auth-success">Refund request accepted. Final booking and cancellation status will update after Razorpay webhook confirmation.</p>}{params.reconciled && <p className="auth-success">Razorpay status checked: {params.reconciled}. Refresh the dashboard for updated records.</p>}
       {hotelsError && <p className="auth-error">Could not load hotels. Refresh and try again.</p>}
       <section className="partner-metrics">
         <article><strong>{hotels.length}</strong><span>Total hotels</span></article>
@@ -100,7 +100,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
         {refundError && <p className="auth-error">Refund operations could not be loaded. Check the admin reconciliation RPC and access.</p>}
         <div className="partner-list">{refunds.map((refund: RefundOperation) => <div className="partner-list-row booking-row" key={refund.id}>
           <div><strong>{refund.booking_code} · {refund.hotel_name}</strong><small>Payment: {refund.provider_payment_id}</small><small>Refund: {refund.provider_refund_id || "Provider reference pending"}</small><small>{refund.cancellation_reason}</small><small>Updated {date(refund.updated_at)}</small></div>
-          <div className="booking-ops"><span className={"booking-status booking-" + refund.status}>{String(refund.status).replace(/_/g," ")}</span><strong>{money(Number(refund.amount_paise))}</strong>{refund.status === "failed" && <small>Manual review required. Verify Razorpay Dashboard before any retry.</small>}</div>
+          <div className="booking-ops"><span className={"booking-status booking-" + refund.status}>{String(refund.status).replace(/_/g," ")}</span><strong>{money(Number(refund.amount_paise))}</strong>{refund.provider_refund_id && <form action={reconcileRefundOperation}><input type="hidden" name="refund_operation_id" value={refund.id}/><button type="submit">Check Razorpay status</button></form>}{refund.status === "failed" && <small>Manual review required. Verify Razorpay Dashboard before any retry.</small>}</div>
         </div>)}{!refunds.length && !refundError && <p className="empty-note">No refund operations have been recorded.</p>}</div>
       </section>
       <p className="partner-footnote">Real production data only. No demo properties or fabricated bookings are inserted.</p>
