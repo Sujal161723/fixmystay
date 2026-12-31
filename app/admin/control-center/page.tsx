@@ -17,13 +17,19 @@ export default async function SuperadminControlCenter() {
   if (!roles?.length) redirect("/admin/login?error=Super%20Admin%20access%20required");
 
   const start = new Date(); start.setHours(0,0,0,0);
-  const [{ data: hotelsData }, { data: bookingsData }, { count: pendingKyc }, { data: payoutsData }, { data: ticketsData }] = await Promise.all([
+  const [hotelsResult, bookingsResult, kycResult, payoutsResult, ticketsResult] = await Promise.all([
     supabase.from("hotels").select("id,name,city,status").order("created_at", { ascending: false }),
     supabase.from("bookings").select("id,booking_code,total_amount_paise,status,hotel_id,created_at").gte("created_at", start.toISOString()).order("created_at", { ascending: false }).limit(1000),
     supabase.from("hotel_kyc_documents").select("id", { count: "exact", head: true }).eq("verification_status", "pending"),
     supabase.from("hotel_payouts").select("id,net_payable_paise,status").in("status", ["draft","approved","processing","on_hold"]).limit(500),
     supabase.from("support_tickets").select("id,ticket_code,subject,priority,status,created_at").in("status", ["open","in_progress","waiting_customer"]).order("created_at", { ascending: false }).limit(8)
   ]);
+  const sourceErrors = [hotelsResult.error, bookingsResult.error, kycResult.error, payoutsResult.error, ticketsResult.error].filter(Boolean);
+  const hotelsData = hotelsResult.data;
+  const bookingsData = bookingsResult.data;
+  const pendingKyc = kycResult.count;
+  const payoutsData = payoutsResult.data;
+  const ticketsData = ticketsResult.data;
 
   const hotels = (hotelsData ?? []) as HotelRow[];
   const bookings = (bookingsData ?? []) as BookingRow[];
@@ -58,6 +64,7 @@ export default async function SuperadminControlCenter() {
         <div className="partner-list-row"><Link href="/admin/dashboard">Legacy operations dashboard</Link><Link href="/admin/hotels">Hotel directory</Link><Link href="/admin/staff">Staff & RBAC</Link><Link href="/admin/finance">Finance</Link><Link href="/admin/support">Support queue</Link><a href="#cities">City performance</a>
         </div>
       </nav>
+      {sourceErrors.length > 0 && <section className="partner-panel" role="alert" style={{marginBottom:16,borderColor:"#b45309"}}><div className="panel-heading"><h2>Live data connection needs attention</h2><p>One or more dashboard queries failed. Values below may be incomplete; check that the Super Admin control-plane migrations are applied and that your account has the required role. No sample data is substituted.</p><small>{sourceErrors.map(e=>e?.message).join(" · ")}</small></div></section>}
       <section className="partner-metrics">{cards.map(([label,value,sub])=><article key={label}><strong>{value}</strong><span>{label}</span><small>{sub}</small></article>)}</section>
       <div className="partner-grid">
         <section className="partner-panel" id="cities"><div className="panel-heading"><p className="auth-kicker">TODAY · CITY BREAKDOWN</p><h2>Revenue and booking activity</h2></div>
