@@ -68,11 +68,13 @@ Deno.serve(async (req) => {
     if (!safeEqual(supplied, expected)) return json({ error: "Invalid webhook signature" }, 401);
     let event: any;
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
-    if (event.event !== "payment.captured") return json({ received: true, ignored: true });
+    if (!["payment.captured", "payment.failed"].includes(event.event)) return json({ received: true, ignored: true });
     const payment = event.payload?.payment?.entity;
-    if (!payment?.order_id || !payment?.id || payment.status !== "captured") return json({ error: "Malformed captured payment event" }, 400);
+    const expectedStatus = event.event === "payment.captured" ? "captured" : "failed";
+    if (!payment?.order_id || !payment?.id || payment.status !== expectedStatus) return json({ error: "Malformed payment event" }, 400);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-    const { data, error } = await admin.rpc("webhook_confirm_razorpay_payment", {
+    const rpcName = expectedStatus === "captured" ? "webhook_confirm_razorpay_payment" : "webhook_mark_razorpay_payment_failed";
+    const { data, error } = await admin.rpc(rpcName, {
       p_order_id: payment.order_id, p_payment_id: payment.id,
       p_amount_paise: payment.amount, p_currency: payment.currency,
     });
