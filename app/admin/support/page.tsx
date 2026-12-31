@@ -1,0 +1,10 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/app/actions/auth";
+export default async function AdminSupport(){
+ const supabase=await createClient();const {data:claims}=await supabase.auth.getClaims();const uid=claims?.claims?.sub;if(!uid)redirect("/admin/login");
+ const {data:roles}=await supabase.from("user_roles").select("role").eq("user_id",uid).in("role",["super_admin","support_agent"]).limit(2);if(!roles?.length)redirect("/admin/login?error=Support%20access%20required");
+ const {data:tickets}=await supabase.from("support_tickets").select("id,ticket_code,subject,description,category,status,priority,created_at,booking_id,hotel_id").order("created_at",{ascending:false}).limit(300);
+ return <main className="partner-shell"><header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">CUSTOMER SUPPORT</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header><div className="partner-content"><div className="partner-heading"><div><p className="auth-kicker">GUEST · HOTEL DISPUTES</p><h1>Support desk</h1><p>Ticket queue and customer dispute visibility.</p></div><Link className="text-link" href="/admin/control-center">← Control center</Link></div><section className="partner-panel"><div className="panel-heading"><h2>Support tickets</h2><p>Support agents can view and update ticket records, but cannot access payouts or delete tickets.</p></div><div className="partner-list">{(tickets??[]).map(t=><div className="partner-list-row" key={t.id}><div><strong>{t.ticket_code} · {t.subject}</strong><small>{t.category} · {t.description}</small><small>Created {new Date(t.created_at).toLocaleString("en-IN")}</small></div><span className="booking-status booking-hold">{t.priority} · {t.status}</span></div>)}</div>{!tickets?.length&&<p className="empty-note">No support tickets recorded.</p>}</section></div></main>;
+}
