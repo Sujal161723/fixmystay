@@ -24,14 +24,17 @@ export function isValidPaymentEvent(
   event: string,
   payment: { order_id?: unknown; id?: unknown; status?: unknown; amount?: unknown; currency?: unknown } | null,
 ): boolean {
-  if (!payment || !payment.order_id || !payment.id) return false;
+  if (!payment || typeof payment.order_id !== "string" || !payment.order_id.trim() ||
+      typeof payment.id !== "string" || !payment.id.trim()) return false;
   const expected = event === "payment.captured" ? "captured" : event === "payment.failed" ? "failed" : null;
   return expected !== null &&
     payment.status === expected &&
     typeof payment.order_id === "string" &&
     typeof payment.id === "string" &&
-    Number.isInteger(payment.amount) &&
-    typeof payment.currency === "string";
+    Number.isSafeInteger(payment.amount) &&
+    (payment.amount as number) > 0 &&
+    typeof payment.currency === "string" &&
+    payment.currency === "INR";
 }
 
 export function isValidProcessedRefund(
@@ -43,5 +46,6 @@ export function isValidProcessedRefund(
     typeof refund.id === "string" &&
     !!refund.id &&
     refund.status === "processed" &&
-    Number.isInteger(refund.amount);
+    Number.isSafeInteger(refund.amount) &&
+    (refund.amount as number) > 0;
 }
