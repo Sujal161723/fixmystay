@@ -111,3 +111,37 @@ export async function approveCancellationAndIssueRefund(formData: FormData) {
   });
   redirect("/admin/dashboard?refund=initiated");
 }
+
+
+export async function reconcileRefundOperation(formData: FormData) {
+  const operationId = field(formData, "refund_operation_id");
+  if (!/^[0-9a-f-]{36}$/i.test(operationId)) {
+    redirect("/admin/dashboard?error=Invalid%20refund%20operation");
+  }
+  const { supabase } = await requireSuperAdmin();
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (sessionError || !accessToken || !supabaseUrl || !anonKey) {
+    redirect("/admin/dashboard?error=Refund%20reconciliation%20is%20not%20configured");
+  }
+  const response = await fetch(`${supabaseUrl}/functions/v1/razorpay-payments/reconcile-refund`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${accessToken}`, apikey: anonKey, "Content-Type": "application/json" },
+    body: JSON.stringify({ refund_operation_id: operationId }),
+    cache: "no-store",
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok && response.status !== 202) {
+    redirect("/admin/dashboard?error=" + encodeURIComponent(result.error ?? "Refund reconciliation failed"));
+  }
+  await supabase.from("admin_audit_logs").insert({
+    actor_user_id: (await supabase.auth.getUser()).data.user?.id,
+    action: "refund_provider_reconciled",
+    entity_type: "refund_operation",
+    entity_id: operationId,
+    details: { provider_status: result.provider_status ?? "unknown", local_status: result.local_status ?? "unchanged", reconciled: !!result.reconciled },
+  });
+  redirect("/admin/dashboard?reconciled=" + encodeURIComponent(result.provider_status ?? "pending"));
+}
