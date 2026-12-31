@@ -1,0 +1,45 @@
+"use server";
+
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+function field(data: FormData, key: string) {
+  return String(data.get(key) ?? "").trim();
+}
+
+function indiaDateTime(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const date = new Date(value + ":00+05:30");
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
+
+export async function createBookingHold(formData: FormData) {
+  const hotelId = field(formData, "hotel_id");
+  const roomId = field(formData, "room_id");
+  const ratePlanId = field(formData, "rate_plan_id");
+  const checkIn = indiaDateTime(field(formData, "check_in"));
+  const guestName = field(formData, "guest_name");
+  const guestPhone = field(formData, "guest_phone");
+
+  if (!hotelId || !roomId || !ratePlanId || !checkIn || guestName.length < 2 || !/^[6-9]\d{9}$/.test(guestPhone)) {
+    redirect("/search?error=Please%20enter%20valid%20booking%20details");
+  }
+
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) redirect("/login?next=%2Fsearch");
+
+  const { data, error } = await supabase.rpc("customer_create_booking_hold", {
+    p_hotel_id: hotelId,
+    p_room_id: roomId,
+    p_rate_plan_id: ratePlanId,
+    p_check_in: checkIn,
+    p_guest_name: guestName,
+    p_guest_phone: guestPhone,
+  });
+
+  if (error || !data?.[0]?.booking_id) {
+    redirect("/search?error=" + encodeURIComponent(error?.message ?? "Could not create booking hold. Search again."));
+  }
+  redirect("/account/bookings/" + data[0].booking_id);
+}
