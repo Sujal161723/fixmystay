@@ -267,7 +267,7 @@ returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $func$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.user_roles ur
@@ -291,14 +291,14 @@ begin
   insert into public.admin_audit_logs(actor_user_id,action,entity_type,entity_id,details)
   values(auth.uid(),'staff_role_assigned','user',p_user_id,jsonb_build_object('role',p_role::text,'city',nullif(trim(p_city),'')));
 end;
-$;
+$func$;
 
 create or replace function public.admin_revoke_staff_role(p_user_id uuid, p_role public.app_role)
 returns void
 language plpgsql
 security definer
 set search_path = ''
-as $
+as $func$
 begin
   if auth.uid() is null or not exists (
     select 1 from public.user_roles ur
@@ -313,7 +313,7 @@ begin
   insert into public.admin_audit_logs(actor_user_id,action,entity_type,entity_id,details)
   values(auth.uid(),'staff_role_revoked','user',p_user_id,jsonb_build_object('role',p_role::text));
 end;
-$;
+$func$;
 
 revoke all on function public.admin_assign_staff_role(uuid,public.app_role,text) from public, anon;
 revoke all on function public.admin_revoke_staff_role(uuid,public.app_role) from public, anon;
