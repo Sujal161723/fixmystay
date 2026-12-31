@@ -3,7 +3,8 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createBookingHold } from "@/app/actions/booking";
 
-type SearchParams = { city?: string; check_in?: string; duration?: string; error?: string };\ntype AvailableRoom = { room_id: string; rate_plan_id: string; hotel_id: string; hotel_name: string; locality: string | null; city: string; room_category_name: string; max_guests: number; rate_label: string; duration_minutes: number; price_paise: number };
+type SearchParams = { city?: string; check_in?: string; duration?: string; error?: string };
+type AvailableRoom = { room_id: string; rate_plan_id: string; hotel_id: string; hotel_name: string; locality: string | null; city: string; room_category_name: string; max_guests: number; rate_label: string; duration_minutes: number; price_paise: number };
 
 function indiaIso(value: string) {
   if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
