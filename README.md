@@ -1,50 +1,88 @@
 # FIXMYSTAY
 
-FIXMYSTAY is a hotel booking platform foundation with three role-separated portals:
+FIXMYSTAY is a multi-tenant hotel booking and property operations platform built with Next.js and Supabase.
 
-- Customer-facing public website (browse without login; account required at booking)
-- Hotel partner portal
-- Restricted admin portal
+## Portals
 
-## Stack
-- Next.js 15 App Router + TypeScript
-- React 19
-- Supabase Auth with cookie-based SSR sessions
-- Supabase PostgreSQL and Row Level Security
+- **Customer:** public discovery, customer authentication, booking and payment flow, account/stay passport and cancellation requests.
+- **Hotel partner:** partner registration/application, property review status, inventory and room operations, booking actions, housekeeping and cancellation review.
+- **Super Admin:** hotel and booking oversight, cancellation approvals, refund operations and provider reconciliation.
 
-## Current implementation
-- Responsive customer-facing landing page and preview-only hotel cards.
-- Supabase browser/server authentication dependencies pinned in `package.json`.
-- Cookie-based server client and Next.js 15 `middleware.ts` session refresh.
-- Partner and admin email/password login server actions.
-- Portal access checks against the caller's own `user_roles` rows.
-- Initial partner and admin dashboard shells.
+The portals currently live in one Next.js application under separate route groups. Separate subdomains can be configured after deployment and domain verification; they are not provisioned by this repository.
 
-## Configure locally
-Create `.env.local` from `.env.example` and fill in the Supabase project URL and publishable key. Never put a service-role or secret key in a `NEXT_PUBLIC_` variable.
+## Technology
 
-Install dependencies and run:
+- Next.js 15 App Router, React 19 and TypeScript
+- Supabase Auth, PostgreSQL, Row Level Security and Realtime
+- Razorpay Orders, payment verification, signed webhooks and refund reconciliation
+- GitHub Actions for Deno security tests, TypeScript validation and production build
+
+## Local development
+
+1. Copy `.env.example` to `.env.local`.
+2. Set the Supabase public URL and publishable key.
+3. Install dependencies and run the development server:
+
 ```bash
 npm install
 npm run dev
 ```
 
-## Important setup still required
-1. Create/invite users through Supabase Auth, then assign approved roles in the Supabase SQL editor. Do not let users self-assign `admin`, `super_admin`, `hotel_owner` or `hotel_staff`.
-2. Configure the Supabase Auth Site URL and allowed redirect URLs for local and deployed domains.
-3. Create and test a controlled partner onboarding/approval workflow.
-4. Implement customer registration and booking-time authentication.
-5. Implement server-side inventory holds and transactional prevention of overlapping room reservations.
-6. Build partner inventory, room assignment, housekeeping and booking operations.
-7. Build admin hotel approvals, city operations, payments, commissions and audit controls.
-8. Add payment gateway only after merchant onboarding and compliance setup.
+Useful checks:
 
-## Customer and partner onboarding\n- Customer email/password registration and sign-in pages.\n- Email confirmation callback supporting Supabase PKCE code and token-hash flows.\n- Partner account registration followed by authenticated hotel application submission.\n- Hotel applications are inserted as `pending_review`; public discovery remains restricted to approved properties.\n- Partner dashboard shows the submitted property and review status.\n- New auth users receive a profile row from a database trigger; profile metadata is never used for authorization.\n\n## Not production-ready yet
-- No admin or partner accounts are seeded by this repository.
-- The login screens work only after Supabase Auth users and trusted database role rows are configured.
-- Dashboard pages are authenticated shells, not working operational dashboards.
-- Customer search is still a UI shell; there is no live inventory or booking API.
-- Hotel cards are illustrative previews, not real partner listings, prices or availability.
-- No payment integration or live deployment is configured.
+```bash
+npx tsc --noEmit
+npm run build
+deno test --allow-read supabase/functions/razorpay-payments/security_test.ts
+```
 
-Never commit service-role keys, passwords, access tokens or other secrets. Configure environment variables in the deployment platform.
+## Supabase configuration
+
+Set the following Edge Function secrets in Supabase (never expose these in browser variables):
+
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY`
+- `RAZORPAY_KEY_ID`
+- `RAZORPAY_KEY_SECRET`
+- `RAZORPAY_WEBHOOK_SECRET`
+
+Configure the Razorpay webhook endpoint:
+
+`https://<project-ref>.supabase.co/functions/v1/razorpay-payments/webhook`
+
+Subscribe to the payment and refund events handled by the function: `payment.captured`, `payment.failed`, `refund.processed`, and `refund.failed`.
+
+Apply database migrations in numeric order. The migration history in this branch includes the booking, inventory, role/RLS, payment, cancellation, refund and reconciliation changes. Do not run a migration twice manually if the Supabase migration ledger already records it.
+
+## Security model
+
+- Authorization is based on trusted database role records, not user-editable profile metadata.
+- Hotel-scoped partner access must be constrained to the partner's approved hotel/team membership.
+- The Super Admin role is global and restricted; customer/partner sessions must not be able to self-assign privileged roles.
+- Payment confirmation is based on provider verification and signed server-side webhook events, not browser success callbacks.
+- Refund creation is idempotent and refund completion/failure is reconciled from provider events or an authenticated Super Admin reconciliation request.
+- Refund operations are not directly exposed to anon/authenticated table access; privileged database RPCs are restricted to service role or explicitly guarded admin RPCs.
+- Keep service-role and Razorpay secrets only in trusted server-side secret stores.
+
+## Operational release checklist
+
+The repository build and security unit tests do not by themselves prove production readiness. Before accepting live bookings:
+
+1. Confirm every migration is recorded as applied on the intended Supabase project.
+2. Configure and verify Supabase Auth site URL, redirect allow-list, email delivery and production domains.
+3. Configure Razorpay test credentials and webhook secret; verify payment success/failure, duplicate webhook delivery, late capture after hold expiry, full refund, failed refund and provider reconciliation in test mode.
+4. Test concurrent booking attempts for the same room/date and confirm inventory holds prevent overlapping reservations.
+5. Test customer, partner, hotel-staff and Super Admin permissions with separate accounts, including cross-hotel access denial.
+6. Configure Vercel project/environment variables and production domain mapping, then verify the production deployment and smoke-test each portal.
+7. Configure backups, monitoring, rate limits, email/SMS notifications, privacy/terms/refund policy and operational support contacts.
+
+## Current limitations / external prerequisites
+
+- No real Razorpay sandbox end-to-end transaction has been performed by this repository automation.
+- No automated multi-user concurrency test against a disposable Supabase database is included in the current CI workflow.
+- Production deployment, custom-domain routing, DNS and provider credentials must be configured in the respective accounts; a successful GitHub build is not proof that these are live.
+- Hotel listings, prices, availability and partner data must be populated and verified before public launch.
+- Production support policies, payment settlement, taxes/invoicing and legal compliance require business-side configuration.
+
+Never commit credentials, customer data, access tokens or service-role keys.
