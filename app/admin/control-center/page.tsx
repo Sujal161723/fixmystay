@@ -55,7 +55,7 @@ export default async function SuperadminControlCenter() {
     <div className="partner-content">
       <div className="partner-heading"><div><p className="auth-kicker">MAHARASHTRA MARKETPLACE OPERATIONS</p><h1>Executive control center</h1><p>One operational view for hotels, bookings, finance, support and platform content.</p></div><span className="status-pill approved">Super Admin verified</span></div>
       <nav className="partner-list" aria-label="Admin modules">
-        <div className="partner-list-row"><Link href="/admin/dashboard">Legacy operations dashboard</Link><Link href="/admin/hotels">Hotel directory</Link><a href="#finance">Finance</a><a href="#support">Support queue</a><a href="#cities">City performance</a>
+        <div className="partner-list-row"><Link href="/admin/dashboard">Legacy operations dashboard</Link><Link href="/admin/hotels">Hotel directory</Link><Link href="/admin/staff">Staff & RBAC</Link><a href="#finance">Finance</a><a href="#support">Support queue</a><a href="#cities">City performance</a>
         </div>
       </nav>
       <section className="partner-metrics">{cards.map(([label,value,sub])=><article key={label}><strong>{value}</strong><span>{label}</span><small>{sub}</small></article>)}</section>
