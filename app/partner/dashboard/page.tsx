@@ -31,7 +31,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
   const canManage = hotel.owner_user_id === userId || (roleRows ?? []).some((r) => r.hotel_id === hotel.id && r.role === "hotel_owner");
   const [{ data: categories }, { data: rooms }, { data: rates }, { data: bookings }] = approved ? await Promise.all([
     supabase.from("room_categories").select("id,name,max_guests").eq("hotel_id", hotel.id).order("created_at"),
-    supabase.from("rooms").select("id,room_code,operational_status,room_category_id").eq("hotel_id", hotel.id).order("room_code"),
+    supabase.from("rooms").select("id,room_code,operational_status,room_category_id,active").eq("hotel_id", hotel.id).order("room_code"),
     supabase.from("rate_plans").select("id,label,duration_minutes,price_paise,room_category_id,active").eq("hotel_id", hotel.id).order("duration_minutes"),
     supabase.from("bookings").select("id,booking_code,guest_name,check_in,check_out,status,total_amount_paise,room_id").eq("hotel_id", hotel.id).order("check_in", { ascending: false }).limit(8),
   ]) : [{ data: [] },{ data: [] },{ data: [] },{ data: [] }];
