@@ -38,7 +38,8 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
     supabase.from("booking_cancellation_requests").select("id,booking_id,reason,status,created_at").eq("hotel_id", hotel.id).in("status", ["requested","under_review","approved_pending_refund"]).order("created_at", { ascending: false }).limit(20),
   ]) : [{ data: [] },{ data: [] },{ data: [] },{ data: [] },{ data: [] }];
 
-  const photoUrls = await Promise.all((photos ?? []).map(async (p) => { const { data } = await supabase.storage.from("hotel-photos").createSignedUrl(p.storage_path, 3600); return { ...p, url: data?.signedUrl ?? null }; }));\n  const status = hotel.status === "pending_review" ? "Pending review" : hotel.status === "rejected" ? "Needs changes / rejected" : hotel.status;
+  const photoUrls = await Promise.all((photos ?? []).map(async (p) => { const { data } = await supabase.storage.from("hotel-photos").createSignedUrl(p.storage_path, 3600); return { ...p, url: data?.signedUrl ?? null }; }));
+  const status = hotel.status === "pending_review" ? "Pending review" : hotel.status === "rejected" ? "Needs changes / rejected" : hotel.status;
   const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
   const categoryName = (id: string) => categories?.find((c) => c.id === id)?.name ?? "Room category";
 
