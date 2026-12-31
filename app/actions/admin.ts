@@ -23,7 +23,7 @@ export async function createHotelByAdmin(formData: FormData) {
   const city = field(formData, "city");
   const pincode = field(formData, "pincode");
   const description = field(formData, "description");
-  if (name.length < 3 || address.length < 8 || city.length < 2 || (pincode && !/^\\d{6}$/.test(pincode))) {
+  if (name.length < 3 || address.length < 8 || city.length < 2 || (pincode && !/^[0-9]{6}$/.test(pincode))) {
     redirect("/admin/dashboard?error=Enter%20valid%20hotel%20details");
   }
   const { supabase, userId } = await requireSuperAdmin();
