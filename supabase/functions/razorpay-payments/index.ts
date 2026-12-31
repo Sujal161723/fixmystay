@@ -76,6 +76,8 @@ Deno.serve(async (req) => {
   const booking = rows?.[0];
   if (bookingError || !booking) return json({ error: bookingError?.message ?? "Booking is not payable" }, 400);
 
+  let orderId = booking.existing_order_id as string | null;
+  if (!orderId) {
   const orderResponse = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: { "Authorization": "Basic " + btoa(`${keyId}:${keySecret}`), "Content-Type": "application/json" },
@@ -87,13 +89,15 @@ Deno.serve(async (req) => {
   });
   const order = await orderResponse.json();
   if (!orderResponse.ok || !order.id) return json({ error: "Could not create payment order" }, 502);
+  orderId = order.id;
   const { error: attachError } = await userClient.rpc("customer_attach_razorpay_order", {
-    p_booking_id: booking.booking_id, p_order_id: order.id,
+    p_booking_id: booking.booking_id, p_order_id: orderId,
     p_amount_paise: booking.amount_paise, p_currency: booking.currency,
   });
   if (attachError) return json({ error: "Could not safely attach payment order. Please retry." }, 409);
+  }
   return json({
-    key_id: keyId, order_id: order.id, amount: booking.amount_paise,
+    key_id: keyId, order_id: orderId, amount: booking.amount_paise,
     currency: booking.currency, booking_code: booking.booking_code,
     customer: { name: booking.customer_name, email: booking.customer_email, contact: booking.customer_phone },
   });
