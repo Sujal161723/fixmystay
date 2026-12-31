@@ -100,7 +100,7 @@ export async function updateRoomOperationalStatus(formData: FormData) {
     hotel.owner_user_id === userId ||
     (roles ?? []).some((r) => ["hotel_owner", "hotel_staff"].includes(r.role))
   );
-  if (!authorized || hotel.status !== "approved") {
+  if (!hotel || !authorized || hotel.status !== "approved") {
     redirect("/partner/dashboard?error=You%20are%20not%20authorized%20to%20manage%20this%20room");
   }
 
@@ -152,7 +152,7 @@ export async function reassignBookingRoom(formData: FormData) {
     hotel.owner_user_id === userId ||
     (roles ?? []).some((r) => ["hotel_owner", "hotel_staff"].includes(r.role))
   );
-  if (!authorized || hotel.status !== "approved") {
+  if (!hotel || !authorized || hotel.status !== "approved") {
     redirect("/partner/dashboard?error=You%20are%20not%20authorized%20to%20reassign%20this%20booking");
   }
 
