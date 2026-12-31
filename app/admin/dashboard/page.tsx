@@ -98,7 +98,7 @@ export default async function AdminDashboard({ searchParams }: { searchParams: P
       <section className="partner-panel" style={{marginTop:16}}>
         <div className="panel-heading"><p className="auth-kicker">REFUND RECONCILIATION</p><h2>Provider refund operations</h2><p>Failed refunds require provider-side investigation. Do not issue a second refund until the original Razorpay refund is confirmed as failed.</p></div>
         {refundError && <p className="auth-error">Refund operations could not be loaded. Check the admin reconciliation RPC and access.</p>}
-        <div className="partner-list">{refunds.map((refund: any) => <div className="partner-list-row booking-row" key={refund.id}>
+        <div className="partner-list">{refunds.map((refund: RefundOperation) => <div className="partner-list-row booking-row" key={refund.id}>
           <div><strong>{refund.booking_code} · {refund.hotel_name}</strong><small>Payment: {refund.provider_payment_id}</small><small>Refund: {refund.provider_refund_id || "Provider reference pending"}</small><small>{refund.cancellation_reason}</small><small>Updated {date(refund.updated_at)}</small></div>
           <div className="booking-ops"><span className={"booking-status booking-" + refund.status}>{String(refund.status).replace(/_/g," ")}</span><strong>{money(Number(refund.amount_paise))}</strong>{refund.status === "failed" && <small>Manual review required. Verify Razorpay Dashboard before any retry.</small>}</div>
         </div>)}{!refunds.length && !refundError && <p className="empty-note">No refund operations have been recorded.</p>}</div>
