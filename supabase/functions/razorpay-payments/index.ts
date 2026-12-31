@@ -75,8 +75,11 @@ Deno.serve(async (req) => {
       if (!isValidProcessedRefund(refund)) {
         return json({ error: "Malformed processed refund event" }, 400);
       }
+      const eventId = req.headers.get("x-razorpay-event-id") ?? "";
+      if (!eventId) return json({ error: "Missing Razorpay event id" }, 400);
       const { data, error } = await admin.rpc("webhook_mark_razorpay_refund_processed", {
-        p_payment_id: refund.payment_id, p_refund_id: refund.id, p_refund_amount_paise: refund.amount,
+        p_payment_id: refund.payment_id, p_refund_id: refund.id,
+        p_refund_amount_paise: refund.amount, p_event_id: eventId,
       });
       if (error) return json({ error: "Refund reconciliation failed" }, 500);
       return json({ received: true, refund_status: data });
