@@ -217,10 +217,19 @@ with check (exists(select 1 from public.user_roles ur where ur.user_id=(select a
 create policy "support agents read customer flags" on public.customer_account_flags for select to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
 create policy "support agents create customer flags" on public.customer_account_flags for insert to authenticated
-with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
+with check (
+  blocked = false
+  and exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent')
+);
 create policy "support agents update customer flags" on public.customer_account_flags for update to authenticated
-using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'))
-with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
+using (
+  blocked = false
+  and exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent')
+)
+with check (
+  blocked = false
+  and exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent')
+);
 
 create policy "super admins moderate reviews" on public.hotel_reviews for all to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
@@ -272,6 +281,9 @@ returns trigger language plpgsql set search_path = '' as $guard$
 begin
   if exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role::text='finance_manager')
      and not exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role::text='super_admin' and ur.hotel_id is null) then
+    if old.status not in ('approved','processing') then
+      raise exception 'Only approved or processing payouts may be settled by finance managers' using errcode='42501';
+    end if;
     if new.hotel_id is distinct from old.hotel_id
       or new.period_start is distinct from old.period_start
       or new.period_end is distinct from old.period_end
