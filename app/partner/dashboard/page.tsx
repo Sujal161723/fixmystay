@@ -22,7 +22,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
   if (!hotel && roleRows?.length) {
     const hotelId = roleRows.find((r) => ["hotel_owner","hotel_staff"].includes(r.role))?.hotel_id;
     if (hotelId) {
-      const { data } = await supabase.from("hotels").select("id,name,status,city,owner_user_id").eq("id", hotelId).maybeSingle();
+      const { data } = await supabase.from("hotels").select("id,name,status,city,address,locality,description,check_in_notes,cancellation_policy,owner_user_id").eq("id", hotelId).maybeSingle();
       hotel = data;
     }
   }
@@ -31,7 +31,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
   const approved = hotel.status === "approved";
   const canManage = hotel.owner_user_id === userId || (roleRows ?? []).some((r) => r.hotel_id === hotel.id && r.role === "hotel_owner");
   const [{ data: categories }, { data: rooms }, { data: rates }, { data: bookings }, { data: cancellationRequests }, { data: photos }] = approved ? await Promise.all([
-    supabase.from("room_categories").select("id,name,max_guests").eq("hotel_id", hotel.id).order("created_at"),
+    supabase.from("room_categories").select("id,name,max_guests,amenities").eq("hotel_id", hotel.id).order("created_at"),
     supabase.from("rooms").select("id,room_code,operational_status,room_category_id,active").eq("hotel_id", hotel.id).order("room_code"),
     supabase.from("rate_plans").select("id,label,duration_minutes,price_paise,room_category_id,active").eq("hotel_id", hotel.id).order("duration_minutes"),
     supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at,guest_id_verified_at").eq("hotel_id", hotel.id).order("check_in", { ascending: false }).limit(8),
