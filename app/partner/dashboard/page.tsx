@@ -2,7 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
-import { createPhysicalRoom, createRatePlan, createRoomCategory } from "@/app/actions/partner";
+import { createPhysicalRoom, createRatePlan, createRoomCategory, updateRoomOperationalStatus } from "@/app/actions/partner";
 
 type Params = { submitted?: string; saved?: string; error?: string };
 
@@ -45,10 +45,27 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
     <div className="partner-content">
       <div className="partner-heading"><div><p className="auth-kicker">PROPERTY OPERATIONS</p><h1>{hotel.name}</h1><p>{hotel.city} · Property management workspace</p></div><span className={approved ? "status-pill approved" : "status-pill"}>{status}</span></div>
       {submitted === "1" && <p className="auth-success">Your property application was submitted for review.</p>}
-      {saved && <p className="auth-success">{saved === "category" ? "Room category added." : saved === "room" ? "Physical room added." : "Rate plan saved."}</p>}
+      {saved && <p className="auth-success">{saved === "category" ? "Room category added." : saved === "room" ? "Physical room added." : saved === "rate" ? "Rate plan saved." : "Housekeeping status updated."}</p>}
       {message && <p className="auth-error">{message}</p>}
       {!approved ? <section className="partner-pending"><h2>Property verification in progress</h2><p>Room inventory and pricing setup unlock after FIXMYSTAY approves your property. This prevents unverified listings from becoming bookable.</p><div className="pending-steps"><span>01 · Application received</span><span>02 · Property verification</span><span>03 · Inventory setup</span><span>04 · Go live</span></div></section> : <>
         <section className="partner-metrics"><article><strong>{categories?.length ?? 0}</strong><span>Room categories</span></article><article><strong>{rooms?.length ?? 0}</strong><span>Physical rooms</span></article><article><strong>{rates?.length ?? 0}</strong><span>Rate plans</span></article><article><strong>{bookings?.length ?? 0}</strong><span>Recent bookings</span></article></section>
+
+        <section className="partner-panel housekeeping-panel"><div className="panel-heading"><div><p className="auth-kicker">LIVE ROOM OPERATIONS</p><h2>Housekeeping board</h2><p className="housekeeping-subtitle">Move rooms through cleaning, inspection and ready status.</p></div></div>
+          <div className="housekeeping-grid">{rooms?.map((room) => {
+            const locked = ["occupied", "booked"].includes(room.operational_status);
+            const statusText = room.operational_status.replaceAll("_", " ");
+            return <article className="housekeeping-room" key={room.id}>
+              <div className="housekeeping-room-head"><div><strong>Room {room.room_code}</strong><small>{categoryName(room.room_category_id)}</small></div><span className={"room-status status-" + room.operational_status}>{statusText}</span></div>
+              {locked ? <p className="housekeeping-locked">Room status is controlled by the booking/check-in workflow.</p> : <form action={updateRoomOperationalStatus} className="housekeeping-form">
+                <input type="hidden" name="room_id" value={room.id}/>
+                <select name="operational_status" defaultValue={["cleaning","inspection","ready","maintenance"].includes(room.operational_status) ? room.operational_status : "ready"} aria-label={"Status for room " + room.room_code}>
+                  <option value="cleaning">Cleaning</option><option value="inspection">Inspection</option><option value="ready">Ready</option><option value="maintenance">Maintenance</option>
+                </select><button type="submit">Update</button>
+              </form>}
+            </article>;
+          })}{!rooms?.length && <p className="empty-note">Add physical rooms to start housekeeping operations.</p>}</div>
+          <p className="housekeeping-note">Rooms with an active checked-in guest cannot be moved into housekeeping. Checkout and automatic room-state transitions will be added in the booking operations phase.</p>
+        </section>
         <div className="partner-grid">
           <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">ROOM SETUP</p><h2>Room categories</h2></div></div>{canManage ? <form action={createRoomCategory} className="partner-form"><label>Category name<input name="name" required placeholder="Deluxe AC"/></label><label>Maximum guests<input name="max_guests" type="number" min="1" max="20" defaultValue="2" required/></label><label>Description<textarea name="description" rows={2} placeholder="Bed type, room features..."/></label><button type="submit">Add category</button></form> : <p className="empty-note">Hotel staff access is view-only. Ask the property owner to update inventory.</p>}<div className="partner-list">{categories?.map((c) => <div className="partner-list-row" key={c.id}><strong>{c.name}</strong><span>Up to {c.max_guests} guests</span></div>)}{!categories?.length && <p className="empty-note">No room categories added yet.</p>}</div></section>
           <section className="partner-panel"><div className="panel-heading"><div><p className="auth-kicker">PHYSICAL INVENTORY</p><h2>Individual rooms</h2></div></div>{canManage ? <form action={createPhysicalRoom} className="partner-form"><label>Room category<select name="room_category_id" required defaultValue=""><option value="" disabled>Select category</option>{categories?.map((c) => <option value={c.id} key={c.id}>{c.name}</option>)}</select></label><label>Room number / code<input name="room_code" required placeholder="101"/></label><button type="submit" disabled={!categories?.length}>Add physical room</button></form> : <p className="empty-note">Hotel staff access is view-only.</p>}<div className="partner-list">{rooms?.map((r) => <div className="partner-list-row" key={r.id}><strong>Room {r.room_code}</strong><span>{categoryName(r.room_category_id)} · {r.operational_status}</span></div>)}{!rooms?.length && <p className="empty-note">No physical rooms added yet.</p>}</div></section>
