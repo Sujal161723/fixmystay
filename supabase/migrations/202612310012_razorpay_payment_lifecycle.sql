@@ -21,14 +21,16 @@ revoke all on public.payment_attempts from anon, authenticated;
 grant all on public.payment_attempts to service_role;
 
 create or replace function public.customer_prepare_razorpay_payment(p_booking_id uuid)
-returns table (booking_id uuid, booking_code text, amount_paise bigint, currency text, customer_email text, customer_name text, customer_phone text)
+returns table (booking_id uuid, booking_code text, amount_paise bigint, currency text, customer_email text, customer_name text, customer_phone text, existing_order_id text)
 language plpgsql security definer set search_path = ''
 as $$
 begin
   if auth.uid() is null then raise exception 'Authentication required'; end if;
   return query
   select b.id, b.booking_code, b.total_amount_paise, b.currency::text,
-         u.email, b.guest_name, b.guest_phone
+         u.email, b.guest_name, b.guest_phone,
+         (select pa.provider_order_id from public.payment_attempts pa
+          where pa.booking_id=b.id and pa.status='created' order by pa.created_at desc limit 1)
   from public.bookings b
   join auth.users u on u.id=b.customer_user_id
   where b.id=p_booking_id and b.customer_user_id=auth.uid()
