@@ -61,7 +61,7 @@ export async function customerSignup(formData: FormData) {
     redirect("/signup?error=Enter%20valid%20details.%20Password%20must%20be%20at%20least%208%20characters.");
   }
 
-  const origin = (await headers()).get("origin") ?? "http://localhost:3000";
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? (await headers()).get("origin") ?? "http://localhost:3000";
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email, password,
