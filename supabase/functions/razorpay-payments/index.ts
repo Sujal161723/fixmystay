@@ -38,6 +38,55 @@ Deno.serve(async (req) => {
   const webhookSecret = Deno.env.get("RAZORPAY_WEBHOOK_SECRET");
 
 
+  if (url.pathname.endsWith("/reconcile-refund")) {
+    if (!keyId || !keySecret) return json({ error: "Razorpay is not configured" }, 503);
+    const authHeader = req.headers.get("authorization") ?? "";
+    const token = authHeader.replace(/^Bearer\\s+/i, "");
+    if (!token) return json({ error: "Sign in required" }, 401);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: "Bearer " + token } },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+    if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
+    let body: any;
+    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    const operationId = String(body.refund_operation_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(operationId)) return json({ error: "Invalid refund operation" }, 400);
+    const { data: rows, error: lookupError } = await userClient.rpc("admin_get_refund_operation", { p_refund_operation_id: operationId });
+    const operation = Array.isArray(rows) ? rows[0] : null;
+    if (lookupError || !operation) return json({ error: "Refund operation not found or access denied" }, 403);
+    if (!operation.provider_refund_id) return json({ error: "Razorpay refund ID is not available yet. Wait for provider reference sync." }, 409);
+
+    const providerResponse = await fetch("https://api.razorpay.com/v1/refunds/" + encodeURIComponent(operation.provider_refund_id), {
+      headers: { Authorization: "Basic " + btoa(keyId + ":" + keySecret) },
+    });
+    const providerRefund = await providerResponse.json().catch(() => ({}));
+    if (!providerResponse.ok) return json({ error: providerRefund.error?.description ?? "Could not retrieve refund from Razorpay" }, 502);
+    if (providerRefund.payment_id !== operation.provider_payment_id || providerRefund.id !== operation.provider_refund_id || providerRefund.amount !== operation.amount_paise) {
+      return json({ error: "Provider refund details do not match the stored payment and amount. Manual investigation required." }, 409);
+    }
+
+    if (providerRefund.status === "processed") {
+      const { data, error } = await userClient.rpc("webhook_mark_razorpay_refund_processed", {
+        p_payment_id: providerRefund.payment_id, p_refund_id: providerRefund.id,
+        p_refund_amount_paise: providerRefund.amount, p_event_id: "admin_reconcile_" + providerRefund.id,
+      });
+      if (error) return json({ error: "Processed refund reconciliation failed" }, 500);
+      return json({ reconciled: true, provider_status: providerRefund.status, local_status: data });
+    }
+    if (providerRefund.status === "failed") {
+      const { data, error } = await userClient.rpc("webhook_mark_razorpay_refund_failed", {
+        p_payment_id: providerRefund.payment_id, p_refund_id: providerRefund.id,
+        p_event_id: "admin_reconcile_" + providerRefund.id,
+        p_failure_reason: String(providerRefund.error_description ?? providerRefund.failure_reason ?? "Confirmed failed in Razorpay Dashboard"),
+      });
+      if (error) return json({ error: "Failed refund reconciliation failed" }, 500);
+      return json({ reconciled: true, provider_status: providerRefund.status, local_status: data });
+    }
+    return json({ reconciled: false, provider_status: providerRefund.status, message: "Razorpay still reports this refund as pending. No local status was changed." }, 202);
+  }
+
   if (url.pathname.endsWith("/refund")) {
     if (!keyId || !keySecret) return json({ error: "Razorpay is not configured" }, 503);
     const authHeader = req.headers.get("authorization") ?? "";
