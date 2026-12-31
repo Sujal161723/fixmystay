@@ -182,9 +182,10 @@ alter table public.platform_settings enable row level security;
 create policy "super admins manage KYC" on public.hotel_kyc_documents for all to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
-create policy "field executives manage scoped KYC" on public.hotel_kyc_documents for all to authenticated
-using (exists(select 1 from public.user_roles ur join public.hotels h on h.id=hotel_kyc_documents.hotel_id where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is null or lower(ur.city)=lower(h.city))))
-with check (exists(select 1 from public.user_roles ur join public.hotels h on h.id=hotel_kyc_documents.hotel_id where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is null or lower(ur.city)=lower(h.city))));
+create policy "field executives upload scoped KYC" on public.hotel_kyc_documents for insert to authenticated
+with check (uploaded_by=(select auth.uid()) and exists(select 1 from public.user_roles ur join public.hotels h on h.id=hotel_kyc_documents.hotel_id where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and ur.city is not null and lower(ur.city)=lower(h.city)));
+create policy "field executives view own KYC uploads" on public.hotel_kyc_documents for select to authenticated
+using (uploaded_by=(select auth.uid()) and exists(select 1 from public.user_roles ur join public.hotels h on h.id=hotel_kyc_documents.hotel_id where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and ur.city is not null and lower(ur.city)=lower(h.city)));
 
 create policy "super admins manage commercial terms" on public.hotel_commercial_terms for all to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
@@ -196,14 +197,19 @@ with check (exists(select 1 from public.user_roles ur where ur.user_id=(select a
 create policy "super admins manage payouts" on public.hotel_payouts for all to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
-create policy "finance managers manage payouts" on public.hotel_payouts for all to authenticated
+create policy "finance managers read payouts" on public.hotel_payouts for select to authenticated
+using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
+create policy "finance managers create payouts" on public.hotel_payouts for insert to authenticated
+with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
+create policy "finance managers update payouts" on public.hotel_payouts for update to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
 create policy "super admins manage payout items" on public.hotel_payout_items for all to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
-create policy "finance managers manage payout items" on public.hotel_payout_items for all to authenticated
-using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'))
+create policy "finance managers read payout items" on public.hotel_payout_items for select to authenticated
+using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
+create policy "finance managers create payout items" on public.hotel_payout_items for insert to authenticated
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='finance_manager'));
 
 create policy "super admins manage promos" on public.promo_codes for all to authenticated
@@ -225,7 +231,11 @@ using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.u
 create policy "super admins manage tickets" on public.support_tickets for all to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='super_admin' and ur.hotel_id is null));
-create policy "support agents manage tickets" on public.support_tickets for all to authenticated
+create policy "support agents read tickets" on public.support_tickets for select to authenticated
+using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
+create policy "support agents create tickets" on public.support_tickets for insert to authenticated
+with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
+create policy "support agents update tickets" on public.support_tickets for update to authenticated
 using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'))
 with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='support_agent'));
 
@@ -241,10 +251,10 @@ with check (exists(select 1 from public.user_roles ur where ur.user_id=(select a
 
 -- Field executives can see and update only hotels in their assigned city.
 create policy "field executives view assigned city hotels" on public.hotels for select to authenticated
-using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is null or lower(ur.city)=lower(hotels.city))));
+using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is not null and lower(ur.city)=lower(hotels.city))));
 create policy "field executives update assigned city hotels" on public.hotels for update to authenticated
-using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is null or lower(ur.city)=lower(hotels.city))))
-with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is null or lower(ur.city)=lower(hotels.city))));
+using (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is not null and lower(ur.city)=lower(hotels.city))))
+with check (exists(select 1 from public.user_roles ur where ur.user_id=(select auth.uid()) and ur.role::text='field_executive' and (ur.city is not null and lower(ur.city)=lower(hotels.city))));
 
 -- Staff may read booking rows only for support handling; no finance fields are exposed by a separate view.
 create policy "support agents view bookings" on public.bookings for select to authenticated
