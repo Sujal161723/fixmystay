@@ -1,0 +1,42 @@
+import { assertEquals } from "jsr:@std/assert@1";
+import { hmacSha256, safeEqual, isValidPaymentEvent, isValidProcessedRefund } from "./security.ts";
+
+Deno.test("Razorpay HMAC matches SHA-256 signature", async () => {
+  assertEquals(
+    await hmacSha256("secret", "order_123|pay_456"),
+    "9f9b2a9f5f8e6f6c",
+  );
+});
+
+Deno.test("signature comparison rejects changed and differently sized values", () => {
+  assertEquals(safeEqual("abcdef", "abcdef"), true);
+  assertEquals(safeEqual("abcdef", "abcdeg"), false);
+  assertEquals(safeEqual("abc", "abcd"), false);
+});
+
+Deno.test("captured and failed payment event payloads are validated", () => {
+  assertEquals(isValidPaymentEvent("payment.captured", {
+    order_id: "order_123", id: "pay_456", status: "captured", amount: 25000, currency: "INR",
+  }), true);
+  assertEquals(isValidPaymentEvent("payment.failed", {
+    order_id: "order_123", id: "pay_456", status: "failed", amount: 25000, currency: "INR",
+  }), true);
+  assertEquals(isValidPaymentEvent("payment.captured", {
+    order_id: "order_123", id: "pay_456", status: "failed", amount: 25000, currency: "INR",
+  }), false);
+  assertEquals(isValidPaymentEvent("payment.captured", {
+    order_id: "order_123", id: "pay_456", status: "captured", amount: "25000", currency: "INR",
+  }), false);
+});
+
+Deno.test("only processed refunds with complete identifiers and integer amount pass", () => {
+  assertEquals(isValidProcessedRefund({
+    payment_id: "pay_456", id: "rfnd_123", status: "processed", amount: 25000,
+  }), true);
+  assertEquals(isValidProcessedRefund({
+    payment_id: "pay_456", id: "rfnd_123", status: "pending", amount: 25000,
+  }), false);
+  assertEquals(isValidProcessedRefund({
+    payment_id: "pay_456", id: "rfnd_123", status: "processed", amount: 25000.5,
+  }), false);
+});
