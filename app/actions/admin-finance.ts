@@ -34,8 +34,9 @@ export async function updatePayoutStatus(formData: FormData) {
   const update = status === "paid"
     ? { status, utr_reference: utr, paid_at: new Date().toISOString(), paid_by: userId, updated_at: new Date().toISOString() }
     : { status, updated_at: new Date().toISOString() };
-  const { error } = await supabase.from("hotel_payouts").update(update).eq("id", payoutId).in("status", ["approved", "processing"]);
+  const { data: changed, error } = await supabase.from("hotel_payouts").update(update).eq("id", payoutId).in("status", ["approved", "processing"]).select("id").maybeSingle();
   if (error) redirect("/admin/finance?error=" + encodeURIComponent(error.message));
+  if (!changed) redirect("/admin/finance?error=Payout%20was%20already%20updated%20by%20another%20operator");
   revalidatePath("/admin/finance");
   revalidatePath("/admin/control-center");
   redirect("/admin/finance?updated=1");
