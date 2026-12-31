@@ -41,7 +41,7 @@ Deno.serve(async (req) => {
   if (url.pathname.endsWith("/reconcile-refund")) {
     if (!keyId || !keySecret) return json({ error: "Razorpay is not configured" }, 503);
     const authHeader = req.headers.get("authorization") ?? "";
-    const token = authHeader.replace(/^Bearer\\s+/i, "");
+    const token = authHeader.replace(/^Bearer\s+/i, "");
     if (!token) return json({ error: "Sign in required" }, 401);
     const userClient = createClient(supabaseUrl, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
