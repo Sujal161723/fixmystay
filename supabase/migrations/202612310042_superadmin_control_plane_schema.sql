@@ -284,9 +284,10 @@ begin
   if not exists (select 1 from auth.users u where u.id = p_user_id) then
     raise exception 'User account not found';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended(p_user_id::text || ':' || p_role::text, 0));
+  delete from public.user_roles where user_id=p_user_id and role=p_role and hotel_id is null;
   insert into public.user_roles(user_id,role,hotel_id,city)
-  values(p_user_id,p_role,null,nullif(trim(p_city),''))
-  on conflict(user_id,role,hotel_id) do update set city=excluded.city;
+  values(p_user_id,p_role,null,nullif(trim(p_city),''));
   insert into public.admin_audit_logs(actor_user_id,action,entity_type,entity_id,details)
   values(auth.uid(),'staff_role_assigned','user',p_user_id,jsonb_build_object('role',p_role::text,'city',nullif(trim(p_city),'')));
 end;
