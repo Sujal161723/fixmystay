@@ -1,0 +1,82 @@
+"use server";
+
+import { randomUUID } from "crypto";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+function val(fd: FormData, key: string) { return String(fd.get(key) ?? "").trim(); }
+
+async function ownerContext() {
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.getClaims();
+  const userId = data?.claims?.sub;
+  if (error || !userId) redirect("/partner/login");
+  const { data: owned } = await supabase.from("hotels").select("id").eq("owner_user_id", userId).eq("status", "approved").order("created_at", {ascending:false}).limit(1);
+  let hotelId = owned?.[0]?.id as string | undefined;
+  if (!hotelId) {
+    const { data: roles } = await supabase.from("user_roles").select("hotel_id").eq("user_id",userId).eq("role","hotel_owner").limit(1);
+    const candidate = roles?.[0]?.hotel_id;
+    if (candidate) {
+      const { data: h } = await supabase.from("hotels").select("id").eq("id",candidate).eq("status","approved").maybeSingle();
+      hotelId = h?.id;
+    }
+  }
+  if (!hotelId) redirect("/partner/dashboard?error=Approved%20hotel%20owner%20access%20required");
+  return {supabase,hotelId,userId};
+}
+
+export async function updatePartnerProperty(fd: FormData) {
+  const name=val(fd,"name"), address=val(fd,"address"), city=val(fd,"city"), description=val(fd,"description"), locality=val(fd,"locality"), checkIn=val(fd,"check_in_notes"), cancellation=val(fd,"cancellation_policy");
+  if(name.length<3||address.length<8||city.length<2) redirect("/partner/dashboard?error=Enter%20valid%20property%20details");
+  const {supabase,hotelId}=await ownerContext();
+  const {error}=await supabase.from("hotels").update({name,address,city,locality:locality||null,description:description||null,check_in_notes:checkIn||null,cancellation_policy:cancellation||null}).eq("id",hotelId);
+  if(error) redirect("/partner/dashboard?error=Property%20details%20could%20not%20be%20saved");
+  redirect("/partner/dashboard?saved=profile");
+}
+
+export async function updatePartnerAmenities(fd: FormData) {
+  const categoryId=val(fd,"room_category_id");
+  const amenities=val(fd,"amenities").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30);
+  if(!categoryId) redirect("/partner/dashboard?error=Choose%20a%20room%20category");
+  const {supabase,hotelId}=await ownerContext();
+  const {error}=await supabase.from("room_categories").update({amenities}).eq("id",categoryId).eq("hotel_id",hotelId);
+  if(error) redirect("/partner/dashboard?error=Amenities%20could%20not%20be%20saved");
+  redirect("/partner/dashboard?saved=amenities");
+}
+
+export async function uploadPartnerHotelPhoto(fd: FormData) {
+  const file=fd.get("photo"), caption=val(fd,"caption"), categoryId=val(fd,"room_category_id");
+  if(!(file instanceof File)||file.size===0||file.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)) redirect("/partner/dashboard?error=Use%20JPG%2C%20PNG%20or%20WebP%20under%2010MB");
+  const {supabase,hotelId}=await ownerContext();
+  if(categoryId){const {data}=await supabase.from("room_categories").select("id").eq("id",categoryId).eq("hotel_id",hotelId).maybeSingle();if(!data) redirect("/partner/dashboard?error=Invalid%20room%20category");}
+  const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
+  const path=hotelId+"/"+randomUUID()+"."+ext;
+  const {error:uploadError}=await supabase.storage.from("hotel-photos").upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError) redirect("/partner/dashboard?error=Photo%20upload%20failed");
+  const {error}=await supabase.from("hotel_photos").insert({hotel_id:hotelId,room_category_id:categoryId||null,storage_path:path,caption:caption.slice(0,200)||null,is_primary:false});
+  if(error){await supabase.storage.from("hotel-photos").remove([path]);redirect("/partner/dashboard?error=Photo%20record%20could%20not%20be%20saved");}
+  redirect("/partner/dashboard?saved=photo");
+}
+
+export async function deletePartnerHotelPhoto(fd: FormData) {
+  const photoId=val(fd,"photo_id");
+  const {supabase,hotelId}=await ownerContext();
+  const {data:photo}=await supabase.from("hotel_photos").select("id,storage_path").eq("id",photoId).eq("hotel_id",hotelId).maybeSingle();
+  if(!photo) redirect("/partner/dashboard?error=Photo%20not%20found");
+  const {error}=await supabase.from("hotel_photos").delete().eq("id",photo.id).eq("hotel_id",hotelId);
+  if(error) redirect("/partner/dashboard?error=Photo%20could%20not%20be%20deleted");
+  await supabase.storage.from("hotel-photos").remove([photo.storage_path]);
+  redirect("/partner/dashboard?saved=photo_deleted");
+}
+
+export async function setPartnerPrimaryPhoto(fd: FormData) {
+  const photoId=val(fd,"photo_id");
+  const {supabase,hotelId}=await ownerContext();
+  const {data:photo}=await supabase.from("hotel_photos").select("id").eq("id",photoId).eq("hotel_id",hotelId).maybeSingle();
+  if(!photo) redirect("/partner/dashboard?error=Photo%20not%20found");
+  const {error:clearError}=await supabase.from("hotel_photos").update({is_primary:false}).eq("hotel_id",hotelId);
+  if(clearError) redirect("/partner/dashboard?error=Primary%20photo%20could%20not%20be%20updated");
+  const {error}=await supabase.from("hotel_photos").update({is_primary:true}).eq("id",photoId).eq("hotel_id",hotelId);
+  if(error) redirect("/partner/dashboard?error=Primary%20photo%20could%20not%20be%20updated");
+  redirect("/partner/dashboard?saved=photo");
+}
