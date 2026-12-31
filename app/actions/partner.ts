@@ -179,3 +179,36 @@ export async function reassignBookingRoom(formData: FormData) {
   if (error) redirect("/partner/dashboard?error=Room%20is%20not%20available%20for%20that%20time%20or%20assignment%20failed");
   redirect("/partner/dashboard?saved=assignment");
 }
+
+
+export async function checkInBooking(formData: FormData) {
+  const bookingId = field(formData, "booking_id");
+  const identityVerified = field(formData, "identity_verified") === "yes";
+  if (!bookingId || !identityVerified) {
+    redirect("/partner/dashboard?error=Confirm%20guest%20identity%20verification%20before%20check-in");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) redirect("/partner/login");
+  const { error } = await supabase.rpc("partner_check_in_booking", {
+    p_booking_id: bookingId,
+    p_identity_verified: true,
+  });
+  if (error) redirect("/partner/dashboard?error=" + encodeURIComponent(error.message));
+  redirect("/partner/dashboard?saved=checkin");
+}
+
+export async function checkOutBooking(formData: FormData) {
+  const bookingId = field(formData, "booking_id");
+  const note = field(formData, "checkout_note");
+  if (!bookingId) redirect("/partner/dashboard?error=Booking%20not%20found");
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  if (authError || !claims?.claims?.sub) redirect("/partner/login");
+  const { error } = await supabase.rpc("partner_check_out_booking", {
+    p_booking_id: bookingId,
+    p_note: note || null,
+  });
+  if (error) redirect("/partner/dashboard?error=" + encodeURIComponent(error.message));
+  redirect("/partner/dashboard?saved=checkout");
+}
