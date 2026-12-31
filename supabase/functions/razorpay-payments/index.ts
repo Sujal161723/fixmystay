@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     }
 
     if (providerRefund.status === "processed") {
-      const { data, error } = await userClient.rpc("webhook_mark_razorpay_refund_processed", {
+      const { data, error } = await admin.rpc("webhook_mark_razorpay_refund_processed", {
         p_payment_id: providerRefund.payment_id, p_refund_id: providerRefund.id,
         p_refund_amount_paise: providerRefund.amount, p_event_id: "admin_reconcile_" + providerRefund.id,
       });
@@ -76,7 +76,7 @@ Deno.serve(async (req) => {
       return json({ reconciled: true, provider_status: providerRefund.status, local_status: data });
     }
     if (providerRefund.status === "failed") {
-      const { data, error } = await userClient.rpc("webhook_mark_razorpay_refund_failed", {
+      const { data, error } = await admin.rpc("webhook_mark_razorpay_refund_failed", {
         p_payment_id: providerRefund.payment_id, p_refund_id: providerRefund.id,
         p_event_id: "admin_reconcile_" + providerRefund.id,
         p_failure_reason: String(providerRefund.error_description ?? providerRefund.failure_reason ?? "Confirmed failed in Razorpay Dashboard"),
