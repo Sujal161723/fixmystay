@@ -74,3 +74,40 @@ export async function transferHotelOwnerByAdmin(formData: FormData) {
   if (error) redirect("/admin/hotels/" + hotelId + "?error=" + encodeURIComponent(error.message));
   redirect("/admin/hotels/" + hotelId + "?saved=owner");
 }
+
+export async function approveCancellationAndIssueRefund(formData: FormData) {
+  const requestId = field(formData, "cancellation_request_id");
+  if (!/^[0-9a-f-]{36}$/i.test(requestId)) {
+    redirect("/admin/dashboard?error=Invalid%20cancellation%20request");
+  }
+  const { supabase, userId } = await requireSuperAdmin();
+  const { data: sessionData, error: sessionError } = await supabase.auth.getSession();
+  const accessToken = sessionData.session?.access_token;
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ?? process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (sessionError || !accessToken || !supabaseUrl || !anonKey) {
+    redirect("/admin/dashboard?error=Refund%20service%20is%20not%20configured");
+  }
+  const response = await fetch(`${supabaseUrl}/functions/v1/razorpay-payments/refund`, {
+    method: "POST",
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      apikey: anonKey,
+      "Content-Type": "application/json",
+    },
+    body: JSON.stringify({ cancellation_request_id: requestId }),
+    cache: "no-store",
+  });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok && response.status !== 202) {
+    redirect("/admin/dashboard?error=" + encodeURIComponent(result.error ?? "Refund%20could%20not%20be%20initiated"));
+  }
+  await supabase.from("admin_audit_logs").insert({
+    actor_user_id: userId,
+    action: "cancellation_refund_initiated",
+    entity_type: "booking_cancellation_request",
+    entity_id: requestId,
+    details: { provider_status: result.refund_status ?? "pending", accepted: !!result.accepted },
+  });
+  redirect("/admin/dashboard?refund=initiated");
+}
