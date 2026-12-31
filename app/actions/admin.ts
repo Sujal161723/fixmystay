@@ -145,3 +145,25 @@ export async function reconcileRefundOperation(formData: FormData) {
   });
   redirect("/admin/dashboard?reconciled=" + encodeURIComponent(result.provider_status ?? "pending"));
 }
+
+export async function updateHotelProfileByAdmin(formData: FormData) {
+  const hotelId = field(formData, "hotel_id");
+  const name = field(formData, "name");
+  const address = field(formData, "address");
+  const city = field(formData, "city");
+  const pincode = field(formData, "pincode");
+  const description = field(formData, "description");
+  if (!/^[0-9a-f-]{36}$/i.test(hotelId) || name.length < 3 || address.length < 8 || city.length < 2 || (pincode && !/^[0-9]{6}$/.test(pincode))) {
+    redirect("/admin/hotels/" + hotelId + "?error=Enter%20valid%20property%20details");
+  }
+  const { supabase, userId } = await requireSuperAdmin();
+  const { error } = await supabase.from("hotels").update({
+    name, address, city, pincode: pincode || null, description: description || null,
+  }).eq("id", hotelId);
+  if (error) redirect("/admin/hotels/" + hotelId + "?error=" + encodeURIComponent(error.message));
+  await supabase.from("admin_audit_logs").insert({
+    actor_user_id: userId, action: "hotel_profile_updated", entity_type: "hotel",
+    entity_id: hotelId, details: { name, city },
+  });
+  redirect("/admin/hotels/" + hotelId + "?saved=profile");
+}
