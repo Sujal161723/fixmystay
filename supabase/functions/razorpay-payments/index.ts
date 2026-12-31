@@ -161,7 +161,7 @@ Deno.serve(async (req) => {
     try { event = JSON.parse(raw); } catch { return json({ error: "Invalid JSON" }, 400); }
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (event.event === "refund.failed") {
-      const refund = asRecord(asRecord(event.payload).refund).entity;
+      const refund = asRecord(asRecord(asRecord(event.payload).refund).entity);
       if (!refund || typeof refund.payment_id !== "string" || typeof refund.id !== "string" || refund.status !== "failed") {
         return json({ error: "Malformed failed refund event" }, 400);
       }
@@ -177,7 +177,7 @@ Deno.serve(async (req) => {
       return json({ received: true, refund_status: data });
     }
     if (event.event === "refund.processed") {
-      const refund = event.payload?.refund?.entity;
+      const refund = asRecord(asRecord(asRecord(event.payload).refund).entity);
       if (!isValidProcessedRefund(refund)) {
         return json({ error: "Malformed processed refund event" }, 400);
       }
@@ -191,7 +191,7 @@ Deno.serve(async (req) => {
       return json({ received: true, refund_status: data });
     }
     if (!["payment.captured", "payment.failed"].includes(String(event.event ?? ""))) return json({ received: true, ignored: true });
-    const payment = asRecord(asRecord(event.payload).payment).entity;
+    const payment = asRecord(asRecord(asRecord(event.payload).payment).entity);
     const expectedStatus = String(event.event) === "payment.captured" ? "captured" : "failed";
     if (!isValidPaymentEvent(String(event.event ?? ""), payment)) return json({ error: "Malformed payment event" }, 400);
     const eventId = req.headers.get("x-razorpay-event-id") ?? "";
