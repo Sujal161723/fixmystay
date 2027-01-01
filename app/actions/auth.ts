@@ -47,8 +47,13 @@ export async function customerLogin(formData: FormData) {
   const email = value(formData, "email").toLowerCase();
   const password = String(formData.get("password") ?? "");
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-  if (error) redirect("/login?error=Invalid%20email%20or%20password");
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) redirect("/login?error=Invalid%20email%20or%20password");
+  const { data: accountFlag, error: flagError } = await supabase.from("customer_account_flags").select("blocked").eq("user_id", data.user.id).maybeSingle();
+  if (flagError || accountFlag?.blocked) {
+    await supabase.auth.signOut();
+    redirect("/login?error=This%20customer%20account%20is%20restricted.%20Please%20contact%20FIXMYSTAY%20support.");
+  }
   const requested = value(formData, "next");
   const destination = requested.startsWith("/") && !requested.startsWith("//") ? requested : "/account";
   redirect(destination);
