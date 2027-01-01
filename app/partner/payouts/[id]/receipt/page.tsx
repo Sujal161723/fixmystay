@@ -57,7 +57,7 @@ export default async function PartnerPayoutReceipt({params}:{params:Promise<{id:
      {lines.map(item=><tr key={item.booking_id}><td>{item.booking_code??item.booking_id.slice(0,8)}</td><td>{item.check_in?date(item.check_in):"—"} – {item.check_out?date(item.check_out):"—"}</td><td>{money(item.gross_paise)}</td><td>{money(item.commission_paise)}</td><td>{money(item.tds_paise)}</td><td>{money(item.refund_paise)}</td></tr>)}
      {!lines.length&&<tr><td colSpan={6}>No booking-level line items were recorded for this settlement.</td></tr>}
     </tbody></table>
-    <p className="receipt-footnote">This settlement advice is generated from FIXMYSTAY's payout ledger and confirms the recorded settlement details. It is not a GST tax invoice for commission or services. The bank UTR is the primary reference for confirming credit with your bank.</p>
+    <p className="receipt-footnote">This settlement advice is generated from FIXMYSTAY&apos;s payout ledger and confirms the recorded settlement details. It is not a GST tax invoice for commission or services. The bank UTR is the primary reference for confirming credit with your bank.</p>
     <div className="receipt-signoff"><span>FIXMYSTAY · Finance & Settlements</span><span>Generated {new Date().toLocaleDateString("en-IN")}</span></div>
    </article>
   </div>
