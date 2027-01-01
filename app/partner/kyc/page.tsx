@@ -7,7 +7,7 @@ export default async function PartnerKyc({searchParams}:{searchParams:Promise<{e
  const params=await searchParams;const supabase=await createClient();const {data:claims,error}=await supabase.auth.getClaims();const userId=claims?.claims?.sub;if(error||!userId)redirect("/partner/login");
  const {data:owned}=await supabase.from("hotels").select("id,name,city,status,verified_at").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1);
  let hotel=owned?.[0]??null;
- if(!hotel){const {data:role}=await supabase.from("user_roles").select("hotel_id").eq("user_id",userId).eq("role","hotel_owner").limit(1).maybeSingle();if(role?.hotel_id){const {data}=await supabase.from("hotels").select("id,name,city").eq("id",role.hotel_id).maybeSingle();hotel=data;}}
+ if(!hotel){const {data:role}=await supabase.from("user_roles").select("hotel_id").eq("user_id",userId).eq("role","hotel_owner").limit(1).maybeSingle();if(role?.hotel_id){const {data}=await supabase.from("hotels").select("id,name,city,status,verified_at").eq("id",role.hotel_id).maybeSingle();hotel=data;}}
  if(!hotel)redirect("/partner/apply");
  const {data:docs,error:docsError}=await supabase.from("hotel_kyc_documents").select("id,document_type,document_label,verification_status,review_note,created_at,storage_path").eq("hotel_id",hotel.id).order("created_at",{ascending:false});
  const rows=await Promise.all((docs??[]).map(async d=>{const {data}=await supabase.storage.from("hotel-kyc").createSignedUrl(d.storage_path,300);return {...d,url:data?.signedUrl??null};}));
