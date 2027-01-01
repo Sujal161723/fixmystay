@@ -20,6 +20,6 @@ export default function ClaimActions({ bookingId }: { bookingId: string }) {
     <button className="admin-secondary-button" type="button" disabled={pending} onClick={() => run("release_if_absent")}>
       Release only if still absent
     </button>
-    {result && <p className={result.ok ? "claim-result claim-result-ok" : "claim-result claim-result-error"} role="status"}>{result.message}</p>}
+    {result && <p className={result.ok ? "claim-result claim-result-ok" : "claim-result claim-result-error"} role="status">{result.message}</p>}
   </div>;
 }
