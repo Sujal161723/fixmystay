@@ -106,7 +106,7 @@ export async function submitHotelApplication(formData: FormData) {
   const pincode=value(formData,"pincode");
   const contactName=value(formData,"contact_name");
   const phone=value(formData,"phone");
-  if(name.length<3||address.length<8||city.length<2||contactName.length<2||!/^[6-9]\\d{9}$/.test(phone)||(pincode&&!/^\\d{6}$/.test(pincode))) {
+  if(name.length<3||address.length<8||city.length<2||contactName.length<2||!/^[6-9]\d{9}$/.test(phone)||(pincode&&!/^\d{6}$/.test(pincode))) {
     redirect("/partner/apply?error=Please%20check%20the%20required%20fields");
   }
   const supabase=await createClient();
