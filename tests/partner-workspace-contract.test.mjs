@@ -16,6 +16,7 @@ const reports = await readFile(new URL("../app/partner/reports/page.tsx", import
 const adminKyc = await readFile(new URL("../app/admin/kyc/page.tsx", import.meta.url), "utf8");
 const adminBank = await readFile(new URL("../app/admin/payout-bank/page.tsx", import.meta.url), "utf8");
 const partnerInvoice = await readFile(new URL("../app/partner/invoices/[id]/page.tsx", import.meta.url), "utf8");
+const partnerInvoiceIndex = await readFile(new URL("../app/partner/invoices/page.tsx", import.meta.url), "utf8");
 const partnerCredit = await readFile(new URL("../app/partner/credit-notes/[id]/page.tsx", import.meta.url), "utf8");
 const adminShell = await readFile(new URL("../components/admin/admin-workspace-shell.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
@@ -101,4 +102,13 @@ test("finance document and admin compliance pages share their workspaces", () =>
  assert.ok(partnerCredit.includes('PartnerWorkspaceShell active="/partner/payouts"'));
  assert.match(partnerCredit,/partner_get_own_commission_credit_note/);
  for (const route of ["/admin/kyc","/admin/partner-tax","/admin/payout-bank"]) assert.ok(adminShell.includes(route));
+});
+
+
+test("partner invoice index is property-scoped and links to invoice and credit-note details", () => {
+ assert.ok(partnerInvoiceIndex.includes('PartnerWorkspaceShell active="/partner/invoices"'));
+ assert.match(partnerInvoiceIndex,/from\("partner_commission_invoices"\)/);
+ assert.match(partnerInvoiceIndex,/eq\("hotel_id",hotel\.id\)/);
+ assert.match(partnerInvoiceIndex,/createSignedUrl/);
+ assert.match(partnerInvoiceIndex,/\/partner\/invoices\/\+row\.id/);
 });
