@@ -12,7 +12,7 @@ type Receipt = {
  refund_paise:number|string;adjustment_paise:number|string;net_payable_paise:number|string;
  payout_status:string;utr_reference:string|null;paid_at:string|null;created_at:string;
  transfer_provider:string|null;provider_payout_id:string|null;provider_status:string|null;
- transfer_status:string|null;transfer_utr:string|null;transfer_processed_at:string|null;
+ transfer_status:string|null;transfer_utr:string|null;transfer_processed_at:string|null;settlement_invoice_number:string|null;
 };
 type Item={booking_id:string;booking_code:string|null;check_in:string|null;check_out:string|null;gross_paise:number|string;commission_paise:number|string;tds_paise:number|string;refund_paise:number|string};
 
@@ -30,15 +30,15 @@ export default async function PartnerPayoutReceipt({params}:{params:Promise<{id:
  const {data:items,error:itemsError}=await supabase.rpc("partner_list_own_payout_items",{p_payout_ids:[id]});
  if(itemsError) throw new Error("Unable to load payout line items.");
  const lines=(items??[]) as Item[];
- const utr=receipt.utr_reference??receipt.transfer_utr;
+ const {data:invoiceData}=await supabase.from("hotel_payouts").select("settlement_invoice_number").eq("id",id).maybeSingle();\n const invoiceNumber=invoiceData?.settlement_invoice_number??"Reference pending";\n const utr=receipt.utr_reference??receipt.transfer_utr;
  return <main className="partner-shell receipt-shell">
   <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">PAID SETTLEMENT</span><Link className="partner-signout" href="/partner/payouts">← Payout history</Link></div></header>
   <div className="partner-content">
-   <div className="receipt-toolbar"><div><p className="auth-kicker">SETTLEMENT DOCUMENT</p><h1>Payout receipt</h1><p>Official record of a completed hotel settlement.</p></div><ReceiptActions/></div>
+   <div className="receipt-toolbar"><div><p className="auth-kicker">PARTNER SETTLEMENT ADVICE</p><h1>Settlement invoice</h1><p>Unique finance reference for a completed hotel payout.</p></div><ReceiptActions/></div>
    <article className="receipt-paper">
-    <div className="receipt-brand"><div><strong>FIXMY<span>STAY</span></strong><small>HOTEL PARTNER SETTLEMENT</small></div><div className="receipt-paid">PAID</div></div>
+    <div className="receipt-brand"><div><strong>FIXMY<span>STAY</span></strong><small>HOTEL PARTNER SETTLEMENT ADVICE · NOT A GST TAX INVOICE</small></div><div className="receipt-paid">PAID</div></div>
     <div className="receipt-rule"/>
-    <div className="receipt-meta"><div><small>PROPERTY</small><strong>{receipt.hotel_name}</strong><small>SETTLEMENT PERIOD</small><strong>{date(receipt.period_start)} – {date(receipt.period_end)}</strong></div><div><small>RECEIPT REFERENCE</small><strong>{receipt.payout_id.toUpperCase()}</strong><small>PAYMENT DATE</small><strong>{receipt.paid_at?new Date(receipt.paid_at).toLocaleString("en-IN"):"—"}</strong></div></div>
+    <div className="receipt-meta"><div><small>PROPERTY</small><strong>{receipt.hotel_name}</strong><small>SETTLEMENT PERIOD</small><strong>{date(receipt.period_start)} – {date(receipt.period_end)}</strong></div><div><small>SETTLEMENT INVOICE NUMBER</small><strong>{invoiceNumber}</strong><small>PAYOUT REFERENCE</small><strong>{receipt.payout_id.toUpperCase()}</strong><small>PAYMENT DATE</small><strong>{receipt.paid_at?new Date(receipt.paid_at).toLocaleString("en-IN"):"—"}</strong></div></div>
     <h2>Settlement summary</h2>
     <table className="receipt-table"><tbody>
      <tr><td>Gross booking amount</td><td>{money(receipt.gross_booking_paise)}</td></tr>
@@ -54,7 +54,7 @@ export default async function PartnerPayoutReceipt({params}:{params:Promise<{id:
      {lines.map(item=><tr key={item.booking_id}><td>{item.booking_code??item.booking_id.slice(0,8)}</td><td>{item.check_in?date(item.check_in):"—"} – {item.check_out?date(item.check_out):"—"}</td><td>{money(item.gross_paise)}</td><td>{money(item.commission_paise)}</td><td>{money(item.tds_paise)}</td><td>{money(item.refund_paise)}</td></tr>)}
      {!lines.length&&<tr><td colSpan={6}>No booking-level line items were recorded for this settlement.</td></tr>}
     </tbody></table>
-    <p className="receipt-footnote">This receipt is generated from FIXMYSTAY's settlement ledger. The bank UTR is the primary reference for confirming credit with your bank. Please retain this document for your records.</p>
+    <p className="receipt-footnote">This settlement advice is generated from FIXMYSTAY's payout ledger and confirms the recorded settlement details. It is not a GST tax invoice for commission or services. The bank UTR is the primary reference for confirming credit with your bank.</p>
     <div className="receipt-signoff"><span>FIXMYSTAY · Finance & Settlements</span><span>Generated {new Date().toLocaleDateString("en-IN")}</span></div>
    </article>
   </div>
