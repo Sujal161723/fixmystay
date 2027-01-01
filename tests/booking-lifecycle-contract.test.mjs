@@ -35,5 +35,5 @@ test("cancellation refunds are idempotent and partial refunds remain manual-revi
   assert.match(refundMigration, /partial_manual_review/i);
   assert.match(refundMigration, /Super Admin access required/i);
   assert.match(lateRefundMigration, /duplicate_event/i);
-  assert.match(lateRefundMigration, /p_refund_amount_paise<>v_attempt\.amount_paise/i);
+  assert.match(lateRefundMigration, /p_refund_amount_paise\\s*<>\\s*v_attempt\\.amount_paise/i);
 });
