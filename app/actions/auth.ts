@@ -1,6 +1,7 @@
 "use server";
 
 import { randomUUID } from "crypto";
+import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -124,6 +125,25 @@ export async function submitHotelApplication(formData: FormData) {
   });
   if (error) redirect("/partner/apply?error=Application%20could%20not%20be%20submitted.%20Please%20contact%20support.");
   redirect("/partner/dashboard?submitted=1");
+}
+
+export async function updateCustomerProfile(formData: FormData) {
+  const displayName = value(formData, "display_name");
+  const phone = value(formData, "phone");
+  if (displayName.length < 2 || displayName.length > 80 || !/^[6-9]\\d{9}$/.test(phone)) {
+    redirect("/account/profile?error=Enter%20a%20valid%20name%20and%2010-digit%20mobile%20number");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/login");
+  const { error } = await supabase.from("profiles").update({
+    display_name: displayName, phone, updated_at: new Date().toISOString(),
+  }).eq("id", userId);
+  if (error) redirect("/account/profile?error=Profile%20could%20not%20be%20saved");
+  revalidatePath("/account");
+  revalidatePath("/account/profile");
+  redirect("/account/profile?saved=1");
 }
 
 export async function signOut() {
