@@ -155,3 +155,12 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Vercel project/deployment remains unavailable to the connected team (project creation previously returned 403; current project/deployment search returns zero).
 - Staging inventory and accounts remain absent; no real booking/payment/refund/payout/email end-to-end journey has been completed.
 - GST supplier details and Auth leaked-password protection remain outstanding.
+
+
+### Additional database privilege hardening — 1 January 2027
+- A full effective-privilege audit found that API roles had TRUNCATE on a number of RLS-enabled public tables. RLS does not protect against TRUNCATE, so this was treated as a security issue.
+- Applied migration `20270101112000_revoke_public_truncate_and_default_privileges` to the connected Supabase project.
+- Live verification now reports 0 of 50 public base tables with effective TRUNCATE permission for `anon`, and 0 of 50 for `authenticated`.
+- All 50 current public base tables are owned by `postgres`; postgres-owned future public tables also have TRUNCATE removed from their default privileges.
+- The platform-owned `supabase_admin` default ACL cannot be changed from the connected `postgres` role (permission denied). Current public tables are all postgres-owned and secured; if a future public table is created by `supabase_admin`, recheck its effective TRUNCATE privileges and revoke them before exposing it through the API.
+- Added `tests/public-truncate-privileges.test.mjs` to the smoke-test suite to guard the migration contract.
