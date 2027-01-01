@@ -42,7 +42,9 @@ export async function updatePartnerAmenities(fd: FormData) {
   const amenities=val(fd,"amenities").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30);
   if(!categoryId) redirect("/partner/dashboard?error=Choose%20a%20room%20category");
   const {supabase,hotelId}=await ownerContext();
-  const {error}=await supabase.from("room_categories").update({amenities}).eq("id",categoryId).eq("hotel_id",hotelId);
+  const {error}=await supabase.rpc("partner_update_room_category_amenities",{
+    p_hotel_id:hotelId,p_category_id:categoryId,p_amenities:amenities,
+  });
   if(error) redirect("/partner/dashboard?error=Amenities%20could%20not%20be%20saved");
   redirect("/partner/dashboard?saved=amenities");
 }
