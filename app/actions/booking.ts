@@ -8,7 +8,26 @@ function field(data: FormData, key: string) {
 }
 
 function indiaDateTime(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
+  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  if (!match) return null;
+
+  const [, yearText, monthText, dayText, hourText, minuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+
+  // Date parsing can normalize impossible dates such as February 31.
+  const calendarDate = new Date(Date.UTC(year, month - 1, day, hour, minute));
+  if (
+    calendarDate.getUTCFullYear() !== year ||
+    calendarDate.getUTCMonth() !== month - 1 ||
+    calendarDate.getUTCDate() !== day ||
+    hour > 23 ||
+    minute > 59
+  ) return null;
+
   const date = new Date(value + ":00+05:30");
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
