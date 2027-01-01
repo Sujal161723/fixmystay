@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
+import MonthlyFinancialExport from "./monthly-financial-export";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format((paise || 0) / 100);
 const DAY = 86400000;
@@ -54,6 +55,17 @@ export default async function PartnerReports() {
   }
   const occupiedRoomDays = occupiedNights.size;
   const occupancy = roomCount ? Math.min(100,Math.round(occupiedRoomDays/(roomCount*30)*100)) : 0;
+  const { data: payoutData, error: payoutError } = await supabase.from("hotel_payouts").select("id,period_start,period_end,gross_booking_paise,commission_paise,tds_paise,refund_paise,adjustment_paise,net_payable_paise,status,utr_reference,paid_at").eq("hotel_id", hotel.id).order("period_start", { ascending: false }).limit(120);
+  const payoutRows = payoutData ?? [];
+  const monthly = new Map<string, {month:string;gross:number;commission:number;tds:number;refunds:number;adjustments:number;net:number;paid:number;count:number}>();
+  for (const p of payoutRows) {
+    const key = p.period_start.slice(0,7);
+    const m = monthly.get(key) ?? {month:key,gross:0,commission:0,tds:0,refunds:0,adjustments:0,net:0,paid:0,count:0};
+    m.gross += Number(p.gross_booking_paise ?? 0); m.commission += Number(p.commission_paise ?? 0); m.tds += Number(p.tds_paise ?? 0); m.refunds += Number(p.refund_paise ?? 0); m.adjustments += Number(p.adjustment_paise ?? 0); m.net += Number(p.net_payable_paise ?? 0);
+    if (p.status === "paid") m.paid += Number(p.net_payable_paise ?? 0);
+    m.count++; monthly.set(key,m);
+  }
+  const monthlyRows = [...monthly.values()].sort((a,b)=>b.month.localeCompare(a.month));
   const moneyLabel = money(revenue);
   return <main className="partner-shell">
     <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">PERFORMANCE REPORTS</span><Link className="partner-signout" href="/partner/dashboard">Dashboard</Link><Link className="partner-signout" href="/partner/bookings">Bookings</Link><Link className="partner-signout" href="/partner/calendar">Calendar</Link><Link className="partner-signout" href="/partner/payouts">Payouts</Link><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
@@ -72,6 +84,18 @@ export default async function PartnerReports() {
         <article><strong>{cancelled}</strong><span>Cancelled</span></article>
         <article><strong>{roomCount}</strong><span>Active rooms</span></article>
         <article><strong>{startedInWindow.filter(b=>paidStates.includes(b.status)).length ? money(Math.round(revenue/startedInWindow.filter(b=>paidStates.includes(b.status)).length)) : money(0)}</strong><span>Average booking value (₹)</span></article>
+      </section>
+      <section className="partner-panel">
+        <div className="panel-heading"><div><p className="auth-kicker">FINANCE & SETTLEMENTS</p><h2>Monthly financial report</h2><p>Finance-generated payout statements, separate from estimated booking revenue.</p></div><MonthlyFinancialExport rows={payoutRows}/></div>
+        {payoutError && <p className="auth-error">Settlement data could not be loaded. Please refresh or contact support.</p>}
+        <section className="partner-metrics">
+          <article><strong>{money(payoutRows.reduce((s,p)=>s+Number(p.gross_booking_paise??0),0))}</strong><span>Gross in statements</span></article>
+          <article><strong>{money(payoutRows.reduce((s,p)=>s+Number(p.commission_paise??0),0))}</strong><span>Total commission</span></article>
+          <article><strong>{money(payoutRows.reduce((s,p)=>s+Number(p.tds_paise??0),0))}</strong><span>Total TDS</span></article>
+          <article><strong>{money(payoutRows.filter(p=>p.status==="paid").reduce((s,p)=>s+Number(p.net_payable_paise??0),0))}</strong><span>Net amount marked paid</span></article>
+        </section>
+        <div className="partner-list">{monthlyRows.map(m=><article className="partner-list-row" key={m.month}><div><strong>{new Date(m.month+"-01T00:00:00").toLocaleDateString("en-IN",{month:"long",year:"numeric"})}</strong><small>{m.count} statement(s) · Gross {money(m.gross)}</small><small>Commission {money(m.commission)} · TDS {money(m.tds)} · Refunds {money(m.refunds)} · Adjustments {money(m.adjustments)}</small></div><div className="booking-ops"><small>Net payable</small><strong>{money(m.net)}</strong><small>Paid {money(m.paid)}</small></div></article>)}{!monthlyRows.length&&!payoutError&&<p className="empty-note">No monthly settlement statements have been published yet.</p>}</div>
+        <p className="empty-note">Grouped by payout period start month. Only statements visible to this hotel partner are included.</p>
       </section>
       <section className="partner-panel">
         <div className="panel-heading"><div><p className="auth-kicker">RECENT ACTIVITY</p><h2>Latest reservations</h2><p>Reservations overlapping the last 30 days. Revenue and booking counts above include check-ins that started within the reporting window; revenue is booking value, not a bank-settled payout figure.</p></div></div>
