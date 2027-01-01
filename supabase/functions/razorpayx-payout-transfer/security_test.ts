@@ -14,7 +14,8 @@ Deno.test("payout transfer authenticates a user and requires Super Admin", () =>
 });
 
 Deno.test("payout amount and beneficiary are taken from the guarded database preparation RPC", () => {
-  assertStringIncludes(source, 'supabase.rpc("admin_prepare_hotel_payout_transfer"');
+  assertStringIncludes(source, 'const rpcName = retryFailed ? "admin_retry_hotel_payout_transfer" : "admin_prepare_hotel_payout_transfer"');
+  assertStringIncludes(source, 'supabase.rpc(rpcName,{p_payout_id:payoutId})');
   assertStringIncludes(source, "fund_account_id:op.fund_account_id");
   assertStringIncludes(source, "const amount=Number(op.amount_paise)");
   assertStringIncludes(source, "if(!Number.isSafeInteger(amount)||amount<=0)");
