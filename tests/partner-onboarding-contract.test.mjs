@@ -10,6 +10,7 @@ const kycReviewMigration = await readFile(new URL("../supabase/migrations/202701
 const latestKycGoLiveMigration = await readFile(new URL("../supabase/migrations/20270103133000_require_latest_approved_hotel_kyc_for_go_live.sql", import.meta.url), "utf8");
 const atomicHotelStatusMigration = await readFile(new URL("../supabase/migrations/20270103143000_atomic_admin_hotel_status_and_audit.sql", import.meta.url), "utf8");
 const privateKycStorageMigration = await readFile(new URL("../supabase/migrations/20270103153000_fix_private_hotel_kyc_storage_path_policies.sql", import.meta.url), "utf8");
+const kycOrphanCleanupMigration = await readFile(new URL("../supabase/migrations/20270103163000_allow_cleanup_of_unreferenced_kyc_uploads.sql", import.meta.url), "utf8");
 
 
 test("private KYC storage policies bind the object folder to the hotel UUID", () => {
@@ -19,6 +20,13 @@ test("private KYC storage policies bind the object folder to the hotel UUID", ()
   assert.match(privateKycStorageMigration, /for insert\s+to authenticated/i);
   assert.doesNotMatch(privateKycStorageMigration, /storage\.foldername\(h\.name\)/i);
   assert.match(privateKycStorageMigration, /bucket_id\s*=\s*'hotel-kyc'/i);
+});
+
+test("partner KYC cleanup can delete only unreferenced objects in its own hotel folder", () => {
+  assert.match(kycOrphanCleanupMigration, /for delete\s+to authenticated/i);
+  assert.match(kycOrphanCleanupMigration, /storage\.foldername\(objects\.name\)/i);
+  assert.match(kycOrphanCleanupMigration, /not exists\s*\([\s\S]*from public\.hotel_kyc_documents/i);
+  assert.match(kycOrphanCleanupMigration, /d\.storage_path = objects\.name/i);
 });
 
 test("partner KYC upload and submission fail closed when property ownership is ambiguous", () => {
