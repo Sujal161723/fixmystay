@@ -25,7 +25,7 @@ Deno.serve(async(req:Request)=>{
  const event=Array.isArray(rows)?rows[0]:rows;
  if(!event?.event_id||!event?.event_name||!event?.payload) return reply({error:"Only unmatched or rejected events can be retried."},409);
  const serviceClient=createClient(url,service,{auth:{persistSession:false,autoRefreshToken:false}});
- const {data,resultError}=await serviceClient.rpc("razorpayx_process_payout_webhook",{
+ const {data,error:resultError}=await serviceClient.rpc("razorpayx_process_payout_webhook",{
   p_event_id:event.event_id,p_event_name:event.event_name,p_payload:event.payload
  });
  if(resultError) return reply({error:resultError.message},500);
