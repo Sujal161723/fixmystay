@@ -15,6 +15,7 @@ const partnerReviewSubmissionMigration = await readFile(new URL("../supabase/mig
 const partnerProfileUpdateMigration = await readFile(new URL("../supabase/migrations/20270103183000_secure_partner_approved_hotel_profile_updates.sql", import.meta.url), "utf8");
 const partnerPropertyAction = await readFile(new URL("../app/actions/partner-property.ts", import.meta.url), "utf8");
 const latestAdminKycMigration = await readFile(new URL("../supabase/migrations/20270103193000_latest_kyc_admin_pipeline_and_review.sql", import.meta.url), "utf8");
+const adminKycPage = await readFile(new URL("../app/admin/kyc/page.tsx", import.meta.url), "utf8");
 
 
 test("private KYC storage policies bind the object folder to the hotel UUID", () => {
@@ -86,6 +87,13 @@ test("admin pipeline and review actions evaluate only the latest KYC upload", ()
   assert.match(latestAdminKycMigration, /newer\.created_at,newer\.id\)\s*>\s*\(v_document\.created_at,v_document\.id\)/i);
   assert.match(latestAdminKycMigration, /superseded\. Review the latest upload instead/i);
   assert.match(latestAdminKycMigration, /for update/i);
+});
+
+test("admin KYC queue marks superseded uploads and hides their review actions", () => {
+  assert.match(adminKycPage, /\.order\("id", \{ ascending: false \}\)/);
+  assert.match(adminKycPage, /const latestKeys = new Set<string>\(\)/);
+  assert.match(adminKycPage, /row\.is_latest && row\.verification_status === "pending"/);
+  assert.match(adminKycPage, /This upload has been replaced/);
 });
 
 test("admin KYC decisions use the atomic audited review RPC", () => {
