@@ -224,3 +224,11 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Hotel directory retains live Supabase property data, city/status filtering and management links. Booking Operations retains room reassignment and cancellation/refund actions.
 - Added responsive shared module styling and `tests/admin-workspace-contract.test.mjs`; included in the smoke suite.
 - Dashboard and module changes are committed to GitHub. Latest CI run is pending; Vercel deployment remains blocked by project permission (403), so no live-site deployment is claimed.
+
+
+### Admin finance and operations UI migration — 1 January 2027
+- Migrated Finance & Payouts to the shared Admin workspace shell. Existing payout approval/status actions, draft generation, refund synchronization/recovery, RazorpayX transfer preparation/webhook retry and commission credit-note actions remain wired.
+- Migrated Customer Management and Support Desk to the same shell while retaining their existing account-flag, ticket-update and ticket-message actions.
+- Partner Verification already used the newer Admin console structure and was left unchanged.
+- Expanded `tests/admin-workspace-contract.test.mjs` to cover shared shell navigation, booking actions, finance operations, customer flags and support actions.
+- CI is pending for the latest migration/test changes. No Vercel deployment is claimed; the known project permission 403 remains an external blocker.
