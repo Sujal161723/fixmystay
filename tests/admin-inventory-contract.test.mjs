@@ -17,3 +17,21 @@ test("admin cannot deactivate or move a room into cleaning or maintenance while 
   assert.match(action, /Room%20has%20an%20active%20or%20upcoming%20booking/);
   assert.match(action, /Room%20has%20active%20bookings%20and%20cannot%20be%20deactivated/);
 });
+
+test("admin category deactivation fails closed when active-room verification errors", () => {
+  assert.match(action, /roomCountError/);
+  assert.match(action, /Could%20not%20verify%20active%20rooms/);
+  assert.match(action, /\.eq\("hotel_id",hotelId\)/);
+});
+
+test("database blocks cleaning and maintenance transitions during active bookings and holds", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20270101235000_block_housekeeping_during_active_bookings.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(migration, /new_status in \('cleaning', 'maintenance'\)/);
+  assert.match(migration, /b\.status::text = 'confirmed'/);
+  assert.match(migration, /b\.status::text = 'hold'/);
+  assert.match(migration, /b\.hold_expires_at > now\(\)/);
+  assert.match(migration, /active or upcoming booking/i);
+});
