@@ -36,7 +36,7 @@ export default async function SuperadminControlCenter(){
  const hotelName=(id:string)=>hotels.find(h=>h.id===id)?.name??"Property";
  const modules=[
   {name:"Hotels & properties",desc:"Listings, profile, inventory and pricing",href:"/admin/hotels",icon:"⌂",count:String(hotels.length),tone:"violet"},
-  {name:"KYC verification",desc:"Partner identity and document review",href:"/admin/kyc",icon:"▣",count:String(kycR.count??0)+" pending",tone:"amber"},
+  {name:"Partner verification",desc:"Property-wise KYC completeness and review workload",href:"/admin/partner-verification",icon:"▣",count:String(kycR.count??0)+" pending docs",tone:"amber"},
   {name:"Booking operations",desc:"Bookings, rooms and customer stays",href:"/admin/bookings",icon:"▤",count:String(bookings.length)+" recent",tone:"blue"},
   {name:"Finance & payouts",desc:"Ledger, settlements and reconciliation",href:"/admin/finance",icon:"₹",count:money(pendingPayout),tone:"green"},
   {name:"Support desk",desc:"Customer and partner support tickets",href:"/admin/support",icon:"◉",count:String(tickets.length)+" open",tone:"rose"},
@@ -54,7 +54,7 @@ export default async function SuperadminControlCenter(){
    <Link className="admin-nav active" href="/admin/control-center"><span>▦</span>Overview</Link>
    <div className="admin-nav-label">OPERATIONS</div>
    <Link className="admin-nav" href="/admin/hotels"><span>⌂</span>Hotels & properties</Link>
-   <Link className="admin-nav" href="/admin/kyc"><span>▣</span>KYC verification{(kycR.count??0)>0&&<i>{kycR.count}</i>}</Link>
+   <Link className="admin-nav" href="/admin/partner-verification"><span>▣</span>Partner verification{(kycR.count??0)>0&&<i>{kycR.count}</i>}</Link>
    <Link className="admin-nav" href="/admin/bookings"><span>▤</span>Bookings</Link>
    <Link className="admin-nav" href="/admin/finance"><span>₹</span>Finance & payouts</Link>
    <Link className="admin-nav" href="/admin/support"><span>◉</span>Support desk</Link>
