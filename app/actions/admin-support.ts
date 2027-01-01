@@ -30,6 +30,11 @@ export async function updateSupportTicket(formData: FormData) {
     .limit(2);
   if (!roles?.length) redirect("/admin/login?error=Support%20access%20required");
 
+  if (assignedTo) {
+    const { data: assignee } = await supabase.from("user_roles").select("user_id").eq("user_id",assignedTo).eq("role","support_agent").is("hotel_id",null).maybeSingle();
+    if (!assignee) redirect("/admin/support?error=Select%20an%20active%20support%20agent");
+  }
+
   const { data: changed, error } = await supabase
     .from("support_tickets")
     .update({ status, priority, assigned_to: assignedTo || null })
