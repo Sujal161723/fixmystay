@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
+import { AdminWorkspaceShell } from "@/components/admin/admin-workspace-shell";
 import { adminReassignBookingRoom } from "@/app/actions/admin-bookings";
 import { approveCancellationAndIssueRefund } from "@/app/actions/admin";
 
@@ -37,9 +37,8 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
   const hotelName = (id: string) => hotels?.find(h => h.id === id)?.name ?? "Property";
   const roomName = (id: string) => roomRows.find(r => r.id === id)?.room_code ?? "Unassigned";
   const availableFor = (booking: Booking) => roomRows.filter(r => r.hotel_id === booking.hotel_id && r.id !== booking.room_id && ["ready", "available"].includes(r.operational_status));
-  return <main className="partner-shell">
-    <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">BOOKING OPERATIONS</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
-    <div className="partner-content">
+  return <AdminWorkspaceShell active="/admin/bookings">
+
       <div className="partner-heading"><div><p className="auth-kicker">SUPER ADMIN · LIVE RECORDS</p><h1>Booking operations</h1><p>Review bookings, reassign rooms and process eligible cancellation refunds.</p></div><Link className="text-link" href="/admin/control-center">← Control center</Link></div>
       {params.error && <p className="auth-error">{params.error}</p>}
       {params.saved === "reassigned" && <p className="auth-success">Room assignment updated.</p>}
@@ -59,6 +58,5 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
         })}{!rows.length&&!error&&<p className="empty-note">No live bookings found.</p>}</div>
       </section>
       <p className="partner-footnote">Manual booking creation is intentionally not enabled in this release: it must use the existing availability hold, payment and booking confirmation workflow rather than directly inserting a confirmed booking.</p>
-    </div>
-  </main>;
+  </AdminWorkspaceShell>;
 }
