@@ -45,12 +45,22 @@ Deno.serve(async (req: Request) => {
   }
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
-  const { data: hotel, error: hotelError } = await admin.from("hotels")
+  let { data: hotel, error: hotelError } = await admin.from("hotels")
     .select("id,name,owner_user_id,status")
     .eq("owner_user_id", auth.user.id)
     .eq("status", "approved")
     .order("created_at", { ascending: false })
     .limit(1).maybeSingle();
+  if (!hotel) {
+    const { data: role } = await admin.from("user_roles").select("hotel_id")
+      .eq("user_id", auth.user.id).eq("role", "hotel_owner").not("hotel_id", "is", null).limit(1).maybeSingle();
+    if (role?.hotel_id) {
+      const result = await admin.from("hotels").select("id,name,owner_user_id,status")
+        .eq("id", role.hotel_id).eq("status", "approved").maybeSingle();
+      hotel = result.data;
+      hotelError = result.error;
+    }
+  }
   if (hotelError || !hotel) return reply({ error: "Approved hotel owner access required." }, 403);
 
   const { data: profile, error: profileError } = await admin.from("hotel_payout_bank_profiles")
