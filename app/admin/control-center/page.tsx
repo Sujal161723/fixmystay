@@ -65,7 +65,7 @@ export default async function SuperadminControlCenter(){
     <div className="admin-section-heading"><h2>Today at a glance</h2><span>{new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>
     <section className="admin-kpis">
      <article className="admin-kpi kpi-violet"><div><span>Bookings today</span><b>▤</b></div><strong>{today.length}</strong><small>All booking statuses</small></article>
-     <article className="admin-kpi kpi-green"><div><span>Today's confirmed GMV</span><b>₹</b></div><strong>{money(gmv)}</strong><small>Confirmed and stay bookings only</small></article>
+     <article className="admin-kpi kpi-green"><div><span>Today&apos;s confirmed GMV</span><b>₹</b></div><strong>{money(gmv)}</strong><small>Confirmed and stay bookings only</small></article>
      <article className="admin-kpi kpi-blue"><div><span>Approved properties</span><b>⌂</b></div><strong>{activeHotels}</strong><small>{pendingHotels} draft / pending review</small></article>
      <article className="admin-kpi kpi-orange"><div><span>Pending KYC</span><b>▣</b></div><strong>{kycR.count??0}</strong><small>Documents awaiting review</small></article>
     </section>
