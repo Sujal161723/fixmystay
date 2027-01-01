@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect, notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import ReceiptActions from "../../receipt-actions";
+import { generatePartnerCommissionInvoice } from "@/app/actions/partner-commission-invoice";
 
 const money=(value:number|string|null)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",minimumFractionDigits:2}).format(Number(value??0)/100);
 const date=(value:string|null)=>value?new Date(value+"T00:00:00").toLocaleDateString("en-IN",{day:"2-digit",month:"long",year:"numeric"}):"—";
@@ -34,7 +35,7 @@ export default async function PartnerPayoutReceipt({params}:{params:Promise<{id:
  return <main className="partner-shell receipt-shell">
   <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">PAID SETTLEMENT</span><Link className="partner-signout" href="/partner/payouts">← Payout history</Link></div></header>
   <div className="partner-content">
-   <div className="receipt-toolbar"><div><p className="auth-kicker">PARTNER SETTLEMENT ADVICE</p><h1>Settlement invoice</h1><p>Unique finance reference for a completed hotel payout.</p></div><ReceiptActions/></div>
+   <div className="receipt-toolbar"><div><p className="auth-kicker">PARTNER SETTLEMENT ADVICE</p><h1>Settlement invoice</h1><p>Unique finance reference for a completed hotel payout.</p></div><div><ReceiptActions/>{commissionInvoice?<Link className="partner-signout" href={"/partner/invoices/"+commissionInvoice.id}>GST commission invoice · {commissionInvoice.invoice_number}</Link>:<form action={generatePartnerCommissionInvoice}><input type="hidden" name="payout_id" value={id}/><button type="submit">Generate GST commission invoice + PDF</button></form>}</div></div>
    <article className="receipt-paper">
     <div className="receipt-brand"><div><strong>FIXMY<span>STAY</span></strong><small>HOTEL PARTNER SETTLEMENT ADVICE · NOT A GST TAX INVOICE</small></div><div className="receipt-paid">PAID</div></div>
     <div className="receipt-rule"/>
