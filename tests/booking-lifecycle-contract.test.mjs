@@ -1,0 +1,39 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const bookingAction = await readFile(new URL("../app/actions/booking.ts", import.meta.url), "utf8");
+const holdMigration = await readFile(new URL("../supabase/migrations/202612310011_customer_search_and_booking_holds.sql", import.meta.url), "utf8");
+const paymentMigration = await readFile(new URL("../supabase/migrations/202612310012_razorpay_payment_lifecycle.sql", import.meta.url), "utf8");
+const refundMigration = await readFile(new URL("../supabase/migrations/202612310031_cancellation_refund_operations.sql", import.meta.url), "utf8");
+const lateRefundMigration = await readFile(new URL("../supabase/migrations/202612310022_razorpay_refund_reconciliation.sql", import.meta.url), "utf8");
+
+test("customer booking hold is authenticated, account-gated and server-priced", () => {
+  assert.match(bookingAction, /auth\.getClaims\(\)/);
+  assert.match(bookingAction, /customer_account_flags/);
+  assert.match(bookingAction, /rpc\("customer_create_booking_hold"/);
+  assert.doesNotMatch(bookingAction, /total_amount_paise\s*:/);
+  assert.match(holdMigration, /security definer/i);
+  assert.match(holdMigration, /set search_path\s*=\s*''/i);
+  assert.match(holdMigration, /v_expiry timestamptz := now\(\) \+ interval '10 minutes'/i);
+  assert.match(holdMigration, /when exclusion_violation/i);
+  assert.match(holdMigration, /grant execute[\s\S]*to authenticated/i);
+  assert.match(holdMigration, /from public, anon/i);
+});
+
+test("Razorpay webhook confirms only matching amount and currency; late capture requires refund", () => {
+  assert.match(paymentMigration, /p_amount_paise <> v_attempt\.amount_paise/i);
+  assert.match(paymentMigration, /upper\(p_currency\) <> upper\(v_attempt\.currency\)/i);
+  assert.match(paymentMigration, /then 'captured' else 'refund_required'/i);
+  assert.match(paymentMigration, /payment_captured_late/i);
+  assert.match(paymentMigration, /grant execute[\s\S]*to service_role/i);
+});
+
+test("cancellation refunds are idempotent and partial refunds remain manual-review cases", () => {
+  assert.match(refundMigration, /idempotency_key text not null unique/i);
+  assert.match(refundMigration, /'cancel_' \|\| replace\(v_request\.id::text, '-', ''\)/i);
+  assert.match(refundMigration, /partial_manual_review/i);
+  assert.match(refundMigration, /Super Admin access required/i);
+  assert.match(lateRefundMigration, /duplicate_event/i);
+  assert.match(lateRefundMigration, /p_refund_amount_paise<>v_attempt\.amount_paise/i);
+});
