@@ -47,7 +47,7 @@ export async function submitPropertyForReview() {
  const {data:owned,error:ownedError}=await supabase.from("hotels").select("id,name,address,city,description,status").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(2);
  if(ownedError)redirect("/partner/kyc?error=Property%20ownership%20could%20not%20be%20verified");
  if((owned??[]).length>1)redirect("/partner/dashboard?error=Multiple%20properties%20found.%20Contact%20support%20to%20select%20the%20correct%20property");
- let hotel=owned?.[0]??null;
+ let hotel: {id:string;name:string;address:string;city:string;description:string;status:string} | null = owned?.[0] ?? null;
  if(!hotel){
   const {data:roles,error:roleError}=await supabase.from("user_roles").select("hotel_id").eq("user_id",userId).eq("role","hotel_owner").limit(2);
   if(roleError)redirect("/partner/kyc?error=Hotel%20owner%20access%20could%20not%20be%20verified");
