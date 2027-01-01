@@ -37,8 +37,8 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Type-check Razorpay Edge Function
-        run: deno check --node-modules-dir=auto supabase/functions/razorpay-payments/index.ts
+      - name: Type-check Razorpay Edge Functions
+        run: deno check --node-modules-dir=auto supabase/functions/razorpay-payments/index.ts supabase/functions/razorpay-order-claim-recovery/index.ts
       - name: Type-check RazorpayX payout transfer and webhook functions
         run: deno check --node-modules-dir=auto supabase/functions/razorpayx-payout-transfer/index.ts supabase/functions/razorpayx-payout-webhook/index.ts supabase/functions/razorpayx-payout-reconcile/index.ts
       - name: Type-check partner commission invoice and credit note Edge Functions
