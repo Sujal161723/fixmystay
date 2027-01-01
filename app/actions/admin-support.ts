@@ -62,7 +62,7 @@ export async function addSupportTicketMessage(formData: FormData) {
   const ticketId = String(formData.get("ticket_id") ?? "").trim();
   const messageType = String(formData.get("message_type") ?? "").trim();
   const body = String(formData.get("body") ?? "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !["internal_note","customer_reply"].includes(messageType) || !body || body.length > 10000) {
+  if (!/^[0-9a-f-]{36}$/i.test(ticketId) || !["internal_note","staff_reply"].includes(messageType) || !body || body.length > 10000) {
     redirect("/admin/support?error=Enter%20a%20valid%20ticket%20message");
   }
   const supabase = await createClient();
@@ -76,7 +76,7 @@ export async function addSupportTicketMessage(formData: FormData) {
   const { error } = await supabase.from("support_ticket_messages").insert({ticket_id:ticketId,author_user_id:userId,message_type:messageType,body});
   if (error) redirect("/admin/support?error="+encodeURIComponent(error.message));
   const { error: auditError } = await supabase.from("admin_audit_logs").insert({
-    actor_user_id:userId,action:messageType==="internal_note"?"support_internal_note_added":"support_reply_recorded",
+    actor_user_id:userId,action:messageType==="internal_note"?"support_internal_note_added":"support_staff_reply_recorded",
     entity_type:"support_ticket",entity_id:ticketId,details:{message_type:messageType}
   });
   if (auditError) redirect("/admin/support?error=Message%20saved%20but%20audit%20logging%20failed");
