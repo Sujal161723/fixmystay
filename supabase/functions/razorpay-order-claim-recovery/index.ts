@@ -114,15 +114,15 @@ Deno.serve(async (req) => {
     const order = exactMatches[0];
     const orderId = String(order.id ?? "");
     if (!/^order_[A-Za-z0-9]+$/.test(orderId)) return json({ error: "Provider order id is malformed. Claim retained." }, 409);
+    const paymentCollection = record(order.payments);
+    const payments = Array.isArray(paymentCollection.items) ? paymentCollection.items.map(record) : [];
+    const capturedPayment = payments.find((payment) =>
+      payment.status === "captured" && payment.order_id === orderId &&
+      payment.amount === Number(booking.total_amount_paise) &&
+      String(payment.currency).toUpperCase() === String(booking.currency).toUpperCase()
+    );
     if (order.status === "paid") {
-      const paymentCollection = record(order.payments);
-      const payments = Array.isArray(paymentCollection.items) ? paymentCollection.items.map(record) : [];
-      const captured = payments.find((payment) =>
-        payment.status === "captured" && payment.order_id === orderId &&
-        payment.amount === Number(booking.total_amount_paise) &&
-        String(payment.currency).toUpperCase() === String(booking.currency).toUpperCase()
-      );
-      if (!captured) {
+      if (!capturedPayment) {
         await admin.from("razorpay_order_claim_recovery_events").insert({
           booking_id: bookingId, action: "manual_review_required", provider_order_id: orderId,
           provider_status: String(order.status), provider_match_count: 1,
@@ -155,12 +155,11 @@ Deno.serve(async (req) => {
 
     let paymentReconciled = false;
     if (order.status === "paid") {
-      const payment = record((record(order.payments).items as unknown[])[0]);
       const { error: paymentError } = await admin.rpc("webhook_confirm_razorpay_payment", {
         p_order_id: orderId,
-        p_payment_id: String(payment.id),
-        p_amount_paise: Number(payment.amount),
-        p_currency: String(payment.currency),
+        p_payment_id: String(capturedPayment?.id),
+        p_amount_paise: Number(capturedPayment?.amount),
+        p_currency: String(capturedPayment?.currency),
       });
       if (paymentError) {
         await admin.from("razorpay_order_claim_recovery_events").insert({
