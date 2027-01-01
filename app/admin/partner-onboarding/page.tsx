@@ -9,8 +9,8 @@ export default async function PartnerOnboarding({searchParams}:{searchParams:Pro
  if(error||!uid)redirect("/admin/login");
  const {data:role}=await supabase.from("user_roles").select("user_id").eq("user_id",uid).eq("role","super_admin").is("hotel_id",null).maybeSingle();
  if(!role)redirect("/admin/login?error=Super%20Admin%20access%20required");
- const {data,error:reportError}=await supabase.rpc("admin_get_partner_onboarding_overview");
- const all=(data??[]) as Row[];
+ const [{data,error:reportError},{data:eventData,error:eventError}]=await Promise.all([supabase.rpc("admin_get_partner_onboarding_overview"),supabase.rpc("admin_list_partner_onboarding_status_events",{p_hotel_id:null})]);
+ const all=(data??[]) as Row[];const events=(eventData??[]) as {id:string;hotel_name:string;owner_name:string;from_status:string|null;to_status:string;created_at:string}[];
  const stages=["all","documents_pending","setup_incomplete","ready_for_review","live","rejected","suspended"];
  const selected=stages.includes(params.stage??"")?params.stage??"all":"all";
  const rows=all.filter(r=>selected==="all"||r.onboarding_stage===selected);
