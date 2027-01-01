@@ -139,3 +139,12 @@ test("partner tax profile resolves owner and assigned staff property context", (
  assert.match(tax,/in\("role",\["hotel_owner","hotel_staff"\]\)/);
  assert.match(tax,/hotelStatus=\{hotel\?\.status\}/);
 });
+
+
+test("commission invoice only records email queued when an outbox job exists and checks PDF record persistence", async () => {
+ const invoiceFunction = await readFile(new URL("../supabase/functions/partner-commission-invoice/index.ts", import.meta.url), "utf8");
+ assert.match(invoiceFunction,/if\(queued\?\.id\)\{/);
+ assert.match(invoiceFunction,/status:"email_queued",email_queued_at:new Date\(\)\.toISOString\(\)/);
+ assert.match(invoiceFunction,/if\(saveErr\)\{await admin\.storage\.from\("partner-invoices"\)\.remove\(\[path\]\)/);
+ assert.doesNotMatch(invoiceFunction,/status:queued\?\.id\?"email_queued":"pdf_ready",email_queued_at/);
+});
