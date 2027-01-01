@@ -52,9 +52,14 @@ begin
  if v_user is null or not public.is_super_admin() then raise exception 'Super Admin access required' using errcode='42501'; end if;
  select * into v_p from public.hotel_payouts where id=p_payout_id for update;
  if not found then raise exception 'Payout not found'; end if;
- if v_p.status<>'failed' then raise exception 'Only failed payouts can use the explicit transfer retry action'; end if;
  select * into v_previous from public.hotel_payout_transfer_operations
  where payout_id=p_payout_id order by created_at desc limit 1 for update;
+ -- A repeated explicit retry request reuses the already-created nonterminal operation.
+ if v_p.status='approved' and found and v_previous.status in ('initiated','pending','queued','processing','unknown') then
+  return query select v_previous.id,v_previous.idempotency_key,v_previous.amount_paise,v_previous.hotel_id,v_previous.fund_account_id,v_previous.reference_id;
+  return;
+ end if;
+ if v_p.status<>'failed' then raise exception 'Only failed payouts can start a new transfer retry'; end if;
  if not found or v_previous.status not in ('failed','reversed') then
   raise exception 'Latest transfer operation is not confirmed failed or reversed';
  end if;
