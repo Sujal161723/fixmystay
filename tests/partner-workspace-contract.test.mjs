@@ -132,3 +132,10 @@ test("paid partner payouts expose idempotent commission invoice action", async (
  assert.ok(payouts.includes('name="payout_id"'));
  assert.ok(payouts.includes('invoiceByPayout.has(p.id)'));
 });
+
+
+test("partner tax profile resolves owner and assigned staff property context", () => {
+ assert.match(tax,/select\("id,name,city,status"\)/);
+ assert.match(tax,/in\("role",\["hotel_owner","hotel_staff"\]\)/);
+ assert.match(tax,/hotelStatus=\{hotel\?\.status\}/);
+});
