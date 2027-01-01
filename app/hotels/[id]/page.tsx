@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createBookingHold } from "@/app/actions/booking";
 
 type Params = { id: string };
-type Query = { check_in?: string; duration?: string };
+type Query = { check_in?: string; duration?: string; error?: string };
 
 export default async function HotelDetailPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Query> }) {
   const { id } = await params;
@@ -34,6 +34,7 @@ export default async function HotelDetailPage({ params, searchParams }: { params
       <p className="auth-kicker">VERIFIED HOTEL PARTNER</p>
       <h1>{hotel.name}</h1>
       <p className="search-intro">{hotel.locality ? hotel.locality + ", " : ""}{hotel.city} · {hotel.address}</p>
+      {query.error && <p className="auth-error" role="alert">{query.error}</p>}
       {photoUrls.filter(p => p.url).length > 0 ? <div className="hotel-detail-gallery">{photoUrls.filter(p => p.url).map(photo => <figure key={photo.id}><img src={photo.url!} alt={photo.caption || hotel.name + " property photo"} /><figcaption>{photo.caption || (photo.is_primary ? "Property" : "Hotel gallery")}</figcaption></figure>)}</div> : <div className="empty-listing"><h3>Property photos coming soon</h3><p>The hotel has not uploaded public photos yet.</p></div>}
       {hotel.description && <section className="partner-panel"><h2>About this property</h2><p>{hotel.description}</p></section>}
       <section className="partner-panel"><h2>Room categories & published rates</h2>
@@ -43,7 +44,7 @@ export default async function HotelDetailPage({ params, searchParams }: { params
             <div><h3>{category.name}</h3><p>{category.description || "Room details provided by the hotel partner."}</p><p>Up to {category.max_guests} guests</p><p>{Array.isArray(category.amenities) ? category.amenities.join(" · ") : "Amenities not listed"}</p></div>
             <div className="hotel-detail-rates">{categoryRates.map(rate => <div key={rate.id}><strong>{money(rate.price_paise)}</strong><span>{rate.label} · {rate.duration_minutes / 60} hours</span>
               <form action={createBookingHold} className="hold-form">
-                <input type="hidden" name="hotel_id" value={hotel.id}/><input type="hidden" name="rate_plan_id" value={rate.id}/><label>Room<select name="room_id" required defaultValue=""><option value="" disabled>Select a room</option>{(rooms ?? []).filter(room => room.room_category_id === category.id).map(room => <option key={room.id} value={room.id}>Room {room.room_code}</option>)}</select></label>
+                <input type="hidden" name="hotel_id" value={hotel.id}/><input type="hidden" name="rate_plan_id" value={rate.id}/><input type="hidden" name="return_to" value={`/hotels/${hotel.id}?check_in=${encodeURIComponent(checkIn)}&duration=${query.duration ?? ""}`}/><label>Room<select name="room_id" required defaultValue=""><option value="" disabled>Select a room</option>{(rooms ?? []).filter(room => room.room_category_id === category.id).map(room => <option key={room.id} value={room.id}>Room {room.room_code}</option>)}</select></label>
                 <label>Check-in (India time)<input type="datetime-local" name="check_in" defaultValue={checkIn} required/></label>
                 <label>Guest name<input name="guest_name" required minLength={2}/></label>
                 <label>Mobile number<input name="guest_phone" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required/></label>
