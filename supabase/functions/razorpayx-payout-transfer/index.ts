@@ -35,7 +35,9 @@ Deno.serve(async (req: Request) => {
   try{body=await req.json();}catch{return reply({error:"Invalid JSON."},400);}
   const payoutId=String(body.payout_id??"");
   if(!/^[0-9a-f-]{36}$/i.test(payoutId)) return reply({error:"Invalid payout ID."},400);
-  const {data:prepared,error:prepareError}=await supabase.rpc("admin_prepare_hotel_payout_transfer",{p_payout_id:payoutId});
+  const retryFailed = body.retry_failed === true;
+  const rpcName = retryFailed ? "admin_retry_hotel_payout_transfer" : "admin_prepare_hotel_payout_transfer";
+  const {data:prepared,error:prepareError}=await supabase.rpc(rpcName,{p_payout_id:payoutId});
   if(prepareError) return reply({error:prepareError.message},409);
   const op=Array.isArray(prepared)?prepared[0]:prepared;
   if(!op||typeof op.operation_id!=="string"||typeof op.idempotency_key!=="string"||typeof op.fund_account_id!=="string") return reply({error:"Transfer preparation returned incomplete data."},500);
