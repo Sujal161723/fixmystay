@@ -62,22 +62,6 @@ export default async function PartnerPayoutReceipt({params}:{params:Promise<{id:
     <div className="receipt-signoff"><span>FIXMYSTAY · Finance & Settlements</span><span>Generated {new Date().toLocaleDateString("en-IN")}</span></div>
    </article>
   </div>
-  <style jsx global>{`
-   .receipt-shell .receipt-toolbar{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:24px 0}
-   .receipt-toolbar h1{margin:0 0 5px;font-size:30px}.receipt-toolbar p{margin:0;color:#74808c}
-   .receipt-paper{max-width:1000px;margin:0 auto 50px;padding:42px;background:#fff;border:1px solid #e4e9ed;border-radius:12px;color:#17252d;box-shadow:0 8px 35px #17252d0b}
-   .receipt-brand,.receipt-meta,.receipt-bank,.receipt-signoff{display:flex;justify-content:space-between;gap:24px}
-   .receipt-brand strong{font-size:24px;letter-spacing:-1px}.receipt-brand strong span{color:#22966b}.receipt-brand small,.receipt-meta small,.receipt-bank small{display:block;color:#82909b;font-size:10px;letter-spacing:1px;margin:5px 0}
-   .receipt-paid{align-self:start;border:1px solid #1b8c61;color:#1b8c61;border-radius:5px;padding:7px 18px;font-size:12px;font-weight:800}
-   .receipt-rule{height:3px;background:#1b8c61;margin:20px 0 28px}
-   .receipt-meta{padding-bottom:26px;border-bottom:1px solid #e9edf0}.receipt-meta strong,.receipt-bank strong{display:block;font-size:13px;margin-bottom:14px;overflow-wrap:anywhere}
-   .receipt-paper h2{font-size:16px;margin:28px 0 12px}
-   .receipt-table{width:100%;border-collapse:collapse;font-size:12px}.receipt-table td,.receipt-table th{padding:11px 9px;border-bottom:1px solid #edf0f2;text-align:left}.receipt-table td:last-child{text-align:right;font-variant-numeric:tabular-nums}
-   .receipt-total td{font-weight:800;font-size:14px;background:#f1f8f4;border-bottom:2px solid #1b8c61}
-   .receipt-bank{margin-top:24px;padding:18px;background:#f7f9fa;border-radius:8px}.receipt-items{font-size:10px}.receipt-items th{background:#f5f7f8;color:#687681}.receipt-items td{vertical-align:top}
-   .receipt-footnote{font-size:10px;line-height:1.6;color:#74808c;margin-top:30px}.receipt-signoff{font-size:10px;color:#89949d;border-top:1px solid #e9edf0;padding-top:16px;margin-top:20px}
-   @media(max-width:700px){.receipt-paper{padding:20px;overflow-x:auto}.receipt-meta,.receipt-bank{flex-direction:column;gap:4px}.receipt-toolbar{align-items:flex-start!important;flex-direction:column}.receipt-items{min-width:680px}}
-   @media print{body{background:#fff!important}.partner-header,.receipt-toolbar,.receipt-shell .partner-content> a{display:none!important}.partner-shell,.partner-content{background:#fff!important;padding:0!important;margin:0!important}.receipt-paper{box-shadow:none;border:0;border-radius:0;margin:0;max-width:none;padding:12mm}.receipt-items{font-size:9px}.receipt-paper h2{break-after:avoid}.receipt-table tr{break-inside:avoid}@page{size:A4;margin:8mm}}
-  `}</style>
+
  </main>;
 }
