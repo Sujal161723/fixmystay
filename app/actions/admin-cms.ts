@@ -26,9 +26,11 @@ export async function saveCmsBlock(formData:FormData) {
  let payload:Record<string,unknown>;
  try { const parsed:unknown=JSON.parse(payloadText);if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))throw new Error("Payload must be a JSON object");payload=parsed as Record<string,unknown>; }
  catch { redirect("/admin/cms?error=Payload%20must%20be%20valid%20JSON%20object"); }
- const startsAt=startsRaw?new Date(startsRaw).toISOString():null;
- const expiresAt=expiresRaw?new Date(expiresRaw).toISOString():null;
- if(startsRaw&&Number.isNaN(Date.parse(startsRaw))||expiresRaw&&Number.isNaN(Date.parse(expiresRaw))||startsAt&&expiresAt&&expiresAt<=startsAt)redirect("/admin/cms?error=Check%20the%20publication%20dates");
+ const startsMs=startsRaw?Date.parse(startsRaw):null;
+ const expiresMs=expiresRaw?Date.parse(expiresRaw):null;
+ if(startsMs!==null&&Number.isNaN(startsMs)||expiresMs!==null&&Number.isNaN(expiresMs)||startsMs!==null&&expiresMs!==null&&expiresMs<=startsMs)redirect("/admin/cms?error=Check%20the%20publication%20dates");
+ const startsAt=startsMs===null?null:new Date(startsMs).toISOString();
+ const expiresAt=expiresMs===null?null:new Date(expiresMs).toISOString();
  const {supabase,userId}=await requireSuperAdmin();
  const values={block_key:blockKey,block_type:blockType,title,payload,starts_at:startsAt,expires_at:expiresAt,active,sort_order:sortOrder,updated_by:userId,updated_at:new Date().toISOString()};
  const query=id?supabase.from("cms_blocks").update(values).eq("id",id):supabase.from("cms_blocks").insert(values);
