@@ -14,7 +14,6 @@ type TicketRow = { id: string; ticket_code: string; subject: string; priority: s
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 const shortDate = (value: string) => new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
-const fullDate = (value: string) => new Date(value).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
 export default async function SuperadminControlCenter() {
   const supabase = await createClient();
@@ -121,7 +120,7 @@ export default async function SuperadminControlCenter() {
         <section className="admin-kpis admin-kpis-v2">
           <article className="admin-kpi"><div><span>Total bookings</span><b>▤</b></div><strong>{bookingCountR.count ?? 0}</strong><small>All recorded bookings</small></article>
           <article className="admin-kpi"><div><span>Room occupancy</span><b>◫</b></div><strong>{occupancyRate}%</strong><small>{occupiedRooms} occupied of {rooms.length} active rooms</small></article>
-          <article className="admin-kpi"><div><span>Today's confirmed revenue</span><b>₹</b></div><strong>{money(revenueToday)}</strong><small>{confirmedToday.length} confirmed / stay bookings today</small></article>
+          <article className="admin-kpi"><div><span>Today&apos;s confirmed revenue</span><b>₹</b></div><strong>{money(revenueToday)}</strong><small>{confirmedToday.length} confirmed / stay bookings today</small></article>
           <article className="admin-kpi"><div><span>Arrivals & departures</span><b>⇄</b></div><strong>{arrivals.length} · {departures.length}</strong><small>Check-ins · Check-outs scheduled today</small></article>
           <article className="admin-kpi"><div><span>Clean & ready</span><b>✓</b></div><strong>{cleanReadyRate}%</strong><small>{readyRooms} ready · {cleaningRooms} cleaning · {maintenanceRooms} maintenance</small></article>
         </section>
