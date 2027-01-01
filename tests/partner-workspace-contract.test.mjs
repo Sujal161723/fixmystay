@@ -8,6 +8,11 @@ const notifications = await readFile(new URL("../app/partner/notifications/page.
 const bookings = await readFile(new URL("../app/partner/bookings/page.tsx", import.meta.url), "utf8");
 const calendar = await readFile(new URL("../app/partner/calendar/page.tsx", import.meta.url), "utf8");
 const cancellations = await readFile(new URL("../app/partner/cancellations/page.tsx", import.meta.url), "utf8");
+const kyc = await readFile(new URL("../app/partner/kyc/page.tsx", import.meta.url), "utf8");
+const tax = await readFile(new URL("../app/partner/tax-profile/page.tsx", import.meta.url), "utf8");
+const payoutSettings = await readFile(new URL("../app/partner/payout-settings/page.tsx", import.meta.url), "utf8");
+const payouts = await readFile(new URL("../app/partner/payouts/page.tsx", import.meta.url), "utf8");
+const reports = await readFile(new URL("../app/partner/reports/page.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("partner workspace has property-scoped navigation and context", () => {
@@ -61,4 +66,18 @@ test("partner cancellations use shared workspace and retain finance-safe review 
 test("partner workspace property context has responsive styling", () => {
   assert.match(css, /partner-sidebar-property/);
   assert.match(css, /partner-topbar-title/);
+});
+
+
+test("partner finance and compliance pages use shared workspace and preserve workflows", () => {
+  assert.ok(kyc.includes('PartnerWorkspaceShell active="/partner/kyc"'));
+  for (const action of ["uploadHotelKycDocument", "submitPropertyForReview", "hotel_kyc_documents"]) assert.ok(kyc.includes(action));
+  assert.ok(tax.includes('PartnerWorkspaceShell active="/partner/tax-profile"'));
+  for (const action of ["submitPartnerTaxProfile", "uploadPartnerTaxDocument", "partner_list_own_tax_document_audit"]) assert.ok(tax.includes(action));
+  assert.ok(payoutSettings.includes('PartnerWorkspaceShell active="/partner/payout-settings"'));
+  for (const action of ["submitPayoutBankProfile", "createRazorpayXBeneficiary", "partner_list_payout_bank_profile_history"]) assert.ok(payoutSettings.includes(action));
+  assert.ok(payouts.includes('PartnerWorkspaceShell active="/partner/payouts"'));
+  for (const action of ["partner_list_own_payout_items", "settlement_invoice_number", "/receipt"]) assert.ok(payouts.includes(action));
+  assert.ok(reports.includes('PartnerWorkspaceShell active="/partner/reports"'));
+  for (const action of ["MonthlyFinancialExport", "hotel_payouts", "from(\"bookings\")", "occupiedNights"]) assert.ok(reports.includes(action));
 });
