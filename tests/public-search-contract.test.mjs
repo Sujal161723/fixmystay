@@ -27,6 +27,7 @@ test("public availability RPC is read-only and exposes only approved available i
 
 
 test("hotel application validates real mobile and PIN digit strings", () => {
-  assert.ok(authActions.includes(String.raw\`!/^[6-9]\\d{9}$/.test(phone)\`));
-  assert.ok(authActions.includes(String.raw\`!/^\\d{6}$/.test(pincode)\`));
+  const slash = String.fromCharCode(92);
+  assert.ok(authActions.includes("!/^[6-9]" + slash + "d{9}$/.test(phone)"));
+  assert.ok(authActions.includes("!/^" + slash + "d{6}$/.test(pincode)"));
 });
