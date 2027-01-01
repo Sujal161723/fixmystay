@@ -16,7 +16,7 @@ export default async function PartnerPayoutSettings({ searchParams }: { searchPa
  const beneficiary = beneficiaryData?.[0] ?? null;
  const profile = (data?.[0] ?? null) as BankProfile | null;
  return <main className="partner-shell">
-  <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><Link className="partner-signout" href="/partner/dashboard">Partner dashboard</Link></header>
+  <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><Link className="partner-signout" href="/partner/dashboard">Partner dashboard</Link><Link className="partner-signout" href="/partner/tax-profile">GST & tax profile</Link></header>
   <div className="partner-content">
    <div className="partner-heading"><div><p className="auth-kicker">PARTNER FINANCE</p><h1>Payout bank settings</h1><p>{hotel?.name ?? "Your property"} · {hotel?.city ?? "Hotel partner"}</p></div></div>
    <section className="partner-panel"><div className="panel-heading"><h2>Bank account verification</h2><p>Submit beneficiary details for admin review. Do not enter your full bank account number here.</p></div>
