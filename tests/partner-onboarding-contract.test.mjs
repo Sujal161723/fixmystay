@@ -194,3 +194,14 @@ test("partner inventory table policies cannot bypass audited inventory RPCs", ()
   assert.match(revokeDirectInventoryDmlMigration, /revoke insert, update, delete, truncate/i);
   assert.match(revokeDirectInventoryDmlMigration, /from anon, authenticated/i);
 });
+
+const partnerCategoryAmenitiesMigration = await readFile(new URL("../supabase/migrations/20270101244000_atomic_partner_category_amenities_update.sql", import.meta.url), "utf8");
+
+test("partner category amenities update uses an owner-scoped audited RPC", () => {
+  assert.match(partnerPropertyAction, /rpc\("partner_update_room_category_amenities"/);
+  assert.doesNotMatch(partnerPropertyAction, /from\("room_categories"\)\.update/);
+  assert.match(partnerCategoryAmenitiesMigration, /h\.status='approved'/i);
+  assert.match(partnerCategoryAmenitiesMigration, /h\.owner_user_id=v_user/);
+  assert.match(partnerCategoryAmenitiesMigration, /insert into public\.admin_audit_logs/i);
+  assert.match(partnerCategoryAmenitiesMigration, /revoke all on function public\.partner_update_room_category_amenities/i);
+});
