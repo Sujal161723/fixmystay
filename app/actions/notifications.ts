@@ -10,12 +10,17 @@ export async function saveNotificationPreferences(formData: FormData) {
   const { data, error } = await supabase.auth.getClaims();
   const userId = data?.claims?.sub;
   if (error || !userId) redirect(returnTo.startsWith("/partner") ? "/partner/login" : "/login");
-  const enabled = formData.get("in_app_enabled") === "on";
-  const { error: saveError } = await supabase.from("user_notification_preferences").upsert({ user_id: userId, in_app_enabled: enabled, updated_at: new Date().toISOString() }, { onConflict: "user_id" });
+  const values = {
+    user_id: userId,
+    in_app_enabled: formData.get("in_app_enabled") === "on",
+    booking_updates_enabled: formData.get("booking_updates_enabled") === "on",
+    payment_updates_enabled: formData.get("payment_updates_enabled") === "on",
+    promotional_updates_enabled: formData.get("promotional_updates_enabled") === "on",
+    updated_at: new Date().toISOString(),
+  };
+  const { error: saveError } = await supabase.from("user_notification_preferences").upsert(values, { onConflict: "user_id" });
   if (saveError) redirect(returnTo + "?error=" + encodeURIComponent(saveError.message));
-  revalidatePath("/account/notifications");
-  revalidatePath("/partner/notifications");
-  revalidatePath(returnTo);
+  revalidatePath("/account/notifications"); revalidatePath("/partner/notifications"); revalidatePath(returnTo);
   redirect(returnTo + "?saved=1");
 }
 
@@ -33,7 +38,6 @@ export async function markNotificationsRead(formData: FormData) {
   }
   const { error: updateError } = await query;
   if (updateError) redirect(returnTo + "?error=" + encodeURIComponent(updateError.message));
-  revalidatePath("/account/notifications");
-  revalidatePath("/partner/notifications");
+  revalidatePath("/account/notifications"); revalidatePath("/partner/notifications");
   redirect(returnTo + "?read=1");
 }
