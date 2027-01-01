@@ -2,11 +2,11 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
-import { prepareCancellationRefund, dispatchCancellationRefund } from "@/app/actions/admin-finance";
+import { prepareCancellationRefund, dispatchCancellationRefund, reconcileCancellationRefund } from "@/app/actions/admin-finance";
 
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n / 100);
 
-export default async function AdminCancellations({ searchParams }: { searchParams: Promise<{ error?: string; prepared?: string; dispatched?: string }> }) {
+export default async function AdminCancellations({ searchParams }: { searchParams: Promise<{ error?: string; prepared?: string; dispatched?: string; reconciled?: string }> }) {
   const params = await searchParams;
   const supabase = await createClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
@@ -37,7 +37,7 @@ export default async function AdminCancellations({ searchParams }: { searchParam
       <div className="partner-heading"><div><p className="auth-kicker">SUPER ADMIN · CUSTOMER CANCELLATIONS</p><h1>Cancellation & refund desk</h1><p>Review partner decisions and prepare eligible captured-payment refunds.</p></div><Link className="text-link" href="/admin/control-center">← Control center</Link></div>
       {params.error && <p className="auth-error">{params.error}</p>}
       {params.prepared && <p className="auth-success">Refund operation prepared. Dispatch it to Razorpay from the operations list below.</p>}
-      {params.dispatched && <p className="auth-success">Refund dispatch request sent to Razorpay. Final completion is confirmed only by the signed provider webhook or reconciliation.</p> }
+      {params.dispatched && <p className="auth-success">Refund dispatch request sent to Razorpay. Final completion is confirmed only by the signed provider webhook or reconciliation.</p> }\n      {params.reconciled && <p className="auth-success">Razorpay status checked: {params.reconciled}. The operations list has been refreshed.</p>}
       {requestError && <p className="auth-error">Cancellation requests could not be loaded.</p>}
       <section className="partner-panel">
         <div className="panel-heading"><div><h2>Cancellation requests ({requests?.length ?? 0})</h2><p>Only partner-reviewed requests can be prepared for a refund. This action does not itself send a refund to Razorpay.</p></div></div>
@@ -71,7 +71,7 @@ export default async function AdminCancellations({ searchParams }: { searchParam
           {(operations ?? []).map((op: {id:string;booking_code:string;hotel_name:string;provider_payment_id:string;provider_refund_id:string|null;amount_paise:number;currency:string;status:string;cancellation_status:string;cancellation_reason:string;cancellation_request_id:string}) =>
             <article className="partner-list-row" key={op.id}>
               <div><strong>{op.booking_code} · {op.hotel_name}</strong><small>Payment: {op.provider_payment_id}</small><small>Refund: {op.provider_refund_id ?? "Not confirmed by provider"}</small><small>Request: {op.cancellation_status.replace(/_/g, " ")} · {op.cancellation_reason}</small></div>
-              <div className="booking-ops"><span className="booking-status booking-hold">{op.status.replace(/_/g, " ")}</span><strong>{money(Number(op.amount_paise))}</strong>{op.status === "initiated" && !op.provider_refund_id && op.cancellation_status === "approved_pending_refund" && <form action={dispatchCancellationRefund}><input type="hidden" name="request_id" value={op.cancellation_request_id}/><button type="submit">Send refund to Razorpay</button></form>}</div>
+              <div className="booking-ops"><span className="booking-status booking-hold">{op.status.replace(/_/g, " ")}</span><strong>{money(Number(op.amount_paise))}</strong>{op.status === "initiated" && !op.provider_refund_id && op.cancellation_status === "approved_pending_refund" && <form action={dispatchCancellationRefund}><input type="hidden" name="request_id" value={op.cancellation_request_id}/><button type="submit">Send refund to Razorpay</button></form>}\n                {op.status === "initiated" && op.provider_refund_id && <form action={reconcileCancellationRefund}><input type="hidden" name="refund_operation_id" value={op.id}/><button type="submit">Check Razorpay status</button></form>}</div>
             </article>
           )}
           {!operations?.length && !operationError && <p className="empty-note">No refund operations have been prepared.</p>}
