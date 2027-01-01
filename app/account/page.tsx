@@ -35,7 +35,7 @@ export default async function CustomerAccount() {
       <p>Your bookings and digital Stay Passports are available below.</p><p><Link href="/account/notifications">View booking notifications →</Link></p>
       <div className="dashboard-stat"><strong>{userData.user?.email}</strong><span>Email</span></div>
       <div className="dashboard-stat"><strong>{profile?.phone ?? "Not added"}</strong><span>Mobile</span></div>
-      <h2 className="account-section-title">My bookings</h2>
+      <h2 className="account-section-title">My bookings</h2><p><Link href="/account/bookings">View all bookings & payment status →</Link></p>
       <div className="account-bookings">
         {bookings?.map((booking) => {
           const hotel = hotelById.get(booking.hotel_id);
