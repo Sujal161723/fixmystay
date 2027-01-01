@@ -67,6 +67,7 @@ test("failed payout retry requires explicit Super Admin action and creates a fre
   assert.match(retry, /v_p\.status<>'failed'/);
   assert.match(retry, /v_previous\.status not in \('failed','reversed'\)/);
   assert.match(retry, /gen_random_uuid\(\)::text/);
+  assert.match(retry, /repeated explicit retry request reuses/i);
   assert.match(retry, /hotel_payout_transfer_retry_prepared/);
   assert.match(edge, /body\.retry_failed===true/);
   assert.match(edge, /admin_retry_hotel_payout_transfer/);
