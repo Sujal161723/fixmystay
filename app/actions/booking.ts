@@ -8,7 +8,7 @@ function field(data: FormData, key: string) {
 }
 
 function indiaDateTime(value: string) {
-  const match = /^(\\d{4})-(\\d{2})-(\\d{2})T(\\d{2}):(\\d{2})$/.exec(value);
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
   if (!match) return null;
 
   const [, yearText, monthText, dayText, hourText, minuteText] = match;
