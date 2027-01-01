@@ -141,6 +141,8 @@ Deno.serve(async (req) => {
     const paymentId = String(body.razorpay_payment_id ?? "");
     const signature = String(body.razorpay_signature ?? "");
     if (!/^order_[A-Za-z0-9]+$/.test(orderId) || !/^pay_[A-Za-z0-9]+$/.test(paymentId) || !/^[a-f0-9]{64}$/i.test(signature)) return json({ error: "Invalid payment verification details" }, 400);
+    const { data: ownsOrder, error: ownershipError } = await userClient.rpc("customer_can_verify_razorpay_order", { p_order_id: orderId });
+    if (ownershipError || ownsOrder !== true) return json({ error: "This payment order does not belong to your account." }, 403);
     const expected = await hmacSha256(keySecret, orderId + "|" + paymentId);
     if (!safeEqual(signature.toLowerCase(), expected.toLowerCase())) return json({ error: "Invalid payment signature" }, 401);
     const paymentResponse = await fetch("https://api.razorpay.com/v1/payments/" + paymentId, { headers: { Authorization: "Basic " + btoa(keyId + ":" + keySecret) } });
