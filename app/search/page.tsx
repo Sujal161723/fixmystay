@@ -27,7 +27,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   let rooms: AvailableRoom[] = [];
   let searchError = params.error ?? "";
   if (checkIn && Number.isInteger(duration) && duration >= 60 && duration <= 4320) {
-    const { data, error } = await supabase.rpc("customer_search_available_rooms", {
+    const { data, error } = await supabase.rpc("public_search_available_rooms", {
       p_city: city, p_check_in: checkIn, p_duration_minutes: duration,
     });
     if (error) searchError = "Availability could not be checked. Please refresh and try again.";
