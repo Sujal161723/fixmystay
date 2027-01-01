@@ -134,3 +134,9 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Supabase Auth leaked-password protection is currently disabled and must be enabled in the Auth security settings before public launch.
 - The advisor reports 90 authenticated-executable SECURITY DEFINER functions. These must be reviewed function-by-function for internal role/ownership checks; do not bulk-revoke grants because many are intended RPC entry points with authorization inside the function.
 - Performance advisor reports multiple permissive RLS policies on 40 table/action combinations. These are performance/maintainability warnings, not proof of data exposure; review and consolidate only where policy semantics remain unchanged.
+
+
+### SECURITY DEFINER follow-up
+- Live SQL audit confirmed all 90 public-schema SECURITY DEFINER functions executable by `authenticated` have an empty configured search_path (`search_path = ''`).
+- A source scan of `admin_*` SECURITY DEFINER functions found authorization-marker checks in every result; six partner read RPCs that do not call `auth.uid()` directly delegate ownership/staff authorization to `private.is_hotel_partner(hotel_id)`, which checks the authenticated owner or assigned hotel role.
+- This is a targeted static/live-config audit, not a substitute for a full manual authorization review of every RPC and its caller. Preserve this review as a release task; do not bulk-revoke authenticated EXECUTE grants.
