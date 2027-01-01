@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createBrowserClient } from "@supabase/ssr";
 
-const TABLES = ["hotels", "hotel_photos", "room_categories", "rooms", "rate_plans", "bookings", "booking_events", "booking_cancellation_requests"] as const;
+const TABLES = ["hotels", "hotel_photos", "room_categories", "rooms", "rate_plans", "bookings", "booking_events", "booking_cancellation_requests", "support_tickets", "support_ticket_messages", "hotel_payouts", "partner_commission_invoices", "partner_commission_credit_notes"] as const;
 
 export function RealtimeRefresh() {
   const router = useRouter();
