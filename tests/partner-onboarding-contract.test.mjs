@@ -9,7 +9,17 @@ const adminStatusAction = await readFile(new URL("../app/actions/admin.ts", impo
 const kycReviewMigration = await readFile(new URL("../supabase/migrations/20270103123000_atomic_hotel_kyc_review_and_restrict_direct_updates.sql", import.meta.url), "utf8");
 const latestKycGoLiveMigration = await readFile(new URL("../supabase/migrations/20270103133000_require_latest_approved_hotel_kyc_for_go_live.sql", import.meta.url), "utf8");
 const atomicHotelStatusMigration = await readFile(new URL("../supabase/migrations/20270103143000_atomic_admin_hotel_status_and_audit.sql", import.meta.url), "utf8");
+const privateKycStorageMigration = await readFile(new URL("../supabase/migrations/20270103153000_fix_private_hotel_kyc_storage_path_policies.sql", import.meta.url), "utf8");
 
+
+test("private KYC storage policies bind the object folder to the hotel UUID", () => {
+  assert.match(privateKycStorageMigration, /storage\.foldername\(objects\.name\)/i);
+  assert.match(privateKycStorageMigration, /h\.id::text\s*=\s*\(storage\.foldername\(objects\.name\)\)\[1\]/i);
+  assert.match(privateKycStorageMigration, /for select\s+to authenticated/i);
+  assert.match(privateKycStorageMigration, /for insert\s+to authenticated/i);
+  assert.doesNotMatch(privateKycStorageMigration, /storage\.foldername\(h\.name\)/i);
+  assert.match(privateKycStorageMigration, /bucket_id\s*=\s*'hotel-kyc'/i);
+});
 
 test("partner KYC upload and submission fail closed when property ownership is ambiguous", () => {
   assert.match(action, /\.limit\(2\)/);
