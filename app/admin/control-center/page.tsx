@@ -53,9 +53,6 @@ export default async function SuperadminControlCenter() {
   const tickets = (ticketR.data ?? []) as TicketRow[];
   const arrivals = (arrivalsR.data ?? []) as BookingRow[];
   const departures = (departuresR.data ?? []) as BookingRow[];
-  const pendingHotels = hotels.filter(h => ["draft", "pending_review"].includes(h.status)).length;
-  const approvedHotels = hotels.filter(h => h.status === "approved").length;
-  const suspendedHotels = hotels.filter(h => h.status === "suspended").length;
   const confirmedToday = today.filter(b => ["confirmed", "checked_in", "checked_out"].includes(b.status));
   const revenueToday = confirmedToday.reduce((sum, b) => sum + Number(b.total_amount_paise), 0);
   const readyRooms = rooms.filter(r => ["ready", "available"].includes(r.operational_status)).length;
