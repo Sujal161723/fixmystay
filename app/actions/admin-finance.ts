@@ -180,3 +180,27 @@ export async function syncProcessedRefundPayouts() {
   revalidatePath("/admin/finance");
   redirect("/admin/finance?refundSync=" + encodeURIComponent(String(data ?? 0)));
 }
+
+
+export async function attachRefundRecoveryToPayout(formData: FormData) {
+  const reconciliationId = String(formData.get("reconciliation_id") ?? "").trim();
+  const targetPayoutId = String(formData.get("target_payout_id") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(reconciliationId) || !/^[0-9a-f-]{36}$/i.test(targetPayoutId)) {
+    redirect("/admin/finance?error=Invalid%20refund%20recovery%20selection");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles")
+    .select("user_id").eq("user_id", userId).eq("role", "super_admin")
+    .is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/finance?error=Super%20Admin%20access%20required");
+  const { error } = await supabase.rpc("admin_attach_refund_to_next_payout", {
+    p_reconciliation_id: reconciliationId,
+    p_target_payout_id: targetPayoutId,
+  });
+  if (error) redirect("/admin/finance?error=" + encodeURIComponent(error.message));
+  revalidatePath("/admin/finance");
+  redirect("/admin/finance?recoveryAttached=1");
+}
