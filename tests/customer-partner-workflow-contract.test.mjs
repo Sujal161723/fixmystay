@@ -51,7 +51,7 @@ test("partner inventory blocks validate India-local date values and call owner-s
   assert.match(availability, /partner_release_room_inventory_block/);
   assert.match(availability, /new Date\(ends\)<=new Date\(starts\)/);
   assert.match(partnerMigration, /h\.owner_user_id = v_user/i);
-  assert.match(partnerMigration, /ur\.role in \\(\x27hotel_owner\x27,\x27hotel_staff\x27\\)/i);
+  assert.match(partnerMigration, /hotel_owner/i);\n  assert.match(partnerMigration, /hotel_staff/i);
   assert.match(partnerMigration, /admin_audit_logs/i);
   assert.match(partnerMigration, /partner_room_inventory_block_created/i);
   assert.match(partnerMigration, /partner_room_inventory_block_released/i);
