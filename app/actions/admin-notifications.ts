@@ -25,21 +25,24 @@ export async function sendAdminNotification(formData:FormData) {
   for(const row of data??[]) if(row.owner_user_id) ids.add(row.owner_user_id);
  }
  if(!ids.size) redirect("/admin/notifications?error=No%20eligible%20recipients%20found");
- const userIds=[...ids]; let sent=0;
- for(let i=0;i<userIds.length;i+=250) {
-  const chunk=userIds.slice(i,i+250);
+ const {data:campaign,error:campaignError}=await supabase.from("admin_notification_campaigns").insert({title,body,audience,sent_count:0,failed_count:0,status:"sending",created_by:userId}).select("id").single();
+ if(campaignError||!campaign) redirect("/admin/notifications?error="+encodeURIComponent(campaignError?.message??"Could not create campaign"));
+ let sent=0,failed=0;
+ const userIds=[...ids];
+ for(let i=0;i<userIds.length;i+=200) {
+  const chunk=userIds.slice(i,i+200);
   const {data:prefs,error:pErr}=await supabase.from("user_notification_preferences").select("user_id,in_app_enabled").in("user_id",chunk);
-  if(pErr) redirect("/admin/notifications?error="+encodeURIComponent(pErr.message));
+  if(pErr){failed+=chunk.length;continue;}
   const disabled=new Set((prefs??[]).filter(p=>!p.in_app_enabled).map(p=>p.user_id));
-  const rows=chunk.filter(id=>!disabled.has(id)).map(id=>({user_id:id,notification_type:"admin_announcement",title,body}));
+  const rows=chunk.filter(id=>!disabled.has(id)).map(id=>({user_id:id,notification_type:"admin_announcement",title,body,campaign_id:campaign.id}));
   if(rows.length) {
    const {error:insertError}=await supabase.from("user_notifications").insert(rows);
-   if(insertError) redirect("/admin/notifications?error="+encodeURIComponent(insertError.message));
-   sent+=rows.length;
+   if(insertError) failed+=rows.length; else sent+=rows.length;
   }
  }
- const {error:logError}=await supabase.from("admin_notification_campaigns").insert({title,body,audience,sent_count:sent,created_by:userId});
- if(logError) redirect("/admin/notifications?error=Sent%20but%20campaign%20logging%20failed");
- revalidatePath("/admin/notifications"); revalidatePath("/account/notifications"); revalidatePath("/partner/notifications");
- redirect("/admin/notifications?sent="+sent);
+ const status=failed===0?"sent":sent===0?"failed":"partial";
+ const {error:updateError}=await supabase.from("admin_notification_campaigns").update({sent_count:sent,failed_count:failed,status}).eq("id",campaign.id);
+ if(updateError) redirect("/admin/notifications?error=Campaign%20sent%20but%20statistics%20could%20not%20be%20saved");
+ revalidatePath("/admin/notifications");revalidatePath("/account/notifications");revalidatePath("/partner/notifications");
+ redirect("/admin/notifications?sent="+sent+"&failed="+failed);
 }
