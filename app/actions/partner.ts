@@ -62,8 +62,9 @@ export async function createRoomCategory(formData: FormData) {
     redirect("/partner/dashboard?error=Enter%20a%20valid%20room%20category");
   }
   const { supabase, hotelId } = await getApprovedHotel();
-  const { error } = await supabase.from("room_categories").insert({
-    hotel_id: hotelId, name, description: description || null, max_guests: maxGuests, amenities: [], active: true,
+  const { error } = await supabase.rpc("partner_create_inventory_item", {
+    p_operation: "create_category", p_hotel_id: hotelId,
+    p_payload: { name, description, max_guests: maxGuests },
   });
   if (error) redirect("/partner/dashboard?error=Could%20not%20save%20room%20category");
   redirect("/partner/dashboard?saved=category");
@@ -74,8 +75,9 @@ export async function createPhysicalRoom(formData: FormData) {
   const roomCode = field(formData, "room_code");
   if (!categoryId || roomCode.length < 1 || roomCode.length > 24) redirect("/partner/dashboard?error=Enter%20a%20valid%20room%20number");
   const { supabase, hotelId } = await getApprovedHotel();
-  const { error } = await supabase.from("rooms").insert({
-    hotel_id: hotelId, room_category_id: categoryId, room_code: roomCode, operational_status: "ready", active: true,
+  const { error } = await supabase.rpc("partner_create_inventory_item", {
+    p_operation: "create_room", p_hotel_id: hotelId,
+    p_payload: { room_category_id: categoryId, room_code: roomCode },
   });
   if (error) redirect("/partner/dashboard?error=Could%20not%20add%20room.%20Check%20category%20and%20duplicate%20room%20number.");
   redirect("/partner/dashboard?saved=room");
@@ -90,9 +92,9 @@ export async function createRatePlan(formData: FormData) {
     redirect("/partner/dashboard?error=Enter%20valid%20rate%20details");
   }
   const { supabase, hotelId } = await getApprovedHotel();
-  const { error } = await supabase.from("rate_plans").insert({
-    hotel_id: hotelId, room_category_id: categoryId, label,
-    duration_minutes: durationHours * 60, price_paise: Math.round(priceRupees * 100), currency: "INR", active: true,
+  const { error } = await supabase.rpc("partner_create_inventory_item", {
+    p_operation: "create_rate", p_hotel_id: hotelId,
+    p_payload: { room_category_id: categoryId, label, duration_minutes: durationHours * 60, price_paise: Math.round(priceRupees * 100) },
   });
   if (error) redirect("/partner/dashboard?error=Could%20not%20save%20rate%20plan");
   redirect("/partner/dashboard?saved=rate");
