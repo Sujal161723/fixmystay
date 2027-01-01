@@ -7,7 +7,7 @@ type Params = { id: string };
 type Query = { check_in?: string; duration?: string; error?: string };
 
 function indiaIso(value: string) {
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(value)) return null;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
   const date = new Date(value + ":00+05:30");
   return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
