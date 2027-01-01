@@ -29,7 +29,7 @@ export default async function PartnerReports() {
   const start = new Date(end.getTime() - 30 * DAY);
   const [{ data: rooms, error: roomError }, { data: bookings, error: bookingError }] = await Promise.all([
     supabase.from("rooms").select("id,active").eq("hotel_id", hotel.id),
-    supabase.from("bookings").select("id,booking_code,check_in,check_out,status,total_amount_paise,created_at")
+    supabase.from("bookings").select("id,booking_code,check_in,check_out,status,total_amount_paise,created_at,room_id")
       .eq("hotel_id", hotel.id).gte("check_in", start.toISOString()).lt("check_in", end.toISOString())
       .order("check_in", { ascending: false }).limit(1000),
   ]);
@@ -63,7 +63,7 @@ export default async function PartnerReports() {
         <article><strong>{pending}</strong><span>Hold / confirmed</span></article>
         <article><strong>{cancelled}</strong><span>Cancelled</span></article>
         <article><strong>{roomCount}</strong><span>Active rooms</span></article>
-        <article><strong>{rows.length ? Math.round(revenue/rows.filter(b=>paidStates.includes(b.status)).length || 0)/100 : 0}</strong><span>Average booking value (₹)</span></article>
+        <article><strong>{rows.filter(b=>paidStates.includes(b.status)).length ? money(Math.round(revenue/rows.filter(b=>paidStates.includes(b.status)).length)) : money(0)}</strong><span>Average booking value (₹)</span></article>
       </section>
       <section className="partner-panel">
         <div className="panel-heading"><div><p className="auth-kicker">RECENT ACTIVITY</p><h2>Latest reservations</h2><p>Bookings with check-in dates in the last 30 days. Revenue is booking value, not a bank-settled payout figure.</p></div></div>
