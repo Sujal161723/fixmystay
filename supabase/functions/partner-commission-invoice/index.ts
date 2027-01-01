@@ -34,9 +34,9 @@ Deno.serve(async(req:Request)=>{
   await admin.from("partner_commission_invoices").update({pdf_storage_path:path,status:"pdf_ready",updated_at:new Date().toISOString()}).eq("id",invoiceId);
  }
  const {data:hotel}=await admin.from("hotels").select("owner_user_id,name").eq("id",(await admin.from("partner_commission_invoices").select("hotel_id").eq("id",invoiceId).single()).data?.hotel_id??"").maybeSingle();
- if(hotel?.owner_user_id&&!existing?.pdf_storage_path){
+ if(hotel&&!existing?.pdf_storage_path){
   const link=Deno.env.get("SITE_URL")??"https://fixmystay.in";
-  const {data:notice}=await admin.from("user_notifications").insert({user_id:hotel.owner_user_id,notification_type:"payment_invoice",title:"Your FIXMYSTAY commission GST invoice is ready",body:"Your commission tax invoice "+row.invoice_number+" for "+hotel.name+" is ready. Open the Partner portal: "+link+"/partner/invoices/"+invoiceId}).select("id").single();
+  const {data:notice}=await admin.from("user_notifications").insert({user_id:user.id,notification_type:"payment_invoice",title:"Your FIXMYSTAY commission GST invoice is ready",body:"Your commission tax invoice "+row.invoice_number+" for "+hotel.name+" is ready. Open the Partner portal: "+link+"/partner/invoices/"+invoiceId}).select("id").single();
   if(notice?.id){
    const {data:queued}=await admin.from("notification_email_outbox").select("id").eq("notification_id",notice.id).maybeSingle();
    if(queued?.id){
