@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PartnerWorkspaceShell } from "@/components/partner/partner-workspace-shell";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { submitPartnerTaxProfile } from "@/app/actions/partner-tax-profile";
@@ -15,9 +15,8 @@ export default async function PartnerTaxProfile({searchParams}:{searchParams:Pro
  const {data:docRows}=await supabase.rpc("partner_list_own_tax_documents");
  const {data:auditRows}=await supabase.rpc("partner_list_own_tax_document_audit");
  const documents=await Promise.all((docRows??[]).map(async (d:{id:string;document_type:string;storage_path:string;original_file_name:string;verification_status:string;review_note:string|null;created_at:string})=>{const {data:signed}=await supabase.storage.from("hotel-kyc").createSignedUrl(d.storage_path,300);return {...d,url:signed?.signedUrl??null};}));
- return <main className="partner-shell">
-  <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">TAX PROFILE</span><Link className="partner-signout" href="/partner/payout-settings">Bank settings</Link><Link className="partner-signout" href="/partner/dashboard">Dashboard</Link></div></header>
-  <div className="partner-content">
+ return <PartnerWorkspaceShell active="/partner/tax-profile" hotelName={hotel?.name ?? hotel?.name ?? "Your property"} hotelStatus={hotel?.status}>
+  
    <div className="partner-heading"><div><p className="auth-kicker">PARTNER FINANCE · COMPLIANCE</p><h1>GST & tax profile</h1><p>{hotel?.name??"Your property"} · {hotel?.city??"Partner account"}</p></div><span className="status-pill">{profile?.verification_status??"not submitted"}</span></div>
    {params.error&&<p className="auth-error">{params.error}</p>}{params.submitted&&<p className="auth-success">Tax profile submitted for Super Admin review.</p>}{params.uploaded&&<p className="auth-success">Tax document uploaded for verification.</p>}
    {profile?.review_note&&<section className="partner-panel"><strong>Admin review note</strong><p>{profile.review_note}</p></section>}
@@ -41,6 +40,6 @@ export default async function PartnerTaxProfile({searchParams}:{searchParams:Pro
    </section>
    <section className="partner-panel"><div className="panel-heading"><h2>Document audit history</h2><p>Every upload and review decision is recorded.</p></div><div className="partner-list">{(auditRows??[]).map((a:{id:string;document_type:string;original_file_name:string;action:string;note:string|null;created_at:string})=><article className="partner-list-row" key={a.id}><div><strong>{a.document_type==="gst_certificate"?"GST certificate":"PAN proof"} · {a.action.replace(/_/g," ")}</strong><small>{a.original_file_name} · {new Date(a.created_at).toLocaleString("en-IN")}</small>{a.note&&<small>{a.note}</small>}</div></article>)}{!auditRows?.length&&<p className="empty-note">No document audit events yet.</p>}</div></section>
    <section className="partner-panel"><div className="panel-heading"><h2>Verification status</h2><p>Super Admin review is required before these details can be used for tax documentation.</p></div><div className="partner-list-row"><div><strong>{profile?"Last submitted":"No tax profile submitted"}</strong>{profile&&<small>Updated {new Date(profile.updated_at).toLocaleString("en-IN")}</small>}{profile?.gstin&&<small>GSTIN · {profile.gstin}</small>}{profile?.pan_number&&<small>PAN · {profile.pan_number}</small>}</div><span className="status-pill">{profile?.verification_status??"pending"}</span></div></section>
-  </div>
- </main>;
+  
+ </PartnerWorkspaceShell>;;
 }
