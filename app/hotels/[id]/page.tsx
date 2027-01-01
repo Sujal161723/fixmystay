@@ -1,0 +1,64 @@
+"import Link from "next/link";
+import { notFound } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { createBookingHold } from "@/app/actions/booking";
+
+type Params = { id: string };
+type Query = { check_in?: string; duration?: string };
+
+export default async function HotelDetailPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Query> }) {
+  const { id } = await params;
+  const query = await searchParams;
+  const supabase = await createClient();
+  const { data: hotel } = await supabase.from("hotels")
+    .select("id,name,city,address,locality,description,check_in_notes,cancellation_policy,status")
+    .eq("id", id).eq("status", "approved").maybeSingle();
+  if (!hotel) notFound();
+
+  const [{ data: categories }, { data: rates }, { data: photos }] = await Promise.all([
+    supabase.from("room_categories").select("id,name,description,max_guests,amenities").eq("hotel_id", id).order("created_at"),
+    supabase.from("rate_plans").select("id,room_category_id,label,duration_minutes,price_paise,active").eq("hotel_id", id).eq("active", true).order("price_paise"),
+    supabase.from("hotel_photos").select("id,storage_path,caption,room_category_id,is_primary").eq("hotel_id", id).order("is_primary", { ascending: false }).order("created_at", { ascending: false }),
+  ]);
+  const photoUrls = await Promise.all((photos ?? []).map(async (photo) => {
+    const { data } = await supabase.storage.from("hotel-photos").createSignedUrl(photo.storage_path, 3600);
+    return { ...photo, url: data?.signedUrl ?? null };
+  }));
+  const checkIn = query.check_in ?? "";
+  const duration = query.duration ?? "720";
+  const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
+
+  return <main className="search-page">
+    <header className="partner-header"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><Link href="/search?city=" className="partner-signout">Search hotels</Link></header>
+    <section className="search-content">
+      <p className="auth-kicker">VERIFIED HOTEL PARTNER</p>
+      <h1>{hotel.name}</h1>
+      <p className="search-intro">{hotel.locality ? hotel.locality + ", " : ""}{hotel.city} · {hotel.address}</p>
+      {photoUrls.filter(p => p.url).length > 0 ? <div className="hotel-detail-gallery">{photoUrls.filter(p => p.url).map(photo => <figure key={photo.id}><img src={photo.url!} alt={photo.caption || hotel.name + " property photo"} /><figcaption>{photo.caption || (photo.is_primary ? "Property" : "Hotel gallery")}</figcaption></figure>)}</div> : <div className="empty-listing"><h3>Property photos coming soon</h3><p>The hotel has not uploaded public photos yet.</p></div>}
+      {hotel.description && <section className="partner-panel"><h2>About this property</h2><p>{hotel.description}</p></section>}
+      <section className="partner-panel"><h2>Room categories & published rates</h2>
+        {(categories ?? []).map(category => {
+          const categoryRates = (rates ?? []).filter(rate => rate.room_category_id === category.id);
+          return <article className="hotel-detail-room" key={category.id}>
+            <div><h3>{category.name}</h3><p>{category.description || "Room details provided by the hotel partner."}</p><p>Up to {category.max_guests} guests</p><p>{Array.isArray(category.amenities) ? category.amenities.join(" · ") : "Amenities not listed"}</p></div>
+            <div className="hotel-detail-rates">{categoryRates.map(rate => <div key={rate.id}><strong>{money(rate.price_paise)}</strong><span>{rate.label} · {rate.duration_minutes / 60} hours</span>
+              <form action={createBookingHold} className="hold-form">
+                <input type="hidden" name="hotel_id" value={hotel.id}/><input type="hidden" name="room_category_id" value={category.id}/><input type="hidden" name="rate_plan_id" value={rate.id}/>
+                <label>Check-in (India time)<input type="datetime-local" name="check_in" defaultValue={checkIn} required/></label>
+                <label>Guest name<input name="guest_name" required minLength={2}/></label>
+                <label>Mobile number<input name="guest_phone" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required/></label>
+                <button type="submit">Check and hold room</button>
+              </form>
+            </div>)}</div>
+            {!categoryRates.length && <p className="empty-note">No active rates are published for this room category.</p>}
+          </article>;
+        })}
+        {!categories?.length && <p className="empty-note">Room details are being added by the hotel.</p>}
+      </section>
+      {hotel.check_in_notes && <section className="partner-panel"><h2>Check-in information</h2><p>{hotel.check_in_notes}</p></section>}
+      {hotel.cancellation_policy && <section className="partner-panel"><h2>Cancellation policy</h2><p>{hotel.cancellation_policy}</p></section>}
+      <p className="search-disclaimer">Submitting a hold checks live physical-room availability on the server. A booking is confirmed only after payment is verified.</p>
+      <Link href={"/search?city=" + encodeURIComponent(hotel.city)} className="back-link">← Back to available rooms</Link>
+    </section>
+  </main>;
+}
