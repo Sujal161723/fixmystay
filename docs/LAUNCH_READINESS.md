@@ -239,3 +239,10 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Preserved existing server actions for refund preparation/dispatch/reconciliation/retry, review moderation, and staff role assignment/revocation.
 - Extended `tests/admin-workspace-contract.test.mjs` to assert the shared shell integration and retained action handlers for all three modules.
 - CI verification for these latest changes is pending. Live Vercel deployment and real-account workflow validation remain outstanding.
+
+
+### Admin workspace migration — GST, tax and platform controls (1 January 2027)
+- Migrated GST reconciliation, partner tax compliance, tax invoice settings, partner tax document review, notifications, and platform settings into the shared Super Admin workspace shell.
+- Preserved GST export components, partner compliance reminder queueing, tax profile/document review actions, notification send/retry actions, and platform setting/commercial terms/featured-slot actions.
+- Expanded `tests/admin-workspace-contract.test.mjs` to cover all six modules and their action handlers.
+- This is a consistent UI shell migration, not a claim that the underlying modules are fully live-tested. Production deployment and real-data validation remain outstanding.
