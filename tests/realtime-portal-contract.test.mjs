@@ -20,7 +20,16 @@ test("live refresh subscribes to support and partner finance records", () => {
   }
 });
 
-test("admin and partner hostnames map to their isolated portal route families", () => {\n  assert.match(middleware, /admin\\.fixmystay\\.in/);\n  assert.match(middleware, /partner\\.fixmystay\\.in/);\n  assert.match(middleware, /return \\"\\/admin\\/login\\"/);\n  assert.match(middleware, /return \\"\\/partner\\/login\\"/);\n  assert.match(middleware, /NextResponse\\.rewrite/);\n  assert.match(middleware, /Preserve refreshed Supabase auth cookies/);\n});\n\ntest("realtime publication migration is idempotent and documents RLS boundary", () => {
+test("admin and partner hostnames map to their isolated portal route families", () => {
+  assert.match(middleware, /admin\.fixmystay\.in/);
+  assert.match(middleware, /partner\.fixmystay\.in/);
+  assert.match(middleware, /return "\/admin\/login"/);
+  assert.match(middleware, /return "\/partner\/login"/);
+  assert.match(middleware, /NextResponse\.rewrite/);
+  assert.match(middleware, /Preserve refreshed Supabase auth cookies/);
+});
+
+test("realtime publication migration is idempotent and documents RLS boundary", () => {
   assert.match(migration, /pg_publication_tables/);
   assert.match(migration, /if not exists/i);
   assert.match(migration, /SELECT RLS policy/);
