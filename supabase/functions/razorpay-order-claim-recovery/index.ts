@@ -53,6 +53,14 @@ Deno.serve(async (req) => {
   if (!visible) return json({ error: "Stuck claim not found, is too new, or access denied" }, 404);
 
   const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+  const audit = (payload: { action: string; provider_order_id?: string; provider_status?: string; provider_match_count?: number; details?: Record<string, unknown> }) =>
+    admin.rpc("service_record_razorpay_order_claim_event", {
+      p_booking_id: bookingId, p_action: payload.action,
+      p_provider_order_id: payload.provider_order_id ?? null,
+      p_provider_status: payload.provider_status ?? null,
+      p_provider_match_count: payload.provider_match_count ?? 0,
+      p_details: payload.details ?? {}, p_performed_by: userData.user.id,
+    });
   const { data: claim, error: claimError } = await admin
     .from("razorpay_order_creation_claims")
     .select("booking_id,customer_user_id,claim_token,created_at")
@@ -101,12 +109,8 @@ Deno.serve(async (req) => {
   );
 
   if (receiptMatches.length > 1 || (receiptMatches.length > 0 && exactMatches.length !== 1)) {
-    await admin.from("razorpay_order_claim_recovery_events").insert({
-      booking_id: bookingId, action: "manual_review_required",
-      provider_match_count: receiptMatches.length,
-      details: { reason: "Receipt matched but provider metadata or amount was ambiguous" },
-      performed_by: userData.user.id,
-    });
+    await audit({ action: "manual_review_required", provider_match_count: receiptMatches.length,
+      details: { reason: "Receipt matched but provider metadata or amount was ambiguous" } });
     return json({ status: "manual_review", message: "Razorpay returned ambiguous order data. Claim retained; investigate in Razorpay Dashboard.", provider_matches: receiptMatches.length }, 409);
   }
 
@@ -123,33 +127,25 @@ Deno.serve(async (req) => {
     );
     if (order.status === "paid") {
       if (!capturedPayment) {
-        await admin.from("razorpay_order_claim_recovery_events").insert({
-          booking_id: bookingId, action: "manual_review_required", provider_order_id: orderId,
+        await audit({ action: "manual_review_required", provider_order_id: orderId,
           provider_status: String(order.status), provider_match_count: 1,
-          details: { reason: "Provider order is paid but no matching captured payment was returned" },
-          performed_by: userData.user.id,
-        });
+          details: { reason: "Provider order is paid but no matching captured payment was returned" } });
         return json({ status: "manual_review", provider_order_id: orderId, message: "Razorpay reports a paid order but no matching captured payment was returned. Claim retained for manual review." }, 409);
       }
     }
 
     if (booking.status !== "hold" || !booking.hold_expires_at || new Date(booking.hold_expires_at).getTime() <= Date.now()) {
-      await admin.from("razorpay_order_claim_recovery_events").insert({
-        booking_id: bookingId, action: "manual_review_required", provider_order_id: orderId,
+      await audit({ action: "manual_review_required", provider_order_id: orderId,
         provider_status: String(order.status), provider_match_count: 1,
-        details: { reason: "Matching provider order exists but booking hold is no longer payable" },
-        performed_by: userData.user.id,
-      });
+        details: { reason: "Matching provider order exists but booking hold is no longer payable" } });
       return json({ status: "manual_review", provider_order_id: orderId, message: "Matching Razorpay order found, but the booking hold has expired or closed. Claim retained; manual finance review is required." }, 409);
     }
 
-    const { error: attachError } = await admin.rpc("customer_attach_razorpay_order", {
-      p_booking_id: booking.id,
-      p_customer_user_id: claim.customer_user_id,
-      p_order_id: orderId,
-      p_amount_paise: Number(booking.total_amount_paise),
-      p_currency: String(booking.currency),
-      p_claim_token: claim.claim_token,
+    const { error: attachError } = await admin.rpc("service_attach_razorpay_order_claim", {
+      p_booking_id: booking.id, p_customer_user_id: claim.customer_user_id, p_order_id: orderId,
+      p_amount_paise: Number(booking.total_amount_paise), p_currency: String(booking.currency),
+      p_claim_token: claim.claim_token, p_provider_status: String(order.status),
+      p_performed_by: userData.user.id,
     });
     if (attachError) return json({ error: "Provider order was found but could not be attached. Claim retained: " + attachError.message }, 409);
 
@@ -162,23 +158,14 @@ Deno.serve(async (req) => {
         p_currency: String(capturedPayment?.currency),
       });
       if (paymentError) {
-        await admin.from("razorpay_order_claim_recovery_events").insert({
-          booking_id: bookingId, action: "manual_review_required", provider_order_id: orderId,
+        await audit({ action: "manual_review_required", provider_order_id: orderId,
           provider_status: String(order.status), provider_match_count: 1,
-          details: { reason: "Order attached but captured payment webhook reconciliation failed" },
-          performed_by: userData.user.id,
-        });
+          details: { reason: "Order attached but captured payment webhook reconciliation failed" } });
         return json({ status: "attached_payment_reconciliation_pending", provider_order_id: orderId, message: "Order attached safely; captured payment reconciliation still needs review." }, 202);
       }
       paymentReconciled = true;
     }
 
-    await admin.from("razorpay_order_claim_recovery_events").insert({
-      booking_id: bookingId, action: "provider_order_attached", provider_order_id: orderId,
-      provider_status: String(order.status), provider_match_count: 1,
-      details: { payment_reconciled: paymentReconciled },
-      performed_by: userData.user.id,
-    });
     return json({ status: "attached", provider_order_id: orderId, provider_status: order.status, payment_reconciled: paymentReconciled, message: "Verified Razorpay order attached to the booking. Duplicate order creation remains blocked by the existing payment record." });
   }
 
@@ -187,17 +174,9 @@ Deno.serve(async (req) => {
   }
 
   // The release button performs a fresh provider lookup immediately before deleting the claim.
-  const { data: deleted, error: deleteError } = await admin
-    .from("razorpay_order_creation_claims")
-    .delete()
-    .eq("booking_id", bookingId)
-    .eq("claim_token", claim.claim_token)
-    .select("booking_id");
-  if (deleteError || !deleted?.length) return json({ error: "Claim changed before release; refresh the queue and investigate again." }, 409);
-  await admin.from("razorpay_order_claim_recovery_events").insert({
-    booking_id: bookingId, action: "claim_released", provider_match_count: 0,
-    details: { reason: "Fresh Razorpay receipt lookup returned no matching order" },
-    performed_by: userData.user.id,
+  const { data: released, error: releaseError } = await admin.rpc("service_release_razorpay_order_claim", {
+    p_booking_id: bookingId, p_claim_token: claim.claim_token, p_performed_by: userData.user.id,
   });
+  if (releaseError || released !== true) return json({ error: "Claim changed before release; refresh the queue and investigate again." }, 409);
   return json({ status: "released", message: "Provider lookup returned no matching order and the stale claim was released. A new checkout attempt can now claim the booking." });
 });
