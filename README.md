@@ -33,7 +33,7 @@ Useful checks:
 ```bash
 npx tsc --noEmit
 npm run build
-deno test --allow-read supabase/functions/razorpay-payments/security_test.ts
+deno test --allow-read supabase/functions/razorpay-payments/security_test.ts\ndeno test --allow-read supabase/functions/razorpayx-payout-transfer/security_test.ts
 ```
 
 ## Supabase configuration
@@ -118,7 +118,7 @@ Site:
 - `SITE_URL` (canonical HTTPS application URL)
 - `SITE_ORIGIN` (exact allowed browser origin)
 
-The `razorpayx-payout-transfer` Edge Function is part of the repository source and must be deployed before a Super Admin can initiate a payout. Do not expose it to public users. Its handler verifies a signed-in global Super Admin before preparing and submitting a transfer. The payout webhook is a separate unauthenticated provider callback and must continue to verify the RazorpayX HMAC signature and event ID.
+The `razorpayx-payout-transfer` Edge Function is deployed to the connected Supabase project (ACTIVE, version 1). Do not expose it to public users. Its handler verifies a signed-in global Super Admin before preparing and submitting a transfer. Configure and verify RazorpayX test credentials before any payout attempt; no real or test payout has yet been executed. The payout webhook is a separate unauthenticated provider callback and must continue to verify the RazorpayX HMAC signature and event ID.
 
 Email dispatch is a protected internal endpoint using `EMAIL_DISPATCH_SECRET`; configure a scheduled invocation or an authenticated internal trigger and verify delivery in a controlled inbox. A queued email is not proof of delivery.
 
