@@ -36,7 +36,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
   }
   if (!hotel) redirect("/partner/apply");
 
-  const [{ data: bookings, error }, { data: rooms }] = await Promise.all([
+  const [{ data: bookings, error, count }, { data: rooms }] = await Promise.all([
     (() => {
       let q = supabase.from("bookings")
         .select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at", { count: "exact" })
