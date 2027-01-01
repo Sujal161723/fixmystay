@@ -37,14 +37,14 @@ export default async function PartnerCalendar({ searchParams }: { searchParams: 
   const [{ data: rooms, error: roomError }, { data: bookings, error: bookingError }] = await Promise.all([
     supabase.from("rooms").select("id,room_code,room_category_id,operational_status,active")
       .eq("hotel_id", hotel.id).eq("active", true).order("room_code"),
-    supabase.from("bookings").select("id,booking_code,guest_name,check_in,check_out,status,room_id")
+    supabase.from("bookings").select("id,booking_code,guest_name,check_in,check_out,status,room_id,hold_expires_at")
       .eq("hotel_id", hotel.id).in("status", ["hold", "confirmed", "checked_in"])
       .lt("check_in", endIso).gt("check_out", startIso).order("check_in"),
   ]);
 
   const days = Array.from({ length: 14 }, (_, i) => new Date(start.getTime() + i * DAY));
   const activeRooms = rooms ?? [];
-  const activeBookings = bookings ?? [];
+  const now = Date.now();\n  const activeBookings = (bookings ?? []).filter((booking) => booking.status !== "hold" || (booking.hold_expires_at && new Date(booking.hold_expires_at).getTime() > now));
   const occupiedCell = (roomId: string, day: Date) => activeBookings.find((booking) =>
     booking.room_id === roomId &&
     new Date(booking.check_in).getTime() < day.getTime() + DAY &&
