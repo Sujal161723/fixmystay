@@ -226,29 +226,57 @@ Deno.serve(async (req) => {
   const bookingId = String(body.booking_id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return json({ error: "Invalid booking" }, 400);
 
-  const { data: rows, error: bookingError } = await userClient.rpc("customer_prepare_razorpay_payment", { p_booking_id: bookingId });
-  const booking = rows?.[0];
+  const { data: rows, error: bookingError } = await userClient.rpc("customer_claim_razorpay_order_creation", { p_booking_id: bookingId });
+  const booking = Array.isArray(rows) ? rows[0] : null;
   if (bookingError || !booking) return json({ error: bookingError?.message ?? "Booking is not payable" }, 400);
+  if (booking.creation_in_progress) {
+    return json({ error: "Payment order creation is already in progress. Please retry shortly; do not start another payment." }, 409);
+  }
 
   let orderId = booking.existing_order_id as string | null;
   if (!orderId) {
-  const orderResponse = await fetch("https://api.razorpay.com/v1/orders", {
-    method: "POST",
-    headers: { "Authorization": "Basic " + btoa(`${keyId}:${keySecret}`), "Content-Type": "application/json" },
-    body: JSON.stringify({
-      amount: booking.amount_paise, currency: booking.currency,
-      receipt: booking.booking_code,
-      notes: { booking_id: booking.booking_id, booking_code: booking.booking_code, customer_user_id: userData.user.id },
-    }),
-  });
-  const order = await orderResponse.json();
-  if (!orderResponse.ok || !order.id) return json({ error: "Could not create payment order" }, 502);
-  orderId = order.id;
-  const { error: attachError } = await admin.rpc("customer_attach_razorpay_order", {
-    p_booking_id: booking.booking_id, p_customer_user_id: userData.user.id, p_order_id: orderId,
-    p_amount_paise: booking.amount_paise, p_currency: booking.currency,
-  });
-  if (attachError) return json({ error: "Could not safely attach payment order. Please retry." }, 409);
+    const claimToken = booking.claim_token as string | null;
+    if (!claimToken) return json({ error: "Payment order claim is missing. Please contact support before retrying." }, 409);
+
+    let orderResponse: Response;
+    try {
+      orderResponse = await fetch("https://api.razorpay.com/v1/orders", {
+        method: "POST",
+        headers: { "Authorization": "Basic " + btoa(`${keyId}:${keySecret}`), "Content-Type": "application/json" },
+        body: JSON.stringify({
+          amount: booking.amount_paise, currency: booking.currency,
+          receipt: booking.booking_code,
+          notes: { booking_id: booking.booking_id, booking_code: booking.booking_code, customer_user_id: userData.user.id },
+        }),
+      });
+    } catch {
+      // The provider may have created the order before the connection failed.
+      // Keep the claim to prevent an unsafe duplicate retry.
+      return json({ error: "Razorpay order result is uncertain. Duplicate creation has been blocked; support reconciliation is required." }, 202);
+    }
+    const order = await orderResponse.json().catch(() => ({}));
+    if (!orderResponse.ok || !order.id) {
+      // Only release for a definite client-side rejection. Timeouts, conflicts,
+      // rate limits and server errors can have an ambiguous provider outcome.
+      if (orderResponse.status >= 400 && orderResponse.status < 500 &&
+          ![408, 409, 425, 429].includes(orderResponse.status)) {
+        await admin.rpc("customer_release_razorpay_order_claim", {
+          p_booking_id: booking.booking_id, p_claim_token: claimToken,
+        });
+      }
+      return json({ error: "Could not safely confirm Razorpay order creation. Please contact support if this persists." }, 502);
+    }
+    orderId = order.id;
+    const { error: attachError } = await admin.rpc("customer_attach_razorpay_order", {
+      p_booking_id: booking.booking_id, p_customer_user_id: userData.user.id,
+      p_order_id: orderId, p_amount_paise: booking.amount_paise,
+      p_currency: booking.currency, p_claim_token: claimToken,
+    });
+    if (attachError) {
+      // Do not release: Razorpay has confirmed an order, so a new order would
+      // risk charging the customer twice. Leave the claim for reconciliation.
+      return json({ error: "Razorpay order was created but could not be attached. Duplicate creation is blocked; support reconciliation is required." }, 202);
+    }
   }
   return json({
     key_id: keyId, order_id: orderId, amount: booking.amount_paise,
