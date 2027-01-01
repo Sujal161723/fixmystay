@@ -13,6 +13,11 @@ const tax = await readFile(new URL("../app/partner/tax-profile/page.tsx", import
 const payoutSettings = await readFile(new URL("../app/partner/payout-settings/page.tsx", import.meta.url), "utf8");
 const payouts = await readFile(new URL("../app/partner/payouts/page.tsx", import.meta.url), "utf8");
 const reports = await readFile(new URL("../app/partner/reports/page.tsx", import.meta.url), "utf8");
+const adminKyc = await readFile(new URL("../app/admin/kyc/page.tsx", import.meta.url), "utf8");
+const adminBank = await readFile(new URL("../app/admin/payout-bank/page.tsx", import.meta.url), "utf8");
+const partnerInvoice = await readFile(new URL("../app/partner/invoices/[id]/page.tsx", import.meta.url), "utf8");
+const partnerCredit = await readFile(new URL("../app/partner/credit-notes/[id]/page.tsx", import.meta.url), "utf8");
+const adminShell = await readFile(new URL("../components/admin/admin-workspace-shell.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("partner workspace has property-scoped navigation and context", () => {
@@ -80,4 +85,20 @@ test("partner finance and compliance pages use shared workspace and preserve wor
   for (const action of ["partner_list_own_payout_items", "settlement_invoice_number", "/receipt"]) assert.ok(payouts.includes(action));
   assert.ok(reports.includes('PartnerWorkspaceShell active="/partner/reports"'));
   for (const action of ["MonthlyFinancialExport", "hotel_payouts", "from(\"bookings\")", "occupiedNights"]) assert.ok(reports.includes(action));
+});
+
+
+test("finance document and admin compliance pages share their workspaces", () => {
+ assert.ok(adminKyc.includes('AdminWorkspaceShell active="/admin/kyc"'));
+ assert.match(adminKyc,/reviewKycDocument/);
+ assert.match(adminKyc,/hotel_kyc_documents/);
+ assert.ok(adminBank.includes('AdminWorkspaceShell active="/admin/payout-bank"'));
+ assert.match(adminBank,/reviewPayoutBankProfile/);
+ assert.match(adminBank,/admin_list_payout_beneficiary_status/);
+ assert.ok(partnerInvoice.includes('PartnerWorkspaceShell active="/partner/payouts"'));
+ assert.match(partnerInvoice,/partner_get_own_commission_invoice/);
+ assert.match(partnerInvoice,/generatePartnerCreditNotePdf/);
+ assert.ok(partnerCredit.includes('PartnerWorkspaceShell active="/partner/payouts"'));
+ assert.match(partnerCredit,/partner_get_own_commission_credit_note/);
+ for (const route of ["/admin/kyc","/admin/partner-tax","/admin/payout-bank"]) assert.ok(adminShell.includes(route));
 });
