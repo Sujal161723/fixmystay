@@ -4,6 +4,7 @@ import test from "node:test";
 
 const searchPage = await readFile(new URL("../app/search/page.tsx", import.meta.url), "utf8");
 const authActions = await readFile(new URL("../app/actions/auth.ts", import.meta.url), "utf8");
+const bookingActions = await readFile(new URL("../app/actions/booking.ts", import.meta.url), "utf8");
 const migration = await readFile(
   new URL("../supabase/migrations/20270102001000_add_read_only_public_room_availability_search.sql", import.meta.url),
   "utf8",
@@ -30,4 +31,10 @@ test("hotel application validates real mobile and PIN digit strings", () => {
   const slash = String.fromCharCode(92);
   assert.ok(authActions.includes("!/^[6-9]" + slash + "d{9}$/.test(phone)"));
   assert.ok(authActions.includes("!/^" + slash + "d{6}$/.test(pincode)"));
+});
+
+
+test("booking action accepts valid datetime-local date and time values", () => {
+  const slash = String.fromCharCode(92);
+  assert.ok(bookingActions.includes("/^(" + slash + "d{4})-(" + slash + "d{2})-(" + slash + "d{2})T(" + slash + "d{2}):(" + slash + "d{2})$/.exec(value)"));
 });
