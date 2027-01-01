@@ -99,31 +99,26 @@ export async function partnerSignup(formData: FormData) {
 }
 
 export async function submitHotelApplication(formData: FormData) {
-  const supabase = await createClient();
-  const { data: claimsData, error: claimsError } = await supabase.auth.getClaims();
-  const userId = claimsData?.claims?.sub;
-  if (claimsError || !userId) redirect("/partner/login?error=Please%20sign%20in%20to%20continue");
-
-  const name = value(formData, "hotel_name");
-  const address = value(formData, "address");
-  const city = value(formData, "city");
-  const locality = value(formData, "locality");
-  const pincode = value(formData, "pincode");
-  const contactName = value(formData, "contact_name");
-  const phone = value(formData, "phone");
-  if (name.length < 3 || address.length < 8 || city.length < 2 || contactName.length < 2 || !/^[6-9]\d{9}$/.test(phone) || (pincode && !/^\d{6}$/.test(pincode))) {
+  const name=value(formData,"hotel_name");
+  const address=value(formData,"address");
+  const city=value(formData,"city");
+  const locality=value(formData,"locality");
+  const pincode=value(formData,"pincode");
+  const contactName=value(formData,"contact_name");
+  const phone=value(formData,"phone");
+  if(name.length<3||address.length<8||city.length<2||contactName.length<2||!/^[6-9]\\d{9}$/.test(phone)||(pincode&&!/^\\d{6}$/.test(pincode))) {
     redirect("/partner/apply?error=Please%20check%20the%20required%20fields");
   }
-
-  const slug = `${name.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 48)}-${randomUUID().slice(0, 8)}`;
-  await supabase.from("profiles").update({ phone, display_name: contactName }).eq("id", userId);
-  const { error } = await supabase.from("hotels").insert({
-    owner_user_id: userId, name, slug, address, locality: locality || null,
-    city, state: "Maharashtra", pincode: pincode || null,
-    status: "pending_review", management_model: "marketplace",
-    description: "Submitted through the FIXMYSTAY partner onboarding form.",
+  const supabase=await createClient();
+  const {data:claimsData,error:claimsError}=await supabase.auth.getClaims();
+  if(claimsError||!claimsData?.claims?.sub) redirect("/partner/login?error=Please%20sign%20in%20to%20continue");
+  const {error}=await supabase.rpc("partner_submit_hotel_application",{
+    p_name:name,p_address:address,p_city:city,p_locality:locality,p_pincode:pincode,
+    p_contact_name:contactName,p_phone:phone,
   });
-  if (error) redirect("/partner/apply?error=Application%20could%20not%20be%20submitted.%20Please%20contact%20support.");
+  if(error) redirect("/partner/apply?error="+encodeURIComponent(error.message));
+  revalidatePath("/partner/dashboard");
+  revalidatePath("/admin/partner-onboarding");
   redirect("/partner/dashboard?submitted=1");
 }
 
