@@ -96,3 +96,38 @@ The repository build and security unit tests do not by themselves prove producti
 - Production support policies, payment settlement, taxes/invoicing and legal compliance require business-side configuration.
 
 Never commit credentials, customer data, access tokens or service-role keys.
+
+
+### Additional Edge Function secrets for payouts and email
+
+Configure these only after the corresponding provider accounts are approved. Keep all values in Supabase Edge Function secrets; never use them as `NEXT_PUBLIC_*` variables.
+
+RazorpayX:
+- `RAZORPAYX_KEY_ID`
+- `RAZORPAYX_KEY_SECRET`
+- `RAZORPAYX_ACCOUNT_NUMBER` (16-digit debit account number)
+- `RAZORPAYX_PAYOUT_MODE` (`IMPS`, `NEFT` or `RTGS`)
+- `RAZORPAYX_PAYOUT_WEBHOOK_SECRET` (dedicated webhook secret, not the API key secret)
+
+Email:
+- `RESEND_API_KEY`
+- `EMAIL_FROM` (verified sender identity)
+- `EMAIL_DISPATCH_SECRET` (high-entropy secret shared only with the invoice function and email dispatcher)
+
+Site:
+- `SITE_URL` (canonical HTTPS application URL)
+- `SITE_ORIGIN` (exact allowed browser origin)
+
+The `razorpayx-payout-transfer` Edge Function is part of the repository source and must be deployed before a Super Admin can initiate a payout. Do not expose it to public users. Its handler verifies a signed-in global Super Admin before preparing and submitting a transfer. The payout webhook is a separate unauthenticated provider callback and must continue to verify the RazorpayX HMAC signature and event ID.
+
+Email dispatch is a protected internal endpoint using `EMAIL_DISPATCH_SECRET`; configure a scheduled invocation or an authenticated internal trigger and verify delivery in a controlled inbox. A queued email is not proof of delivery.
+
+### Booking hold concurrency integration
+
+A staging-only test is available as:
+
+```bash
+npm run test:booking-concurrency
+```
+
+It requires the disposable staging customer token, hotel, room, rate plan and future check-in environment variables listed in the test source. Set `FIXMYSTAY_BOOKING_CONCURRENCY_CONFIRMED=true` only after confirming the target room/time is disposable. It creates one booking hold and leaves it for normal expiry; do not run it against production.
