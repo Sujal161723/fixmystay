@@ -5,9 +5,20 @@ import { uploadHotelKycDocument, submitPropertyForReview } from "@/app/actions/p
 
 export default async function PartnerKyc({searchParams}:{searchParams:Promise<{error?:string;uploaded?:string;submitted?:string}>}) {
  const params=await searchParams;const supabase=await createClient();const {data:claims,error}=await supabase.auth.getClaims();const userId=claims?.claims?.sub;if(error||!userId)redirect("/partner/login");
- const {data:owned}=await supabase.from("hotels").select("id,name,city,status,verified_at").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1);
+ const {data:owned,error:ownedError}=await supabase.from("hotels").select("id,name,city,status,verified_at").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(2);
+ if(ownedError)redirect("/partner/dashboard?error=Property%20ownership%20could%20not%20be%20verified");
+ if((owned??[]).length>1)redirect("/partner/dashboard?error=Multiple%20properties%20found.%20Contact%20support%20to%20select%20the%20correct%20property");
  let hotel=owned?.[0]??null;
- if(!hotel){const {data:role}=await supabase.from("user_roles").select("hotel_id").eq("user_id",userId).eq("role","hotel_owner").limit(1).maybeSingle();if(role?.hotel_id){const {data}=await supabase.from("hotels").select("id,name,city,status,verified_at").eq("id",role.hotel_id).maybeSingle();hotel=data;}}
+ if(!hotel){
+  const {data:roles,error:roleError}=await supabase.from("user_roles").select("hotel_id").eq("user_id",userId).eq("role","hotel_owner").limit(2);
+  if(roleError)redirect("/partner/dashboard?error=Hotel%20owner%20access%20could%20not%20be%20verified");
+  if((roles??[]).length>1)redirect("/partner/dashboard?error=Multiple%20property%20assignments%20found.%20Contact%20support");
+  if(roles?.[0]?.hotel_id){
+   const {data,error:hotelError}=await supabase.from("hotels").select("id,name,city,status,verified_at").eq("id",roles[0].hotel_id).maybeSingle();
+   if(hotelError)redirect("/partner/dashboard?error=Assigned%20property%20could%20not%20be%20verified");
+   hotel=data;
+  }
+ }
  if(!hotel)redirect("/partner/apply");
  const {data:docs,error:docsError}=await supabase.from("hotel_kyc_documents").select("id,document_type,document_label,verification_status,review_note,created_at,storage_path").eq("hotel_id",hotel.id).order("created_at",{ascending:false});
  const rows=await Promise.all((docs??[]).map(async d=>{const {data}=await supabase.storage.from("hotel-kyc").createSignedUrl(d.storage_path,300);return {...d,url:data?.signedUrl??null};}));
