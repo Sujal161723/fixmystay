@@ -16,6 +16,7 @@ export async function saveNotificationPreferences(formData: FormData) {
     booking_updates_enabled: formData.get("booking_updates_enabled") === "on",
     payment_updates_enabled: formData.get("payment_updates_enabled") === "on",
     promotional_updates_enabled: formData.get("promotional_updates_enabled") === "on",
+    email_enabled: formData.get("email_enabled") === "on",
     updated_at: new Date().toISOString(),
   };
   const { error: saveError } = await supabase.from("user_notification_preferences").upsert(values, { onConflict: "user_id" });
