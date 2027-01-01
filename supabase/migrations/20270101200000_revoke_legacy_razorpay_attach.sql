@@ -1,0 +1,1 @@
+revoke all on function public.customer_attach_razorpay_order(uuid,uuid,text,bigint,text) from public, anon, authenticated;
