@@ -164,3 +164,22 @@ test("partner room inventory block RPCs require approved property access and val
   assert.match(roomInventoryBlockMigration, /revoke all on function public\.partner_create_room_inventory_block/i);
   assert.match(roomInventoryBlockMigration, /grant execute[\s\S]*to authenticated/i);
 });
+
+const atomicPartnerInventoryMigration = await readFile(new URL("../supabase/migrations/20270101241000_atomic_partner_inventory_and_block_audit.sql", import.meta.url), "utf8");
+
+test("partner category, room and rate creation use owner-scoped atomic audit RPC", () => {
+  assert.equal((partnerInventoryAction.match(/rpc\("partner_create_inventory_item"/g) ?? []).length, 3);
+  assert.doesNotMatch(partnerInventoryAction, /\.from\("(room_categories|rooms|rate_plans)"\)\.insert/);
+  assert.match(atomicPartnerInventoryMigration, /h\.status='approved'/i);
+  assert.match(atomicPartnerInventoryMigration, /ur\.role='hotel_owner'/i);
+  assert.match(atomicPartnerInventoryMigration, /insert into public\.admin_audit_logs/i);
+  assert.match(atomicPartnerInventoryMigration, /revoke all on function public\.partner_create_inventory_item/i);
+  assert.match(atomicPartnerInventoryMigration, /grant execute[\s\S]*to authenticated/i);
+});
+
+test("partner inventory block creation and release are atomically audited", () => {
+  assert.match(atomicPartnerInventoryMigration, /partner_room_inventory_block_created/);
+  assert.match(atomicPartnerInventoryMigration, /partner_room_inventory_block_released/);
+  assert.match(atomicPartnerInventoryMigration, /returning b\.hotel_id,b\.room_id into v_hotel_id,v_room_id/i);
+  assert.match(atomicPartnerInventoryMigration, /length\(btrim\(coalesce\(p_reason,''\)\)\) not between 3 and 300/i);
+});
