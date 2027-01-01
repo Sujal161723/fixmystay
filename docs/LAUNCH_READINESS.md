@@ -140,3 +140,18 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Live SQL audit confirmed all 90 public-schema SECURITY DEFINER functions executable by `authenticated` have an empty configured search_path (`search_path = ''`).
 - A source scan of `admin_*` SECURITY DEFINER functions found authorization-marker checks in every result; six partner read RPCs that do not call `auth.uid()` directly delegate ownership/staff authorization to `private.is_hotel_partner(hotel_id)`, which checks the authenticated owner or assigned hotel role.
 - This is a targeted static/live-config audit, not a substitute for a full manual authorization review of every RPC and its caller. Preserve this review as a release task; do not bulk-revoke authenticated EXECUTE grants.
+
+
+## Latest checkpoint — 1 January 2027, 16:45 IST
+
+### Newly completed
+- GitHub Actions run #712 completed successfully on commit `52315b0221cea589b3c228786f2fc2ea1473cc83`: lint, Deno checks, Razorpay/RazorpayX tests, TypeScript, production build, portal smoke tests and integration-test syntax all passed.
+- Deployed `razorpayx-payout-transfer` to the connected Supabase project. Live Edge Function listing confirms status ACTIVE, version 1, `verify_jwt=false`. The function performs its own Supabase session validation and requires a Super Admin role before preparing or dispatching a payout.
+- Added `supabase/functions/razorpayx-payout-transfer/security_test.ts` to assert authentication, Super Admin gating, database-derived amount/beneficiary, provider idempotency, no low-balance queueing, guarded result recording and absence of a service-role key in the function.
+- Added the new payout-transfer security test to GitHub Actions. Runs #713 and #714 are in progress/pending; their results are not yet verified.
+
+### Still not verified
+- RazorpayX provider credentials and payout test mode have not been configured/verified; no payout was sent.
+- Vercel project/deployment remains unavailable to the connected team (project creation previously returned 403; current project/deployment search returns zero).
+- Staging inventory and accounts remain absent; no real booking/payment/refund/payout/email end-to-end journey has been completed.
+- GST supplier details and Auth leaked-password protection remain outstanding.
