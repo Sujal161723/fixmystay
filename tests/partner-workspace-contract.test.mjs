@@ -112,3 +112,14 @@ test("partner invoice index is property-scoped and links to invoice and credit-n
  assert.match(partnerInvoiceIndex,/createSignedUrl/);
  assert.match(partnerInvoiceIndex,/\/partner\/invoices\/\+row\.id/);
 });
+
+
+test("partner invoice and credit-note detail pages retain property context", async () => {
+ const invoiceDetail = await readFile(new URL("../app/partner/invoices/[id]/page.tsx", import.meta.url), "utf8");
+ const creditDetail = await readFile(new URL("../app/partner/credit-notes/[id]/page.tsx", import.meta.url), "utf8");
+ for (const page of [invoiceDetail, creditDetail]) {
+  assert.ok(page.includes('active="/partner/invoices"'));
+  assert.ok(page.includes('hotelName={hotelName}'));
+  assert.ok(page.includes('from("hotels").select("name,status")'));
+ }
+});
