@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
+import { PartnerWorkspaceShell } from "@/components/partner/partner-workspace-shell";
 import { checkInBooking, checkOutBooking, reassignBookingRoom } from "@/app/actions/partner";
 
 type Params = { status?: string; error?: string; q?: string; from?: string; to?: string; page?: string };
@@ -76,9 +76,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
   const roomLabel = (id: string | null) => rooms?.find((r) => r.id === id)?.room_code ?? "Not assigned";
   const readyRooms = (rooms ?? []).filter((r) => r.active && ["ready", "available"].includes(r.operational_status));
 
-  return <main className="partner-shell">
-    <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">PARTNER BOOKINGS</span><Link className="partner-signout" href="/partner/dashboard">Dashboard</Link><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
-    <div className="partner-content">
+  return <PartnerWorkspaceShell active="/partner/bookings" hotelName={hotel.name} hotelStatus={hotel.status}>
       <Link className="text-link" href="/partner/dashboard">← Property dashboard</Link>
       <div className="partner-heading"><div><p className="auth-kicker">RESERVATION OPERATIONS</p><h1>{hotel.name} · Bookings</h1><p>Review guest reservations and manage check-in/check-out operations.</p></div><span className={"status-pill " + (hotel.status === "approved" ? "approved" : "")}>{hotel.status}</span></div>
       {params.error && <p className="auth-error">{params.error}</p>}
@@ -123,6 +121,5 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
           {page < totalPages && <Link className="text-link" href={queryString(page + 1)}>Next →</Link>}
         </div>
       </section>
-    </div>
-  </main>;
+  </PartnerWorkspaceShell>;
 }
