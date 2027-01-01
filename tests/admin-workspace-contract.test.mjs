@@ -1,0 +1,27 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const shell = await readFile(new URL("../components/admin/admin-workspace-shell.tsx", import.meta.url), "utf8");
+const hotels = await readFile(new URL("../app/admin/hotels/page.tsx", import.meta.url), "utf8");
+const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
+
+test("shared admin workspace provides navigation, search, notifications and sign out", () => {
+  for (const route of ["/admin/control-center", "/admin/hotels", "/admin/bookings", "/admin/finance", "/admin/support", "/admin/staff"]) assert.ok(shell.includes(route));
+  assert.match(shell, /admin-global-search/);
+  assert.match(shell, /signOut/);
+  assert.match(shell, /aria-label="Notifications"/);
+});
+
+test("hotel directory remains Super Admin protected and uses live hotel records", () => {
+  assert.match(hotels, /\.eq\("role", "super_admin"\)/);
+  assert.match(hotels, /from\("hotels"\)/);
+  assert.match(hotels, /AdminWorkspaceShell active="\/admin\/hotels"/);
+  assert.match(hotels, /No properties match these filters/);
+});
+
+test("shared admin module styles are responsive", () => {
+  assert.match(css, /\.admin-module-kpis/);
+  assert.match(css, /\.admin-property-table/);
+  assert.match(css, /@media\(max-width:700px\)\{\.admin-module-page/);
+});
