@@ -8,7 +8,7 @@ export async function uploadHotelKycDocument(fd: FormData) {
  const documentType=String(fd.get("document_type")??"").trim();
  const label=String(fd.get("document_label")??"").trim().slice(0,120);
  const file=fd.get("document");
- const allowed=["business_registration","owner_identity","address_proof","tax_document","other"];
+ const allowed=["business_registration","owner_identity","address_proof","tax_document","cancelled_cheque","other"];
  if(!allowed.includes(documentType)||!(file instanceof File)||file.size===0||file.size>10*1024*1024||!["application/pdf","image/jpeg","image/png","image/webp"].includes(file.type)) redirect("/partner/kyc?error=Upload%20PDF%20or%20JPG%2FPNG%2FWebP%20under%2010MB");
  const supabase=await createClient();const {data:claims,error:authError}=await supabase.auth.getClaims();const userId=claims?.claims?.sub;if(authError||!userId)redirect("/partner/login");
  const {data:owned}=await supabase.from("hotels").select("id").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1);
