@@ -39,7 +39,11 @@ export default async function SuperadminControlCenter(){
   {name:"KYC verification",desc:"Partner identity and document review",href:"/admin/kyc",icon:"▣",count:String(kycR.count??0)+" pending",tone:"amber"},
   {name:"Booking operations",desc:"Bookings, rooms and customer stays",href:"/admin/bookings",icon:"▤",count:String(bookings.length)+" recent",tone:"blue"},
   {name:"Finance & payouts",desc:"Ledger, settlements and reconciliation",href:"/admin/finance",icon:"₹",count:money(pendingPayout),tone:"green"},
-  {name:"Support desk",desc:"Customer and partner support tickets",href:"/admin/support",icon:"◉",count:String(tickets.length)+" open",tone:"rose"},\n  {name:"Reviews moderation",desc:"Approve, hide and reject customer reviews",href:"/admin/reviews",icon:"★",count:"Moderation",tone:"amber"},\n  {name:"Content management",desc:"Homepage banners, offers and city highlights",href:"/admin/cms",icon:"▧",count:"CMS",tone:"violet"},\n  {name:"Platform settings",desc:"Commercial terms and featured property slots",href:"/admin/settings",icon:"⚙",count:"Configure",tone:"slate"},
+  {name:"Support desk",desc:"Customer and partner support tickets",href:"/admin/support",icon:"◉",count:String(tickets.length)+" open",tone:"rose"},
+  {name:"Reviews moderation",desc:"Approve, hide and reject customer reviews",href:"/admin/reviews",icon:"★",count:"Moderation",tone:"amber"},
+  {name:"Content management",desc:"Homepage banners, offers and city highlights",href:"/admin/cms",icon:"▧",count:"CMS",tone:"violet"},
+  {name:"Platform settings",desc:"Commercial terms and featured property slots",href:"/admin/settings",icon:"⚙",count:"Configure",tone:"slate"},
+  {name:"Customer management",desc:"Customer directory, booking activity and account controls",href:"/admin/customers",icon:"♙",count:"Accounts",tone:"blue"},
   {name:"Staff & permissions",desc:"Admin users, roles and access control",href:"/admin/staff",icon:"♙",count:"RBAC",tone:"slate"}
  ];
  return <main className="admin-console">
@@ -52,9 +56,13 @@ export default async function SuperadminControlCenter(){
    <Link className="admin-nav" href="/admin/kyc"><span>▣</span>KYC verification{(kycR.count??0)>0&&<i>{kycR.count}</i>}</Link>
    <Link className="admin-nav" href="/admin/bookings"><span>▤</span>Bookings</Link>
    <Link className="admin-nav" href="/admin/finance"><span>₹</span>Finance & payouts</Link>
-   <Link className="admin-nav" href="/admin/support"><span>◉</span>Support desk</Link>\n   <Link className="admin-nav" href="/admin/reviews"><span>★</span>Reviews moderation</Link>\n   <Link className="admin-nav" href="/admin/cms"><span>▧</span>Content management</Link>
+   <Link className="admin-nav" href="/admin/support"><span>◉</span>Support desk</Link>
+   <Link className="admin-nav" href="/admin/reviews"><span>★</span>Reviews moderation</Link>
+   <Link className="admin-nav" href="/admin/cms"><span>▧</span>Content management</Link>
    <div className="admin-nav-label">ACCESS CONTROL</div>
-   <Link className="admin-nav" href="/admin/staff"><span>♙</span>Staff & permissions</Link>\n   <Link className="admin-nav" href="/admin/settings"><span>⚙</span>Platform settings</Link>
+   <Link className="admin-nav" href="/admin/staff"><span>♙</span>Staff & permissions</Link>
+   <Link className="admin-nav" href="/admin/settings"><span>⚙</span>Platform settings</Link>
+   <Link className="admin-nav" href="/admin/customers"><span>♙</span>Customer management</Link>
    <div className="admin-sidebar-bottom"><span className="admin-online-dot"/>Live Supabase workspace<small>Super Admin access verified</small></div>
   </aside>
   <section className="admin-main">
