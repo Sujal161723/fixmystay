@@ -3,87 +3,87 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 
-type HotelRow = { id: string; name: string; city: string; status: string };
-type BookingRow = { id: string; booking_code: string; total_amount_paise: number; status: string; hotel_id: string; created_at: string };
+type HotelRow={id:string;name:string;city:string;status:string};
+type BookingRow={id:string;booking_code:string;total_amount_paise:number;status:string;hotel_id:string;created_at:string};
+const money=(paise:number)=>new Intl.NumberFormat("en-IN",{style:"currency",currency:"INR",maximumFractionDigits:0}).format(paise/100);
+const when=(value:string)=>new Date(value).toLocaleString("en-IN",{dateStyle:"medium",timeStyle:"short"});
 
-const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
-
-export default async function SuperadminControlCenter() {
-  const supabase = await createClient();
-  const { data: claims, error } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (error || !userId) redirect("/admin/login");
-  const { data: roles } = await supabase.from("user_roles").select("role,hotel_id").eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).limit(1);
-  if (!roles?.length) redirect("/admin/login?error=Super%20Admin%20access%20required");
-
-  const start = new Date(); start.setHours(0,0,0,0);
-  const [hotelsResult, bookingsResult, kycResult, payoutsResult, ticketsResult] = await Promise.all([
-    supabase.from("hotels").select("id,name,city,status").order("created_at", { ascending: false }),
-    supabase.from("bookings").select("id,booking_code,total_amount_paise,status,hotel_id,created_at").gte("created_at", start.toISOString()).order("created_at", { ascending: false }).limit(1000),
-    supabase.from("hotel_kyc_documents").select("id", { count: "exact", head: true }).eq("verification_status", "pending"),
-    supabase.from("hotel_payouts").select("id,net_payable_paise,commission_paise,status").in("status", ["draft","approved","processing","on_hold"]).limit(500),
-    supabase.from("support_tickets").select("id,ticket_code,subject,priority,status,created_at").in("status", ["open","in_progress","waiting_customer"]).order("created_at", { ascending: false }).limit(8)
-  ]);
-  const sourceErrors = [hotelsResult.error, bookingsResult.error, kycResult.error, payoutsResult.error, ticketsResult.error].filter(Boolean);
-  const hotelsData = hotelsResult.data;
-  const bookingsData = bookingsResult.data;
-  const pendingKyc = kycResult.count;
-  const payoutsData = payoutsResult.data;
-  const ticketsData = ticketsResult.data;
-
-  const hotels = (hotelsData ?? []) as HotelRow[];
-  const bookings = (bookingsData ?? []) as BookingRow[];
-  const payouts = payoutsData ?? [];
-  const tickets = ticketsData ?? [];
-  const activeHotels = hotels.filter(h => h.status === "approved").length;
-  const todayGMV = bookings.filter(b => ["confirmed","checked_in","checked_out"].includes(b.status)).reduce((sum,b)=>sum+Number(b.total_amount_paise),0);
-  const pendingPayout = payouts.reduce((sum,p)=>sum+Number(p.net_payable_paise),0);
-  const openBatchCommission = payouts.reduce((sum,p)=>sum+Number(p.commission_paise),0);
-  const cityMap = new Map<string,{count:number;gmv:number}>();
-  for (const booking of bookings) {
-    const city = hotels.find(h=>h.id===booking.hotel_id)?.city ?? "Other";
-    const current = cityMap.get(city) ?? {count:0,gmv:0};
-    current.count += 1;
-    if (["confirmed","checked_in","checked_out"].includes(booking.status)) current.gmv += Number(booking.total_amount_paise);
-    cityMap.set(city,current);
-  }
-  const cityRows = [...cityMap.entries()].sort((a,b)=>b[1].gmv-a[1].gmv).slice(0,8);
-  const maxCityGmv = Math.max(1,...cityRows.map(x=>x[1].gmv));
-
-  const cards = [
-    ["Today's bookings", String(bookings.length), "Bookings created today"],
-    ["Today's GMV", money(todayGMV), "Confirmed and completed-value basis"],
-    ["Commission in open batches", money(openBatchCommission), "Commission recorded in unsettled payout batches"],
-    ["Active hotels", String(activeHotels), "Approved properties"],
-    ["Pending KYC", String(pendingKyc ?? 0), "Documents awaiting review"],
-    ["Pending payouts", money(pendingPayout), "Unsettled ledger balance"]
-  ];
-
-  return <main className="partner-shell">
-    <header className="partner-header"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><div><span className="partner-chip">SUPER ADMIN CONTROL</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
-    <div className="partner-content">
-      <div className="partner-heading"><div><p className="auth-kicker">MAHARASHTRA MARKETPLACE OPERATIONS</p><h1>Executive control center</h1><p>One operational view for hotels, bookings, finance, support and platform content.</p></div><span className="status-pill approved">Super Admin verified</span></div>
-      <nav className="partner-list" aria-label="Admin modules">
-        <div className="partner-list-row"><Link href="/admin/dashboard">Legacy operations dashboard</Link><Link href="/admin/hotels">Hotel directory</Link><Link href="/admin/kyc">KYC review</Link><Link href="/admin/staff">Staff & RBAC</Link><Link href="/admin/finance">Finance</Link><Link href="/admin/bookings">Booking operations</Link><Link href="/admin/support">Support queue</Link><a href="#cities">City performance</a>
-        </div>
-      </nav>
-      {sourceErrors.length > 0 && <section className="partner-panel" role="alert" style={{marginBottom:16,borderColor:"#b45309"}}><div className="panel-heading"><h2>Live data connection needs attention</h2><p>One or more dashboard queries failed. Values below may be incomplete; check that the Super Admin control-plane migrations are applied and that your account has the required role. No sample data is substituted.</p><small>{sourceErrors.map(e=>e?.message).join(" · ")}</small></div></section>}
-      <section className="partner-metrics">{cards.map(([label,value,sub])=><article key={label}><strong>{value}</strong><span>{label}</span><small>{sub}</small></article>)}</section>
-      <div className="partner-grid">
-        <section className="partner-panel" id="cities"><div className="panel-heading"><p className="auth-kicker">TODAY · CITY BREAKDOWN</p><h2>Revenue and booking activity</h2></div>
-          {cityRows.length ? <div className="partner-list">{cityRows.map(([city,v])=><div className="partner-list-row" key={city}><div style={{flex:1}}><strong>{city}</strong><small>{v.count} bookings · confirmed/stay GMV {money(v.gmv)}</small><div style={{height:7,background:"#e9eee9",borderRadius:99,marginTop:8,overflow:"hidden"}}><div style={{height:"100%",width:`${Math.round(v.gmv/maxCityGmv*100)}%`,background:"#1d6a4b",borderRadius:99}}/></div></div></div>)}</div> : <p className="empty-note">No bookings recorded today.</p>}
-        </section>
-        <section className="partner-panel" id="support"><div className="panel-heading"><p className="auth-kicker">CUSTOMER EXPERIENCE</p><h2>Open support tickets</h2></div>
-          {tickets.length ? <div className="partner-list">{tickets.map(t=><div className="partner-list-row" key={t.id}><div><strong>{t.ticket_code}</strong><small>{t.subject}</small></div><span className={"booking-status booking-"+t.priority}>{t.priority} · {t.status.replace(/_/g," ")}</span></div>)}</div> : <p className="empty-note">No open support tickets.</p>}
-        </section>
-      </div>
-      <section className="partner-panel" id="finance" style={{marginTop:16}}><div className="panel-heading"><p className="auth-kicker">FINANCE CONTROL</p><h2>Settlement queue</h2><p>Payable totals come from the immutable booking-level payout ledger. Do not mark a payout paid without recording a UTR.</p></div>
-        {payouts.length ? <div className="partner-list">{payouts.map(p=><div className="partner-list-row" key={p.id}><strong>{p.id.slice(0,8).toUpperCase()}</strong><span className="booking-status booking-hold">{p.status}</span><strong>{money(Number(p.net_payable_paise))}</strong></div>)}</div> : <p className="empty-note">No pending payout batches.</p>}
-      </section>
-      <section className="partner-panel" style={{marginTop:16}}><div className="panel-heading"><p className="auth-kicker">PROPERTY OPERATIONS</p><h2>Hotel portfolio</h2><p>Current property statuses and quick access to existing hotel management.</p></div>
-        <div className="partner-list">{hotels.slice(0,12).map(h=><div className="partner-list-row" key={h.id}><div><strong>{h.name}</strong><small>{h.city}</small></div><span className={"status-pill "+(h.status==="approved"?"approved":"")}>{h.status.replace(/_/g," ")}</span><Link className="text-link" href={"/admin/hotels/"+h.id}>Open property →</Link></div>)}</div>
-      </section>
-      <p className="partner-footnote">Live Supabase records only. KPI values are not estimates: commission revenue remains settlement-ledger based and is not inferred from gross booking value.</p>
-    </div>
-  </main>;
+export default async function SuperadminControlCenter(){
+ const supabase=await createClient();
+ const {data:claims,error:authError}=await supabase.auth.getClaims();
+ const userId=claims?.claims?.sub;
+ if(authError||!userId) redirect("/admin/login");
+ const {data:roles}=await supabase.from("user_roles").select("role,hotel_id").eq("user_id",userId).eq("role","super_admin").is("hotel_id",null).limit(1);
+ if(!roles?.length) redirect("/admin/login?error=Super%20Admin%20access%20required");
+ const start=new Date();start.setHours(0,0,0,0);
+ const [hotelR,bookingR,kycR,payoutR,ticketR]=await Promise.all([
+  supabase.from("hotels").select("id,name,city,status").order("created_at",{ascending:false}),
+  supabase.from("bookings").select("id,booking_code,total_amount_paise,status,hotel_id,created_at").order("created_at",{ascending:false}).limit(12),
+  supabase.from("hotel_kyc_documents").select("id",{count:"exact",head:true}).eq("verification_status","pending"),
+  supabase.from("hotel_payouts").select("id,net_payable_paise,commission_paise,status").in("status",["draft","approved","processing","on_hold"]).limit(500),
+  supabase.from("support_tickets").select("id,ticket_code,subject,priority,status,created_at").in("status",["open","in_progress","waiting_customer"]).order("created_at",{ascending:false}).limit(6)
+ ]);
+ const hotels=(hotelR.data??[]) as HotelRow[],bookings=(bookingR.data??[]) as BookingRow[],payouts=payoutR.data??[],tickets=ticketR.data??[];
+ const today=bookings.filter(b=>new Date(b.created_at)>=start);
+ const confirmed=today.filter(b=>["confirmed","checked_in","checked_out"].includes(b.status));
+ const gmv=confirmed.reduce((s,b)=>s+Number(b.total_amount_paise),0);
+ const pendingHotels=hotels.filter(h=>["draft","pending_review"].includes(h.status)).length;
+ const activeHotels=hotels.filter(h=>h.status==="approved").length;
+ const pendingPayout=payouts.reduce((s,p)=>s+Number(p.net_payable_paise),0);
+ const commission=payouts.reduce((s,p)=>s+Number(p.commission_paise),0);
+ const errors=[hotelR.error,bookingR.error,kycR.error,payoutR.error,ticketR.error].filter(Boolean);
+ const hotelName=(id:string)=>hotels.find(h=>h.id===id)?.name??"Property";
+ const modules=[
+  {name:"Hotels & properties",desc:"Listings, profile, inventory and pricing",href:"/admin/hotels",icon:"⌂",count:String(hotels.length),tone:"violet"},
+  {name:"KYC verification",desc:"Partner identity and document review",href:"/admin/kyc",icon:"▣",count:String(kycR.count??0)+" pending",tone:"amber"},
+  {name:"Booking operations",desc:"Bookings, rooms and customer stays",href:"/admin/bookings",icon:"▤",count:String(bookings.length)+" recent",tone:"blue"},
+  {name:"Finance & payouts",desc:"Ledger, settlements and reconciliation",href:"/admin/finance",icon:"₹",count:money(pendingPayout),tone:"green"},
+  {name:"Support desk",desc:"Customer and partner support tickets",href:"/admin/support",icon:"◉",count:String(tickets.length)+" open",tone:"rose"},
+  {name:"Staff & permissions",desc:"Admin users, roles and access control",href:"/admin/staff",icon:"♙",count:"RBAC",tone:"slate"}
+ ];
+ return <main className="admin-console">
+  <aside className="admin-sidebar">
+   <Link href="/admin/control-center" className="admin-brand"><span className="admin-brand-mark">F</span><span>FIXMY<strong>STAY</strong><small>ADMIN CONSOLE</small></span></Link>
+   <div className="admin-nav-label">WORKSPACE</div>
+   <Link className="admin-nav active" href="/admin/control-center"><span>▦</span>Overview</Link>
+   <div className="admin-nav-label">OPERATIONS</div>
+   <Link className="admin-nav" href="/admin/hotels"><span>⌂</span>Hotels & properties</Link>
+   <Link className="admin-nav" href="/admin/kyc"><span>▣</span>KYC verification{(kycR.count??0)>0&&<i>{kycR.count}</i>}</Link>
+   <Link className="admin-nav" href="/admin/bookings"><span>▤</span>Bookings</Link>
+   <Link className="admin-nav" href="/admin/finance"><span>₹</span>Finance & payouts</Link>
+   <Link className="admin-nav" href="/admin/support"><span>◉</span>Support desk</Link>
+   <div className="admin-nav-label">ACCESS CONTROL</div>
+   <Link className="admin-nav" href="/admin/staff"><span>♙</span>Staff & permissions</Link>
+   <div className="admin-sidebar-bottom"><span className="admin-online-dot"/>Live Supabase workspace<small>Super Admin access verified</small></div>
+  </aside>
+  <section className="admin-main">
+   <header className="admin-topbar"><div className="admin-breadcrumb">FIXMYSTAY <span>/</span> Overview</div><div className="admin-top-actions"><span className="admin-live"><i/> LIVE DATA</span><div className="admin-user"><span>SA</span><div><strong>Super Admin</strong><small>Platform administrator</small></div></div><form action={signOut}><button className="admin-logout">Sign out</button></form></div></header>
+   <div className="admin-page">
+    <div className="admin-page-heading"><div><p>PLATFORM OVERVIEW</p><h1>Good day, Admin</h1><span>Your FIXMYSTAY operations at a glance.</span></div><Link className="admin-primary-link" href="/admin/hotels">+ Manage properties</Link></div>
+    {errors.length>0&&<div className="admin-alert">Some live data could not be loaded. Dashboard figures may be incomplete. {errors.map(e=>e?.message).join(" · ")}</div>}
+    <div className="admin-section-heading"><h2>Today at a glance</h2><span>{new Date().toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"})}</span></div>
+    <section className="admin-kpis">
+     <article className="admin-kpi kpi-violet"><div><span>Bookings today</span><b>▤</b></div><strong>{today.length}</strong><small>All booking statuses</small></article>
+     <article className="admin-kpi kpi-green"><div><span>Today's confirmed GMV</span><b>₹</b></div><strong>{money(gmv)}</strong><small>Confirmed and stay bookings only</small></article>
+     <article className="admin-kpi kpi-blue"><div><span>Approved properties</span><b>⌂</b></div><strong>{activeHotels}</strong><small>{pendingHotels} draft / pending review</small></article>
+     <article className="admin-kpi kpi-orange"><div><span>Pending KYC</span><b>▣</b></div><strong>{kycR.count??0}</strong><small>Documents awaiting review</small></article>
+    </section>
+    <div className="admin-section-heading"><h2>Operations modules</h2><span>Only FIXMY STAY workflows</span></div>
+    <section className="admin-module-grid">{modules.map(m=><Link href={m.href} className="admin-module-card" key={m.name}><span className={"admin-module-icon "+m.tone}>{m.icon}</span><div><strong>{m.name}</strong><small>{m.desc}</small><b>{m.count}</b></div><span className="admin-module-arrow">↗</span></Link>)}</section>
+    <section className="admin-lower-grid">
+     <div className="admin-surface"><div className="admin-surface-head"><div><p>BOOKING ACTIVITY</p><h2>Recent bookings</h2></div><Link href="/admin/bookings">View all ↗</Link></div>
+      {bookings.length?bookings.slice(0,7).map(b=><Link className="admin-booking-row" href={"/admin/bookings/"+b.id} key={b.id}><div className="admin-booking-avatar">▤</div><div className="admin-booking-info"><strong>{b.booking_code}</strong><small>{hotelName(b.hotel_id)} · {when(b.created_at)}</small></div><span className={"booking-status booking-"+b.status}>{b.status.replace(/_/g," ")}</span><b>{money(Number(b.total_amount_paise))}</b></Link>):<p className="admin-empty">No bookings recorded yet.</p>}
+     </div>
+     <div className="admin-surface"><div className="admin-surface-head"><div><p>SUPPORT & SETTLEMENTS</p><h2>Needs attention</h2></div><Link href="/admin/support">Support desk ↗</Link></div>
+      <div className="admin-attention-row"><span className="admin-attention-icon amber">▣</span><div><strong>KYC reviews</strong><small>Partner documents waiting for review</small></div><b>{kycR.count??0}</b></div>
+      <div className="admin-attention-row"><span className="admin-attention-icon rose">◉</span><div><strong>Open support tickets</strong><small>Tickets requiring team action</small></div><b>{tickets.length}</b></div>
+      <div className="admin-attention-row"><span className="admin-attention-icon green">₹</span><div><strong>Unsettled payouts</strong><small>Net payable in open batches</small></div><b>{money(pendingPayout)}</b></div>
+      <div className="admin-attention-row"><span className="admin-attention-icon blue">%</span><div><strong>Commission in open batches</strong><small>Recorded in payout ledger</small></div><b>{money(commission)}</b></div>
+      <div className="admin-quick-links"><Link href="/admin/kyc">Review KYC</Link><Link href="/admin/finance">Open finance</Link></div>
+     </div>
+    </section>
+    <div className="admin-footer-note">Live Supabase records only. No demo metrics, fabricated charts or sample transactions.</div>
+   </div>
+  </section>
+ </main>;
 }
