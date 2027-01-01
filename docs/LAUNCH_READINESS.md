@@ -216,3 +216,11 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Added responsive layouts for smaller screens.
 - Changed successful Super Admin login destination to `/admin/control-center`; legacy `/admin/dashboard` now redirects there.
 - Added dashboard contract tests and included them in the smoke suite. CI #750 is queued for the latest commit; implementation is not yet CI-verified or deployed to Vercel.
+
+
+### Admin workspace consistency — 1 January 2027
+- Added reusable `components/admin/admin-workspace-shell.tsx` with shared dark navigation, global booking/guest search, notifications, date context and Super Admin sign-out.
+- Migrated the Hotels & Properties directory and Booking Operations page to the shared workspace shell.
+- Hotel directory retains live Supabase property data, city/status filtering and management links. Booking Operations retains room reassignment and cancellation/refund actions.
+- Added responsive shared module styling and `tests/admin-workspace-contract.test.mjs`; included in the smoke suite.
+- Dashboard and module changes are committed to GitHub. Latest CI run is pending; Vercel deployment remains blocked by project permission (403), so no live-site deployment is claimed.
