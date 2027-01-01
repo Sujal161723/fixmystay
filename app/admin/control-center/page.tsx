@@ -38,6 +38,7 @@ export default async function SuperadminControlCenter(){
   {name:"Hotels & properties",desc:"Listings, profile, inventory and pricing",href:"/admin/hotels",icon:"⌂",count:String(hotels.length),tone:"violet"},
   {name:"Partner verification",desc:"Property-wise KYC completeness and review workload",href:"/admin/partner-verification",icon:"▣",count:String(kycR.count??0)+" pending docs",tone:"amber"},
   {name:"Property quality review",desc:"Profile, inventory, pricing, photos and KYC readiness",href:"/admin/property-quality",icon:"✓",count:"6-point checklist",tone:"green"},
+  {name:"Onboarding timeline",desc:"Application, KYC, review and partner correction history",href:"/admin/onboarding-timeline",icon:"◷",count:"Partner lifecycle",tone:"blue"},
   {name:"Booking operations",desc:"Bookings, rooms and customer stays",href:"/admin/bookings",icon:"▤",count:String(bookings.length)+" recent",tone:"blue"},
   {name:"Finance & payouts",desc:"Ledger, settlements and reconciliation",href:"/admin/finance",icon:"₹",count:money(pendingPayout),tone:"green"},
   {name:"Support desk",desc:"Customer and partner support tickets",href:"/admin/support",icon:"◉",count:String(tickets.length)+" open",tone:"rose"},
@@ -57,6 +58,7 @@ export default async function SuperadminControlCenter(){
    <Link className="admin-nav" href="/admin/hotels"><span>⌂</span>Hotels & properties</Link>
    <Link className="admin-nav" href="/admin/partner-verification"><span>▣</span>Partner verification{(kycR.count??0)>0&&<i>{kycR.count}</i>}</Link>
    <Link className="admin-nav" href="/admin/property-quality"><span>✓</span>Property quality review</Link>
+   <Link className="admin-nav" href="/admin/onboarding-timeline"><span>◷</span>Onboarding timeline</Link>
    <Link className="admin-nav" href="/admin/bookings"><span>▤</span>Bookings</Link>
    <Link className="admin-nav" href="/admin/finance"><span>₹</span>Finance & payouts</Link>
    <Link className="admin-nav" href="/admin/support"><span>◉</span>Support desk</Link>
