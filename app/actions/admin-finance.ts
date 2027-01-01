@@ -164,3 +164,19 @@ export async function prepareFailedRefundRetry(formData: FormData) {
   revalidatePath("/admin/cancellations");
   redirect("/admin/cancellations?retryPrepared=1");
 }
+
+
+export async function syncProcessedRefundPayouts() {
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles")
+    .select("user_id").eq("user_id", userId).eq("role", "super_admin")
+    .is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/finance?error=Super%20Admin%20access%20required");
+  const { data, error } = await supabase.rpc("admin_sync_processed_refund_payouts");
+  if (error) redirect("/admin/finance?error=" + encodeURIComponent(error.message));
+  revalidatePath("/admin/finance");
+  redirect("/admin/finance?refundSync=" + encodeURIComponent(String(data ?? 0)));
+}
