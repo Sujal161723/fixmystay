@@ -5,8 +5,10 @@ import test from "node:test";
 const action = await readFile(new URL("../app/actions/partner-kyc.ts", import.meta.url), "utf8");
 const page = await readFile(new URL("../app/partner/kyc/page.tsx", import.meta.url), "utf8");
 const adminAction = await readFile(new URL("../app/actions/admin-kyc.ts", import.meta.url), "utf8");
+const adminStatusAction = await readFile(new URL("../app/actions/admin.ts", import.meta.url), "utf8");
 const kycReviewMigration = await readFile(new URL("../supabase/migrations/20270103123000_atomic_hotel_kyc_review_and_restrict_direct_updates.sql", import.meta.url), "utf8");
 const latestKycGoLiveMigration = await readFile(new URL("../supabase/migrations/20270103133000_require_latest_approved_hotel_kyc_for_go_live.sql", import.meta.url), "utf8");
+const atomicHotelStatusMigration = await readFile(new URL("../supabase/migrations/20270103143000_atomic_admin_hotel_status_and_audit.sql", import.meta.url), "utf8");
 
 
 test("property review submission requires latest approved versions of all three mandatory KYC documents", () => {
@@ -27,6 +29,19 @@ test("admin KYC decisions use the atomic audited review RPC", () => {
   assert.match(adminAction, /rpc\("admin_review_hotel_kyc_document"/);
   assert.doesNotMatch(adminAction, /\.from\("hotel_kyc_documents"\)\s*\.update/);
   assert.doesNotMatch(adminAction, /admin_audit_logs/);
+});
+
+test("admin hotel status changes use an atomic Super Admin RPC with an audit record", () => {
+  assert.match(adminStatusAction, /rpc\("admin_update_hotel_status"/);
+  assert.doesNotMatch(adminStatusAction, /\.from\("hotels"\)\.update\(update\)/);
+  assert.doesNotMatch(adminStatusAction, /action: "hotel_status_changed"/);
+  assert.match(atomicHotelStatusMigration, /security definer/i);
+  assert.match(atomicHotelStatusMigration, /set search_path\s*=\s*''/i);
+  assert.match(atomicHotelStatusMigration, /role::text\s*=\s*'super_admin'/i);
+  assert.match(atomicHotelStatusMigration, /for update/i);
+  assert.match(atomicHotelStatusMigration, /insert into public\.admin_audit_logs/i);
+  assert.match(atomicHotelStatusMigration, /revoke all on function public\.admin_update_hotel_status/i);
+  assert.match(atomicHotelStatusMigration, /grant execute[\s\S]*to authenticated/i);
 });
 
 test("hotel go-live database guard requires the latest version of every mandatory KYC document to be approved", () => {
