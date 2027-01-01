@@ -15,10 +15,11 @@ export default async function HotelDetailPage({ params, searchParams }: { params
     .eq("id", id).eq("status", "approved").maybeSingle();
   if (!hotel) notFound();
 
-  const [{ data: categories }, { data: rates }, { data: photos }] = await Promise.all([
+  const [{ data: categories }, { data: rates }, { data: photos }, { data: rooms }] = await Promise.all([
     supabase.from("room_categories").select("id,name,description,max_guests,amenities").eq("hotel_id", id).order("created_at"),
     supabase.from("rate_plans").select("id,room_category_id,label,duration_minutes,price_paise,active").eq("hotel_id", id).eq("active", true).order("price_paise"),
     supabase.from("hotel_photos").select("id,storage_path,caption,room_category_id,is_primary").eq("hotel_id", id).order("is_primary", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("rooms").select("id,room_code,room_category_id,operational_status,active").eq("hotel_id", id).eq("active", true).in("operational_status", ["ready", "available"]).order("room_code"),
   ]);
   const photoUrls = await Promise.all((photos ?? []).map(async (photo) => {
     const { data } = await supabase.storage.from("hotel-photos").createSignedUrl(photo.storage_path, 3600);
@@ -43,11 +44,11 @@ export default async function HotelDetailPage({ params, searchParams }: { params
             <div><h3>{category.name}</h3><p>{category.description || "Room details provided by the hotel partner."}</p><p>Up to {category.max_guests} guests</p><p>{Array.isArray(category.amenities) ? category.amenities.join(" · ") : "Amenities not listed"}</p></div>
             <div className="hotel-detail-rates">{categoryRates.map(rate => <div key={rate.id}><strong>{money(rate.price_paise)}</strong><span>{rate.label} · {rate.duration_minutes / 60} hours</span>
               <form action={createBookingHold} className="hold-form">
-                <input type="hidden" name="hotel_id" value={hotel.id}/><input type="hidden" name="room_category_id" value={category.id}/><input type="hidden" name="rate_plan_id" value={rate.id}/>
+                <input type="hidden" name="hotel_id" value={hotel.id}/><input type="hidden" name="rate_plan_id" value={rate.id}/><label>Room<select name="room_id" required defaultValue=""><option value="" disabled>Select a room</option>{(rooms ?? []).filter(room => room.room_category_id === category.id).map(room => <option key={room.id} value={room.id}>Room {room.room_code}</option>)}</select></label>
                 <label>Check-in (India time)<input type="datetime-local" name="check_in" defaultValue={checkIn} required/></label>
                 <label>Guest name<input name="guest_name" required minLength={2}/></label>
                 <label>Mobile number<input name="guest_phone" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required/></label>
-                <button type="submit">Check and hold room</button>
+                <button type="submit" disabled={!(rooms ?? []).some(room => room.room_category_id === category.id)}>Check and hold room</button>
               </form>
             </div>)}</div>
             {!categoryRates.length && <p className="empty-note">No active rates are published for this room category.</p>}
