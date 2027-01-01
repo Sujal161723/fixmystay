@@ -11,6 +11,7 @@ const latestKycGoLiveMigration = await readFile(new URL("../supabase/migrations/
 const atomicHotelStatusMigration = await readFile(new URL("../supabase/migrations/20270103143000_atomic_admin_hotel_status_and_audit.sql", import.meta.url), "utf8");
 const privateKycStorageMigration = await readFile(new URL("../supabase/migrations/20270103153000_fix_private_hotel_kyc_storage_path_policies.sql", import.meta.url), "utf8");
 const kycOrphanCleanupMigration = await readFile(new URL("../supabase/migrations/20270103163000_allow_cleanup_of_unreferenced_kyc_uploads.sql", import.meta.url), "utf8");
+const partnerReviewSubmissionMigration = await readFile(new URL("../supabase/migrations/20270103173000_secure_partner_property_review_submission.sql", import.meta.url), "utf8");
 
 
 test("private KYC storage policies bind the object folder to the hotel UUID", () => {
@@ -38,11 +39,23 @@ test("partner KYC upload and submission fail closed when property ownership is a
   assert.match(page, /Multiple%20properties%20found/);
 });
 
-test("property review submission requires latest approved versions of all three mandatory KYC documents", () => {
-  assert.match(action, /const required=\["business_registration","owner_identity","address_proof"\]/);
-  assert.match(action, /docs\?\.find\(doc=>doc\.document_type===type\)/);
-  assert.match(action, /latest\?\.verification_status!=="approved"/);
-  assert.match(action, /latest version of every required document must be approved/i);
+test("partner property review uses an owner-checked atomic RPC with latest KYC validation", () => {
+  assert.match(action, /rpc\("partner_submit_property_for_review"/);
+  assert.doesNotMatch(action, /\.from\("hotels"\)\.update\(\{status:"pending_review"\}\)/);
+  assert.match(partnerReviewSubmissionMigration, /security definer/i);
+  assert.match(partnerReviewSubmissionMigration, /set search_path\s*=\s*''/i);
+  assert.match(partnerReviewSubmissionMigration, /h\.owner_user_id\s*=\s*v_user/i);
+  assert.match(partnerReviewSubmissionMigration, /ur\.role\s*=\s*'hotel_owner'/i);
+  assert.match(partnerReviewSubmissionMigration, /order by d\.created_at desc, d\.id desc/i);
+  assert.match(partnerReviewSubmissionMigration, /v_latest_status is distinct from 'approved'/i);
+  assert.match(partnerReviewSubmissionMigration, /partner_onboarding_status_events/i);
+  assert.match(partnerReviewSubmissionMigration, /revoke all on function public\.partner_submit_property_for_review/i);
+  assert.match(partnerReviewSubmissionMigration, /grant execute[\s\S]*to authenticated/i);
+});
+
+test("new partner applications stay in draft until onboarding is complete", () => {
+  assert.match(partnerReviewSubmissionMigration, /'draft','marketplace'/i);
+  assert.match(partnerReviewSubmissionMigration, /partner_submit_hotel_application/i);
 });
 
 test("partner KYC page explains that upload does not equal approval or publication", () => {
