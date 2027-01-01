@@ -38,3 +38,10 @@ test("booking action accepts valid datetime-local date and time values", () => {
   const slash = String.fromCharCode(92);
   assert.ok(bookingActions.includes("/^(" + slash + "d{4})-(" + slash + "d{2})-(" + slash + "d{2})T(" + slash + "d{2}):(" + slash + "d{2})$/.exec(value)"));
 });
+
+
+test("customer search rejects impossible calendar dates before querying availability", () => {
+  assert.match(searchPage, /getUTCFullYear\(\)\s*!==\s*year/);
+  assert.match(searchPage, /getUTCMonth\(\)\s*!==\s*month\s*-\s*1/);
+  assert.match(searchPage, /getUTCDate\(\)\s*!==\s*day/);
+});
