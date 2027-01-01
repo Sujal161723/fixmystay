@@ -110,7 +110,7 @@ test("partner invoice index is property-scoped and links to invoice and credit-n
  assert.match(partnerInvoiceIndex,/from\("partner_commission_invoices"\)/);
  assert.match(partnerInvoiceIndex,/eq\("hotel_id",hotel\.id\)/);
  assert.match(partnerInvoiceIndex,/createSignedUrl/);
- assert.match(partnerInvoiceIndex,/\/partner\/invoices\/\+row\.id/);
+ assert.match(partnerInvoiceIndex,/href=\{"\/partner\/invoices\/"\+row\.id\}/);
 });
 
 
