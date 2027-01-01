@@ -15,7 +15,7 @@ concurrency:
 
 jobs:
   validate:
-    name: Type-check and production build
+    name: Type-check, security tests and production build
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
