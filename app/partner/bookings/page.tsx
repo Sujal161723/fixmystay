@@ -13,7 +13,8 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
   const search = (params.q ?? "").trim().replace(/[^\p{L}\p{N}\s@.+_-]/gu, "").slice(0, 80);
   const validDate = (value?: string) => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
   const from = validDate(params.from) ? params.from! : "";
-  const to = validDate(params.to) ? params.to! : "";\n  const dateRangeValid = !from || !to || from <= to;
+  const to = validDate(params.to) ? params.to! : "";
+  const dateRangeValid = !from || !to || from <= to;
   const pageSize = 20;
   const requestedPage = Math.max(1, Math.min(10000, Number.parseInt(params.page ?? "1", 10) || 1));
   const supabase = await createClient();
@@ -80,7 +81,8 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
     <div className="partner-content">
       <Link className="text-link" href="/partner/dashboard">← Property dashboard</Link>
       <div className="partner-heading"><div><p className="auth-kicker">RESERVATION OPERATIONS</p><h1>{hotel.name} · Bookings</h1><p>Review guest reservations and manage check-in/check-out operations.</p></div><span className={"status-pill " + (hotel.status === "approved" ? "approved" : "")}>{hotel.status}</span></div>
-      {params.error && <p className="auth-error">{params.error}</p>}\n      {!dateRangeValid && <p className="auth-error">Check-in start date must be on or before the end date.</p>}
+      {params.error && <p className="auth-error">{params.error}</p>}
+      {!dateRangeValid && <p className="auth-error">Check-in start date must be on or before the end date.</p>}
       <section className="partner-panel">
         <div className="panel-heading"><h2>Find reservations</h2><p>Search by booking code, guest name or phone. Filter by check-in date and status.</p></div>
         <form method="get" action="/partner/bookings" className="partner-form">
