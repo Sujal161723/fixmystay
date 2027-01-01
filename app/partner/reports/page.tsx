@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { PartnerWorkspaceShell } from "@/components/partner/partner-workspace-shell";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
