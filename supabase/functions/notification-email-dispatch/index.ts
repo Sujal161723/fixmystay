@@ -13,6 +13,14 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const headers = { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" };
+  // Recover jobs abandoned by a crashed worker. Normal provider calls are time-limited below.
+  const staleBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+  const recovery = await fetch(`${url}/rest/v1/notification_email_outbox?status=eq.sending&updated_at=lt.${encodeURIComponent(staleBefore)}`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ status: "queued", next_attempt_at: new Date().toISOString(), last_error: "Recovered after stale processing lease", updated_at: new Date().toISOString() }),
+  });
+  if (!recovery.ok) return Response.json({ error: "Could not recover stale email jobs" }, { status: 502, headers: cors });
   const dueRes = await fetch(`${url}/rest/v1/notification_email_outbox?status=eq.queued&next_attempt_at=lte.${encodeURIComponent(new Date().toISOString())}&select=id,notification_id,user_id,attempts&order=created_at.asc&limit=50`, { headers });
   if (!dueRes.ok) return Response.json({ error: "Could not load email queue" }, { status: 502, headers: cors });
   const jobs = await dueRes.json();
@@ -31,7 +39,7 @@ Deno.serve(async (req: Request) => {
       const notes = await noteRes.json(); const note = notes[0];
       if (!note) throw new Error("Notification no longer exists");
       const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172033"><h2>FIXMYSTAY</h2><h3>${escapeHtml(note.title)}</h3><p>${escapeHtml(note.body)}</p><p style="color:#64748b;font-size:12px">You received this email because email notifications are enabled in your FIXMYSTAY preferences.</p></div>`;
-      const sendRes = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [user.email], subject: note.title, html }) });
+      const sendRes = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [user.email], subject: note.title, html }), signal: AbortSignal.timeout(20000) });
       const payload = await sendRes.json();
       if (!sendRes.ok) throw new Error(payload.message ?? "Email provider rejected the message");
       await fetch(`${url}/rest/v1/notification_email_outbox?id=eq.${job.id}`, { method: "PATCH", headers, body: JSON.stringify({ status: "sent", provider_message_id: payload.id ?? null, sent_at: new Date().toISOString(), updated_at: new Date().toISOString(), last_error: null }) });
