@@ -1,12 +1,17 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { verifyRazorpayWebhookSignature } from "../_shared/razorpayx_webhook.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": Deno.env.get("SITE_ORIGIN") ?? "https://fixmystay.in",
   "Access-Control-Allow-Headers": "content-type, x-razorpay-signature, x-razorpay-event-id",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
+async function verifyRazorpayWebhookSignature(rawBody: Uint8Array, receivedSignature: string, secret: string): Promise<boolean> {
+  if (!secret || !/^[a-f0-9]{64}$/i.test(receivedSignature)) return false;
+  const signature = new Uint8Array(receivedSignature.match(/.{2}/g)!.map((byte) => Number.parseInt(byte, 16)));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["verify"]);
+  return await crypto.subtle.verify("HMAC", key, signature, rawBody);
+}
 function reply(data: unknown, status = 200) {
   return new Response(JSON.stringify(data), { status, headers: { ...cors, "Content-Type": "application/json" } });
 }
