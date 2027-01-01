@@ -9,10 +9,23 @@ const migration = await readFile(
   new URL("../supabase/migrations/20270102001000_add_read_only_public_room_availability_search.sql", import.meta.url),
   "utf8",
 );
+const boundedMigration = await readFile(
+  new URL("../supabase/migrations/20270101111500_bound_public_room_availability_search.sql", import.meta.url),
+  "utf8",
+);
 
 test("public search uses the anonymous-safe availability RPC", () => {
   assert.match(searchPage, /rpc\(["']public_search_available_rooms["']/);
   assert.doesNotMatch(searchPage, /rpc\(["']customer_search_available_rooms["']/);
+});
+
+test("public availability search bounds destination input and returned rows", () => {
+  assert.match(boundedMigration, /char_length\(v_city\)\s*<\s*2/i);
+  assert.match(boundedMigration, /char_length\(v_city\)\s*>\s*80/i);
+  assert.match(boundedMigration, /order by rp\.price_paise, h\.name\s+limit\s+100/i);
+  assert.match(boundedMigration, /security definer/i);
+  assert.match(boundedMigration, /set search_path\s*=\s*''/i);
+  assert.match(boundedMigration, /grant execute[\s\S]*to anon, authenticated, service_role/i);
 });
 
 test("public availability RPC is read-only and exposes only approved available inventory", () => {
