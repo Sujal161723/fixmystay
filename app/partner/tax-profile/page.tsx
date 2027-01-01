@@ -2,20 +2,21 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { submitPartnerTaxProfile } from "@/app/actions/partner-tax-profile";
+import { uploadPartnerTaxDocument } from "@/app/actions/partner-tax-documents";
 
 type Profile={legal_business_name:string;pan_number:string|null;gstin:string|null;billing_address:string;city:string;state:string;pincode:string;tax_registration_type:string;verification_status:string;review_note:string|null;updated_at:string};
-export default async function PartnerTaxProfile({searchParams}:{searchParams:Promise<{error?:string;submitted?:string}>}) {
+export default async function PartnerTaxProfile({searchParams}:{searchParams:Promise<{error?:string;submitted?:string;uploaded?:string}>}) {
  const params=await searchParams;const supabase=await createClient();
  const {data:claims,error:authError}=await supabase.auth.getClaims();const userId=claims?.claims?.sub;
  if(authError||!userId)redirect("/partner/login");
  const {data:hotel}=await supabase.from("hotels").select("name,city").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1).maybeSingle();
  const {data}=await supabase.rpc("partner_get_own_tax_profile");
- const profile=(data?.[0]??null) as Profile|null;
+ const profile=(data?.[0]??null) as Profile|null;\n const {data:docRows}=await supabase.rpc("partner_list_own_tax_documents");\n const documents=await Promise.all((docRows??[]).map(async (d:{id:string;document_type:string;storage_path:string;original_file_name:string;verification_status:string;review_note:string|null;created_at:string})=>{const {data:signed}=await supabase.storage.from("hotel-kyc").createSignedUrl(d.storage_path,300);return {...d,url:signed?.signedUrl??null};}));
  return <main className="partner-shell">
   <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">TAX PROFILE</span><Link className="partner-signout" href="/partner/payout-settings">Bank settings</Link><Link className="partner-signout" href="/partner/dashboard">Dashboard</Link></div></header>
   <div className="partner-content">
    <div className="partner-heading"><div><p className="auth-kicker">PARTNER FINANCE · COMPLIANCE</p><h1>GST & tax profile</h1><p>{hotel?.name??"Your property"} · {hotel?.city??"Partner account"}</p></div><span className="status-pill">{profile?.verification_status??"not submitted"}</span></div>
-   {params.error&&<p className="auth-error">{params.error}</p>}{params.submitted&&<p className="auth-success">Tax profile submitted for Super Admin review.</p>}
+   {params.error&&<p className="auth-error">{params.error}</p>}{params.submitted&&<p className="auth-success">Tax profile submitted for Super Admin review.</p>}{params.uploaded&&<p className="auth-success">Tax document uploaded for verification.</p>}
    {profile?.review_note&&<section className="partner-panel"><strong>Admin review note</strong><p>{profile.review_note}</p></section>}
    <section className="partner-panel"><div className="panel-heading"><h2>Business and billing details</h2><p>These details are used for partner finance records and future commission tax documentation. Enter details exactly as shown on your official documents.</p></div>
     <form action={submitPartnerTaxProfile} className="partner-form">
@@ -29,6 +30,11 @@ export default async function PartnerTaxProfile({searchParams}:{searchParams:Pro
      <p className="partner-footnote">Submitting updated details resets verification to Pending. Do not enter Aadhaar number, bank credentials, OTP or passwords. GSTIN/PAN format is checked; authenticity is not automatically verified against government records.</p>
      <button type="submit">Submit tax details for review</button>
     </form>
+   </section>
+   <section className="partner-panel"><div className="panel-heading"><h2>GST certificate & PAN proof</h2><p>Upload the supporting documents for your submitted tax profile. PDF, JPG, PNG or WebP · Maximum 10 MB each. Files are private and only authorised reviewers can access them.</p></div>
+    {!profile&&<p className="empty-note">Submit your business and tax details first to enable document uploads.</p>}
+    {profile&&<form action={uploadPartnerTaxDocument} className="partner-form" encType="multipart/form-data"><label>Document type<select name="document_type" required defaultValue=""><option value="" disabled>Select document</option><option value="gst_certificate">GST registration certificate</option><option value="pan_card">PAN card / PAN proof</option></select></label><label>Choose document<input type="file" name="document" accept=".pdf,image/jpeg,image/png,image/webp" required/></label><button type="submit">Upload private document</button></form>}
+    <div className="partner-list">{documents.map(d=><article className="partner-list-row" key={d.id}><div><strong>{d.document_type==="gst_certificate"?"GST registration certificate":"PAN proof"}</strong><small>{d.original_file_name} · {new Date(d.created_at).toLocaleString("en-IN")}</small>{d.review_note&&<small>Admin note: {d.review_note}</small>}{d.url&&<a className="text-link" href={d.url} target="_blank" rel="noreferrer">Open uploaded document ↗</a>}</div><span className="status-pill">{d.verification_status}</span></article>)}{!documents.length&&<p className="empty-note">No tax documents uploaded yet.</p>}</div>
    </section>
    <section className="partner-panel"><div className="panel-heading"><h2>Verification status</h2><p>Super Admin review is required before these details can be used for tax documentation.</p></div><div className="partner-list-row"><div><strong>{profile?"Last submitted":"No tax profile submitted"}</strong>{profile&&<small>Updated {new Date(profile.updated_at).toLocaleString("en-IN")}</small>}{profile?.gstin&&<small>GSTIN · {profile.gstin}</small>}{profile?.pan_number&&<small>PAN · {profile.pan_number}</small>}</div><span className="status-pill">{profile?.verification_status??"pending"}</span></div></section>
   </div>
