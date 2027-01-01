@@ -38,6 +38,14 @@ export async function updateSupportTicket(formData: FormData) {
 
   if (error) redirect("/admin/support?error=" + encodeURIComponent(error.message));
   if (!changed) redirect("/admin/support?error=Ticket%20not%20found%20or%20access%20denied");
+  const { error: auditError } = await supabase.from("admin_audit_logs").insert({
+    actor_user_id: userId,
+    action: "support_ticket_updated",
+    entity_type: "support_ticket",
+    entity_id: ticketId,
+    details: { status, priority },
+  });
+  if (auditError) redirect("/admin/support?error=Ticket%20saved%20but%20audit%20logging%20failed%3B%20contact%20support");
 
   revalidatePath("/admin/support");
   revalidatePath("/admin/control-center");
