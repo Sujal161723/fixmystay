@@ -47,6 +47,8 @@ jobs:
         run: deno test --allow-read supabase/functions/razorpay-payments/security_test.ts
       - name: RazorpayX payout webhook security tests
         run: deno test --allow-read supabase/functions/razorpayx-payout-webhook/security_test.ts
+      - name: RazorpayX payout transfer security tests
+        run: deno test --allow-read supabase/functions/razorpayx-payout-transfer/security_test.ts
       - name: TypeScript validation
         run: npx tsc --noEmit
       - name: Production build
