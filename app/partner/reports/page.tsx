@@ -1,7 +1,6 @@
-import Link from "next/link";
+import { PartnerWorkspaceShell } from "@/components/partner/partner-workspace-shell";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
 import MonthlyFinancialExport from "./monthly-financial-export";
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format((paise || 0) / 100);
@@ -67,9 +66,8 @@ export default async function PartnerReports() {
   }
   const monthlyRows = [...monthly.values()].sort((a,b)=>b.month.localeCompare(a.month));
   const moneyLabel = money(revenue);
-  return <main className="partner-shell">
-    <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">PERFORMANCE REPORTS</span><Link className="partner-signout" href="/partner/dashboard">Dashboard</Link><Link className="partner-signout" href="/partner/bookings">Bookings</Link><Link className="partner-signout" href="/partner/calendar">Calendar</Link><Link className="partner-signout" href="/partner/payouts">Payouts</Link><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
-    <div className="partner-content">
+  return <PartnerWorkspaceShell active="/partner/reports" hotelName={hotel?.name ?? hotel?.name ?? "Your property"} hotelStatus={hotel?.status}>
+    
       <Link className="text-link" href="/partner/dashboard">← Property dashboard</Link>
       <div className="partner-heading"><div><p className="auth-kicker">BUSINESS PERFORMANCE</p><h1>{hotel.name} · Reports</h1><p>Rolling 30-day booking and room performance summary.</p></div><span className={"status-pill "+(hotel.status==="approved"?"approved":"")}>{hotel.status}</span></div>
       {(roomError || bookingError) && <p className="auth-error">Some report data could not be loaded. Check your access or refresh.</p>}
@@ -102,6 +100,6 @@ export default async function PartnerReports() {
         <div className="partner-list">{rows.slice(0,25).map(b=><article className="partner-list-row" key={b.id}><div><strong>{b.booking_code}</strong><small>Check-in {new Date(b.check_in).toLocaleDateString("en-IN")} · Check-out {new Date(b.check_out).toLocaleDateString("en-IN")}</small></div><div className="booking-ops"><span className={"booking-status booking-"+b.status}>{b.status.replace(/_/g," ")}</span><strong>{money(b.total_amount_paise)}</strong></div></article>)}{!rows.length && <p className="empty-note">No reservations in this reporting window.</p>}</div>
       </section>
       <p className="empty-note">Occupancy is based on distinct room-nights from room-assigned confirmed, checked-in and checked-out bookings, including stays that began before the window. It is not a financial settlement report; refer to payout statements for net payable amounts.</p>
-    </div>
-  </main>;
+    
+  </PartnerWorkspaceShell>;;
 }
