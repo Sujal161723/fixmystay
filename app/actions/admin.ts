@@ -44,6 +44,8 @@ export async function createHotelByAdmin(formData: FormData) {
 export async function updateHotelStatusByAdmin(formData: FormData) {
   const hotelId = field(formData, "hotel_id");
   const status = field(formData, "status");
+  const reviewNote = field(formData, "review_note").slice(0, 1000);
+  if (status === "rejected" && reviewNote.length < 5) redirect("/admin/hotels/" + hotelId + "?error=Add%20a%20clear%20rejection%20reason%20for%20the%20partner");
   if (!/^[0-9a-f-]{36}$/i.test(hotelId) || !["draft", "pending_review", "approved", "rejected", "suspended"].includes(status)) {
     redirect("/admin/dashboard?error=Invalid%20hotel%20status");
   }
@@ -91,7 +93,7 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
   if (error) redirect("/admin/dashboard?error=Hotel%20status%20could%20not%20be%20updated");
   await supabase.from("admin_audit_logs").insert({
     actor_user_id: userId, action: "hotel_status_changed", entity_type: "hotel",
-    entity_id: hotelId, details: { status },
+    entity_id: hotelId, details: { status, review_note: reviewNote || null },
   });
   redirect("/admin/dashboard?updated=1");
 }
