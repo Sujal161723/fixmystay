@@ -4,12 +4,18 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 import { checkInBooking, checkOutBooking, reassignBookingRoom } from "@/app/actions/partner";
 
-type Params = { status?: string; error?: string };
+type Params = { status?: string; error?: string; q?: string; from?: string; to?: string; page?: string };
 const allowedStatuses = ["all", "hold", "confirmed", "checked_in", "checked_out", "cancelled", "expired"];
 
 export default async function PartnerBookings({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
   const filter = allowedStatuses.includes(params.status ?? "all") ? (params.status ?? "all") : "all";
+  const search = (params.q ?? "").trim().replace(/[%,()]/g, "").slice(0, 80);
+  const validDate = (value?: string) => !!value && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+  const from = validDate(params.from) ? params.from! : "";
+  const to = validDate(params.to) ? params.to! : "";
+  const pageSize = 20;
+  const requestedPage = Math.max(1, Math.min(10000, Number.parseInt(params.page ?? "1", 10) || 1));
   const supabase = await createClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   const userId = claims?.claims?.sub;
@@ -33,15 +39,30 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
   const [{ data: bookings, error }, { data: rooms }] = await Promise.all([
     (() => {
       let q = supabase.from("bookings")
-        .select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at")
-        .eq("hotel_id", hotel.id).order("check_in", { ascending: false }).limit(100);
+        .select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at", { count: "exact" })
+        .eq("hotel_id", hotel.id).order("check_in", { ascending: false });
       if (filter !== "all") q = q.eq("status", filter);
-      return q;
+      if (search) q = q.or("booking_code.ilike.%"+search+"%,guest_name.ilike.%"+search+"%,guest_phone.ilike.%"+search+"%");
+      if (from) q = q.gte("check_in", from + "T00:00:00");
+      if (to) q = q.lte("check_in", to + "T23:59:59.999");
+      return q.range((requestedPage - 1) * pageSize, requestedPage * pageSize - 1);
     })(),
     supabase.from("rooms").select("id,room_code,room_category_id,operational_status,active")
       .eq("hotel_id", hotel.id).order("room_code"),
   ]);
 
+  const total = count ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  const page = Math.min(requestedPage, totalPages);
+  const queryString = (nextPage: number) => {
+    const values = new URLSearchParams();
+    if (filter !== "all") values.set("status", filter);
+    if (search) values.set("q", search);
+    if (from) values.set("from", from);
+    if (to) values.set("to", to);
+    values.set("page", String(nextPage));
+    return "/partner/bookings?" + values.toString();
+  };
   const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format((paise ?? 0) / 100);
   const roomLabel = (id: string | null) => rooms?.find((r) => r.id === id)?.room_code ?? "Not assigned";
   const readyRooms = (rooms ?? []).filter((r) => r.active && ["ready", "available"].includes(r.operational_status));
@@ -53,12 +74,17 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
       <div className="partner-heading"><div><p className="auth-kicker">RESERVATION OPERATIONS</p><h1>{hotel.name} · Bookings</h1><p>Review guest reservations and manage check-in/check-out operations.</p></div><span className={"status-pill " + (hotel.status === "approved" ? "approved" : "")}>{hotel.status}</span></div>
       {params.error && <p className="auth-error">{params.error}</p>}
       <section className="partner-panel">
-        <div className="panel-heading"><h2>Filter reservations</h2><p>Showing up to 100 most recent bookings for this property.</p></div>
-        <nav className="partner-actions">{allowedStatuses.map((s) => <Link key={s} className={filter === s ? "partner-chip" : "text-link"} href={s === "all" ? "/partner/bookings" : "/partner/bookings?status=" + s}>{s.replace(/_/g, " ")}</Link>)}</nav>
+        <div className="panel-heading"><h2>Find reservations</h2><p>Search by booking code, guest name or phone. Filter by check-in date and status.</p></div>
+        <form method="get" action="/partner/bookings" className="partner-form">
+          <label>Search<input name="q" defaultValue={search} placeholder="Booking code, guest name or phone"/></label>
+          <div className="form-two"><label>Check-in from<input type="date" name="from" defaultValue={from}/></label><label>Check-in to<input type="date" name="to" defaultValue={to}/></label></div>
+          <label>Booking status<select name="status" defaultValue={filter}>{allowedStatuses.map(s=><option key={s} value={s}>{s.replace(/_/g," ")}</option>)}</select></label>
+          <button type="submit">Apply filters</button><Link className="text-link" href="/partner/bookings">Clear filters</Link>
+        </form>
       </section>
       {error && <p className="auth-error">{error.message}</p>}
       <section className="partner-panel" style={{ marginTop: 16 }}>
-        <div className="panel-heading"><h2>Reservations ({bookings?.length ?? 0})</h2></div>
+        <div className="panel-heading"><h2>Reservations ({total})</h2><p>Page {page} of {totalPages} · {bookings?.length ?? 0} shown</p></div>
         <div className="partner-list">
           {(bookings ?? []).map((b) => {
             const candidates = readyRooms.filter((r) => r.id !== b.room_id);
@@ -79,7 +105,12 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
               </div>
             </article>;
           })}
-          {!bookings?.length && <p className="empty-note">No bookings found for this filter.</p>}
+          {!bookings?.length && <p className="empty-note">No bookings found for these filters.</p>}
+        </div>
+        <div className="partner-actions" style={{marginTop:16,alignItems:"center"}}>
+          {page > 1 && <Link className="text-link" href={queryString(page - 1)}>← Previous</Link>}
+          <span className="partner-chip">Page {page} / {totalPages}</span>
+          {page < totalPages && <Link className="text-link" href={queryString(page + 1)}>Next →</Link>}
         </div>
       </section>
     </div>
