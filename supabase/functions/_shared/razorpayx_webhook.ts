@@ -12,5 +12,7 @@ export async function verifyRazorpayWebhookSignature(
     false,
     ["verify"],
   );
-  return await crypto.subtle.verify("HMAC", key, signature, rawBody);
+  const signatureBuffer = new Uint8Array(signature).buffer as ArrayBuffer;
+  const bodyBuffer = new Uint8Array(rawBody).buffer as ArrayBuffer;
+  return await crypto.subtle.verify("HMAC", key, signatureBuffer, bodyBuffer);
 }
