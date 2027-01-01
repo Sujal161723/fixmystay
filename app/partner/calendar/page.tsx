@@ -9,7 +9,8 @@ const isoDay = (value: Date) => value.toISOString().slice(0, 10);
 
 export default async function PartnerCalendar({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
-  const requested = params.date && /^\d{4}-\d{2}-\d{2}$/.test(params.date) ? new Date(params.date + "T00:00:00.000Z") : new Date();
+  const parsedDate = params.date && /^\\d{4}-\\d{2}-\\d{2}$/.test(params.date) ? new Date(params.date + "T00:00:00.000Z") : null;
+  const requested = parsedDate && !Number.isNaN(parsedDate.getTime()) ? parsedDate : new Date();
   const start = new Date(Date.UTC(requested.getUTCFullYear(), requested.getUTCMonth(), requested.getUTCDate()));
   const end = new Date(start.getTime() + 14 * DAY);
   const startIso = start.toISOString();
