@@ -41,6 +41,8 @@ jobs:
         run: deno check --node-modules-dir=auto supabase/functions/razorpay-payments/index.ts
       - name: Type-check RazorpayX payout transfer and webhook functions
         run: deno check --node-modules-dir=auto supabase/functions/razorpayx-payout-transfer/index.ts supabase/functions/razorpayx-payout-webhook/index.ts supabase/functions/razorpayx-payout-reconcile/index.ts
+      - name: Type-check partner commission invoice Edge Function
+        run: deno check --node-modules-dir=auto supabase/functions/partner-commission-invoice/index.ts
       - name: Razorpay security tests
         run: deno test --allow-read supabase/functions/razorpay-payments/security_test.ts
       - name: RazorpayX payout webhook security tests
