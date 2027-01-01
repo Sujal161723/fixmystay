@@ -96,10 +96,10 @@ test("finance document and admin compliance pages share their workspaces", () =>
  assert.ok(adminBank.includes('AdminWorkspaceShell active="/admin/payout-bank"'));
  assert.match(adminBank,/reviewPayoutBankProfile/);
  assert.match(adminBank,/admin_list_payout_beneficiary_status/);
- assert.ok(partnerInvoice.includes('PartnerWorkspaceShell active="/partner/payouts"'));
+ assert.ok(partnerInvoice.includes('PartnerWorkspaceShell active="/partner/invoices"'));
  assert.match(partnerInvoice,/partner_get_own_commission_invoice/);
  assert.match(partnerInvoice,/generatePartnerCreditNotePdf/);
- assert.ok(partnerCredit.includes('PartnerWorkspaceShell active="/partner/payouts"'));
+ assert.ok(partnerCredit.includes('PartnerWorkspaceShell active="/partner/invoices"'));
  assert.match(partnerCredit,/partner_get_own_commission_credit_note/);
  for (const route of ["/admin/kyc","/admin/partner-tax","/admin/payout-bank"]) assert.ok(adminShell.includes(route));
 });
