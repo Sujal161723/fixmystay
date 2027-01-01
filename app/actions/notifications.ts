@@ -16,6 +16,7 @@ export async function saveNotificationPreferences(formData: FormData) {
     booking_updates_enabled: formData.get("booking_updates_enabled") === "on",
     payment_updates_enabled: formData.get("payment_updates_enabled") === "on",
     promotional_updates_enabled: formData.get("promotional_updates_enabled") === "on",
+    partner_compliance_updates_enabled: formData.get("partner_compliance_updates_enabled") === "on",
     email_enabled: formData.get("email_enabled") === "on",
     updated_at: new Date().toISOString(),
   };
