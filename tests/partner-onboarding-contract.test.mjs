@@ -183,3 +183,14 @@ test("partner inventory block creation and release are atomically audited", () =
   assert.match(atomicPartnerInventoryMigration, /returning b\.hotel_id,b\.room_id into v_hotel_id,v_room_id/i);
   assert.match(atomicPartnerInventoryMigration, /length\(btrim\(coalesce\(p_reason,''\)\)\) not between 3 and 300/i);
 });
+
+const restrictPartnerDirectWritesMigration = await readFile(new URL("../supabase/migrations/20270101242000_restrict_partner_direct_inventory_writes.sql", import.meta.url), "utf8");
+const revokeDirectInventoryDmlMigration = await readFile(new URL("../supabase/migrations/20270101243000_revoke_direct_inventory_dml.sql", import.meta.url), "utf8");
+
+test("partner inventory table policies cannot bypass audited inventory RPCs", () => {
+  assert.match(restrictPartnerDirectWritesMigration, /drop policy if exists "Partner owners manage room categories"/i);
+  assert.match(restrictPartnerDirectWritesMigration, /drop policy if exists "Partner owners manage physical rooms"/i);
+  assert.match(restrictPartnerDirectWritesMigration, /drop policy if exists "Partner owners manage rate plans"/i);
+  assert.match(revokeDirectInventoryDmlMigration, /revoke insert, update, delete, truncate/i);
+  assert.match(revokeDirectInventoryDmlMigration, /from anon, authenticated/i);
+});
