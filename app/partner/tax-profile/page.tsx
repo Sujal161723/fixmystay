@@ -9,13 +9,18 @@ export default async function PartnerTaxProfile({searchParams}:{searchParams:Pro
  const params=await searchParams;const supabase=await createClient();
  const {data:claims,error:authError}=await supabase.auth.getClaims();const userId=claims?.claims?.sub;
  if(authError||!userId)redirect("/partner/login");
- const {data:hotel}=await supabase.from("hotels").select("name,city").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1).maybeSingle();
+ const {data:ownedHotels}=await supabase.from("hotels").select("id,name,city,status").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1);
+ let hotel=ownedHotels?.[0]??null;
+ if(!hotel){
+  const {data:roles}=await supabase.from("user_roles").select("hotel_id").eq("user_id",userId).in("role",["hotel_owner","hotel_staff"]).limit(1);
+  if(roles?.[0]?.hotel_id){const {data:assignedHotel}=await supabase.from("hotels").select("id,name,city,status").eq("id",roles[0].hotel_id).maybeSingle();hotel=assignedHotel;}
+ }
  const {data}=await supabase.rpc("partner_get_own_tax_profile");
  const profile=(data?.[0]??null) as Profile|null;
  const {data:docRows}=await supabase.rpc("partner_list_own_tax_documents");
  const {data:auditRows}=await supabase.rpc("partner_list_own_tax_document_audit");
  const documents=await Promise.all((docRows??[]).map(async (d:{id:string;document_type:string;storage_path:string;original_file_name:string;verification_status:string;review_note:string|null;created_at:string})=>{const {data:signed}=await supabase.storage.from("hotel-kyc").createSignedUrl(d.storage_path,300);return {...d,url:signed?.signedUrl??null};}));
- return <PartnerWorkspaceShell active="/partner/tax-profile" hotelName={hotel?.name ?? hotel?.name ?? "Your property"} hotelStatus={hotel?.status}>
+ return <PartnerWorkspaceShell active="/partner/tax-profile" hotelName={hotel?.name ?? "Your property"} hotelStatus={hotel?.status}>
   
    <div className="partner-heading"><div><p className="auth-kicker">PARTNER FINANCE · COMPLIANCE</p><h1>GST & tax profile</h1><p>{hotel?.name??"Your property"} · {hotel?.city??"Partner account"}</p></div><span className="status-pill">{profile?.verification_status??"not submitted"}</span></div>
    {params.error&&<p className="auth-error">{params.error}</p>}{params.submitted&&<p className="auth-success">Tax profile submitted for Super Admin review.</p>}{params.uploaded&&<p className="auth-success">Tax document uploaded for verification.</p>}
