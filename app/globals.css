@@ -205,3 +205,13 @@
 .admin-console-v2 .booking-rejected,.admin-console-v2 .booking-suspended{background:#fff0ed;color:#a34431}
 @media(max-width:900px){.admin-module-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:700px){.admin-module-page{padding-top:18px}.admin-filter-bar label,.admin-filter-bar select{width:100%;min-width:0}.admin-filter-button{flex:1}}
+
+
+/* Property-scoped partner workspace */
+.partner-console .partner-sidebar-property{margin:10px 14px 16px;padding:12px;border:1px solid rgba(255,255,255,.1);border-radius:12px;background:rgba(255,255,255,.045);display:grid;gap:5px;min-width:0}
+.partner-console .partner-sidebar-property strong{font-size:13px;line-height:1.35;color:#f5f8fc;overflow-wrap:anywhere}
+.partner-console .partner-sidebar-property small{font-size:11px;color:#aab8c8;text-transform:capitalize}
+.partner-console .partner-topbar-title{display:grid;gap:3px;min-width:160px}
+.partner-console .partner-topbar-title strong{font-size:13px;color:#172536}
+.partner-console .partner-topbar-title small{font-size:11px;color:#718096}
+@media(max-width:900px){.partner-console .partner-topbar-title{display:none}}
