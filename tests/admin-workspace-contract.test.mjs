@@ -11,6 +11,12 @@ const support = await readFile(new URL("../app/admin/support/page.tsx", import.m
 const cancellations = await readFile(new URL("../app/admin/cancellations/page.tsx", import.meta.url), "utf8");
 const reviews = await readFile(new URL("../app/admin/reviews/page.tsx", import.meta.url), "utf8");
 const staff = await readFile(new URL("../app/admin/staff/page.tsx", import.meta.url), "utf8");
+const gst = await readFile(new URL("../app/admin/gst-reconciliation/page.tsx", import.meta.url), "utf8");
+const taxCompliance = await readFile(new URL("../app/admin/tax-compliance/page.tsx", import.meta.url), "utf8");
+const taxInvoice = await readFile(new URL("../app/admin/tax-invoice-settings/page.tsx", import.meta.url), "utf8");
+const partnerTax = await readFile(new URL("../app/admin/partner-tax/page.tsx", import.meta.url), "utf8");
+const notifications = await readFile(new URL("../app/admin/notifications/page.tsx", import.meta.url), "utf8");
+const settings = await readFile(new URL("../app/admin/settings/page.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("shared admin workspace provides navigation, search, notifications and sign out", () => {
@@ -54,6 +60,24 @@ test("cancellations, reviews and staff use shared shell and retain admin actions
   assert.ok(staff.includes('AdminWorkspaceShell active="/admin/staff"'));
   assert.ok(staff.includes("assignStaffRole"));
   assert.ok(staff.includes("revokeStaffRole"));
+});
+
+
+test("GST, tax, notifications and platform settings use shared workspace and preserve actions", () => {
+  assert.ok(gst.includes('AdminWorkspaceShell active="/admin/gst-reconciliation"'));
+  assert.ok(gst.includes("GstReconciliationExport"));
+  assert.ok(taxCompliance.includes('AdminWorkspaceShell active="/admin/tax-compliance"'));
+  assert.ok(taxCompliance.includes("queuePartnerTaxComplianceReminders"));
+  assert.ok(taxInvoice.includes('AdminWorkspaceShell active="/admin/tax-invoice-settings"'));
+  assert.ok(taxInvoice.includes("saveTaxInvoiceSettings"));
+  assert.ok(partnerTax.includes('AdminWorkspaceShell active="/admin/partner-tax"'));
+  assert.ok(partnerTax.includes("reviewPartnerTaxProfile"));
+  assert.ok(partnerTax.includes("reviewPartnerTaxDocument"));
+  assert.ok(notifications.includes('AdminWorkspaceShell active="/admin/notifications"'));
+  assert.ok(notifications.includes("sendAdminNotification"));
+  assert.ok(notifications.includes("retryFailedNotificationEmails"));
+  assert.ok(settings.includes('AdminWorkspaceShell active="/admin/settings"'));
+  for (const action of ["savePlatformSetting", "saveCommercialTerms", "createFeaturedSlot"]) assert.ok(settings.includes(action));
 });
 
 test("shared admin module styles are responsive", () => {
