@@ -42,6 +42,7 @@ export default async function SuperadminControlCenter(){
   {name:"Audit log",desc:"Read-only history of recorded admin actions",href:"/admin/audit-logs",icon:"≡",count:"Security history",tone:"slate"},
   {name:"Booking operations",desc:"Bookings, rooms and customer stays",href:"/admin/bookings",icon:"▤",count:String(bookings.length)+" recent",tone:"blue"},
   {name:"Finance & payouts",desc:"Ledger, settlements and reconciliation",href:"/admin/finance",icon:"₹",count:money(pendingPayout),tone:"green"},
+  {name:"Cancellation & refunds",desc:"Customer cancellation decisions and refund operations",href:"/admin/cancellations",icon:"↩",count:"Refund control",tone:"rose"},
   {name:"Support desk",desc:"Customer and partner support tickets",href:"/admin/support",icon:"◉",count:String(tickets.length)+" open",tone:"rose"},
   {name:"Reviews moderation",desc:"Approve, hide and reject customer reviews",href:"/admin/reviews",icon:"★",count:"Moderation",tone:"amber"},
   {name:"Content management",desc:"Homepage banners, offers and city highlights",href:"/admin/cms",icon:"▧",count:"CMS",tone:"violet"},
@@ -63,6 +64,7 @@ export default async function SuperadminControlCenter(){
    <Link className="admin-nav" href="/admin/audit-logs"><span>≡</span>Audit log</Link>
    <Link className="admin-nav" href="/admin/bookings"><span>▤</span>Bookings</Link>
    <Link className="admin-nav" href="/admin/finance"><span>₹</span>Finance & payouts</Link>
+   <Link className="admin-nav" href="/admin/cancellations"><span>↩</span>Cancellation & refunds</Link>
    <Link className="admin-nav" href="/admin/support"><span>◉</span>Support desk</Link>
    <Link className="admin-nav" href="/admin/reviews"><span>★</span>Reviews moderation</Link>
    <Link className="admin-nav" href="/admin/cms"><span>▧</span>Content management</Link>
