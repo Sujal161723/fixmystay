@@ -198,3 +198,12 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Live business data remains empty: 0 hotels, 0 rooms, 0 bookings, 0 payment attempts and 0 hotel payouts. This is why real booking/payment/refund/payout E2E cannot be claimed as passed.
 - The booking-hold expiry cron is active and runs every minute. The notification email outbox currently has 0 pending, 0 failed and 0 sent rows; no successful delivery is evidenced by this empty queue.
 - CI #730 is running for the preceding advisor documentation commit; the migration filename alignment and this snapshot will trigger a subsequent run.
+
+
+### Admin portal access audit — 1 January 2027
+- Audited the admin route inventory: 28 page routes exist under `app/admin`, including login, Super Admin overview/control center, hotels, bookings, finance, KYC, staff, support, notifications, reconciliation and tax operations.
+- The admin login form is implemented at `/admin/login`. The dedicated hostname rewrite is configured for `admin.fixmystay.in` (`/login` → `/admin/login`), but DNS and a live Vercel deployment have not been verified; these URLs are therefore route targets, not confirmed live login endpoints.
+- Found and corrected a role mismatch: the login action previously accepted both `admin` and `super_admin`, while the admin dashboard and control center require `super_admin`. Admin login now accepts only `super_admin`, consistent with the single-Super-Admin access model.
+- Added `tests/admin-auth-contract.test.mjs` and included it in `npm run test:smoke` to protect the login and page-level role checks.
+- The current login visual is a centered restricted-access form using the existing FIXMYSTAY brand styles. No approved reference screenshot/design URL was present in the retrieved project context, so visual parity with a separate desired design is not yet verified.
+- CI #737 was triggered for the admin role hardening and contract test; await its final result before calling this change validated.
