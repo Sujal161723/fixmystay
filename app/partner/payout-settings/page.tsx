@@ -12,7 +12,7 @@ export default async function PartnerPayoutSettings({ searchParams }: { searchPa
  const userId = claims?.claims?.sub;
  if (authError || !userId) redirect("/partner/login");
  const { data: hotel } = await supabase.from("hotels").select("name,city,status").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1).maybeSingle();
- const { data, error } = await supabase.rpc("partner_get_payout_bank_profile");
+ const [{ data, error }, { data: history, error: historyError }] = await Promise.all([supabase.rpc("partner_get_payout_bank_profile"), supabase.rpc("partner_list_payout_bank_profile_history")]);
  const profile = (data?.[0] ?? null) as BankProfile | null;
  return <main className="partner-shell">
   <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><Link className="partner-signout" href="/partner/dashboard">Partner dashboard</Link></header>
@@ -31,6 +31,7 @@ export default async function PartnerPayoutSettings({ searchParams }: { searchPa
      <button type="submit">Submit bank details for review</button>
     </form>
    </section>
+   <section className="partner-panel"><div className="panel-heading"><h2>Bank profile change history</h2><p>Previous details and admin decisions are retained for audit. Account numbers are never shown beyond the last four digits.</p></div>{historyError && <p className="auth-error">{historyError.message}</p>}<div className="partner-list">{(history ?? []).map((entry: {event_type:string;previous_snapshot:Record<string,string>|null;current_snapshot:Record<string,string>;created_at:string},i:number)=><article className="partner-list-row" key={i}><div><strong>{entry.event_type.replace(/_/g," ")}</strong><small>{new Date(entry.created_at).toLocaleString("en-IN")}</small><small>{entry.current_snapshot.bank_name} · {entry.current_snapshot.account_holder_name} · •••• {entry.current_snapshot.account_last4} · {entry.current_snapshot.ifsc_code}</small><small>Status: {entry.current_snapshot.verification_status}</small>{entry.current_snapshot.review_note && <small>Review note: {entry.current_snapshot.review_note}</small>}</div></article>)}{!history?.length && <p className="empty-note">No change history yet.</p>}</div></section>
   </div>
  </main>;
 }
