@@ -249,3 +249,18 @@ export async function prepareRazorpayXHotelPayoutTransfer(formData: FormData) {
  revalidatePath("/admin/finance");
  redirect("/admin/finance?transferPrepared=1");
 }
+
+export async function retryRazorpayXPayoutWebhook(formData: FormData) {
+ const eventId=String(formData.get("event_id")??"").trim();
+ if(!eventId||eventId.length>200) redirect("/admin/finance?error=Invalid%20webhook%20event%20ID");
+ const supabase=await createClient();
+ const {data:claims,error:authError}=await supabase.auth.getClaims();
+ const userId=claims?.claims?.sub;
+ if(authError||!userId) redirect("/admin/login");
+ const {data:role}=await supabase.from("user_roles").select("user_id").eq("user_id",userId).eq("role","super_admin").is("hotel_id",null).maybeSingle();
+ if(!role) redirect("/admin/finance?error=Super%20Admin%20access%20required");
+ const {data,error}=await supabase.functions.invoke("razorpayx-payout-reconcile",{body:{event_id:eventId}});
+ if(error) redirect("/admin/finance?error="+encodeURIComponent(error.message));
+ revalidatePath("/admin/finance");
+ redirect("/admin/finance?webhookRetried="+encodeURIComponent(String(data?.result??"processed")));
+}
