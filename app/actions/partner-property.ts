@@ -29,8 +29,11 @@ export async function updatePartnerProperty(fd: FormData) {
   const name=val(fd,"name"), address=val(fd,"address"), city=val(fd,"city"), state=val(fd,"state"), pincode=val(fd,"pincode"), description=val(fd,"description"), locality=val(fd,"locality"), checkIn=val(fd,"check_in_notes"), cancellation=val(fd,"cancellation_policy");
   if(name.length<3||address.length<8||city.length<2||state.length<2||(pincode && !/^[1-9][0-9]{5}$/.test(pincode))) redirect("/partner/dashboard?error=Enter%20valid%20property%20details%20and%206-digit%20PIN%20code");
   const {supabase,hotelId}=await ownerContext();
-  const {error}=await supabase.from("hotels").update({name,address,city,state,pincode:pincode||null,locality:locality||null,description:description||null,check_in_notes:checkIn||null,cancellation_policy:cancellation||null}).eq("id",hotelId);
-  if(error) redirect("/partner/dashboard?error=Property%20details%20could%20not%20be%20saved");
+  const {error}=await supabase.rpc("partner_update_approved_hotel_profile",{
+    p_hotel_id:hotelId,p_name:name,p_address:address,p_locality:locality,p_city:city,p_state:state,
+    p_pincode:pincode,p_description:description,p_check_in_notes:checkIn,p_cancellation_policy:cancellation,
+  });
+  if(error) redirect("/partner/dashboard?error="+encodeURIComponent(error.message));
   redirect("/partner/dashboard?saved=profile");
 }
 
