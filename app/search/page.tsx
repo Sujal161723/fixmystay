@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { createBookingHold } from "@/app/actions/booking";
+import { SavedGuestFields } from "@/app/components/saved-guest-fields";
 
 type SearchParams = { city?: string; check_in?: string; duration?: string; error?: string };
 type AvailableRoom = { room_id: string; rate_plan_id: string; hotel_id: string; hotel_name: string; locality: string | null; city: string; room_category_name: string; max_guests: number; rate_label: string; duration_minutes: number; price_paise: number };
@@ -19,7 +20,9 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
   const checkIn = indiaIso(checkInInput);
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
-  const signedIn = Boolean(claims?.claims?.sub);
+  const userId = claims?.claims?.sub;
+  const signedIn = Boolean(userId);
+  const { data: savedGuests } = userId ? await supabase.from("customer_saved_guests").select("id,full_name,phone").eq("customer_user_id", userId).order("created_at", { ascending: false }) : { data: [] };
 
   let rooms: AvailableRoom[] = [];
   let searchError = params.error ?? "";
