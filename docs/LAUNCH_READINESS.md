@@ -126,3 +126,11 @@ This checkpoint supersedes the older CI and migration statements above.
 
 ### Release gate
 A green CI build is necessary but is not production launch approval. Keep public paid bookings disabled until Vercel hosting, real staging inventory, payment/refund/payout tests, invoice/email checks and business/finance sign-off are complete.
+
+
+### Supabase advisor checkpoint — 1 January 2027
+- Latest critical-severity security advisor query returned no findings.
+- Warning-level security checks report one anonymous-executable SECURITY DEFINER function: `public_search_available_rooms`. Its current implementation returns only approved public listing/room/rate availability fields and validates destination, future check-in and duration; this is the intended unauthenticated customer search path. Keep it under review as a deliberately public RPC.
+- Supabase Auth leaked-password protection is currently disabled and must be enabled in the Auth security settings before public launch.
+- The advisor reports 90 authenticated-executable SECURITY DEFINER functions. These must be reviewed function-by-function for internal role/ownership checks; do not bulk-revoke grants because many are intended RPC entry points with authorization inside the function.
+- Performance advisor reports multiple permissive RLS policies on 40 table/action combinations. These are performance/maintainability warnings, not proof of data exposure; review and consolidate only where policy semantics remain unchanged.
