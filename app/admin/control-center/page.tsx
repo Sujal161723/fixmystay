@@ -37,6 +37,7 @@ export default async function SuperadminControlCenter(){
  const modules=[
   {name:"Hotels & properties",desc:"Listings, profile, inventory and pricing",href:"/admin/hotels",icon:"⌂",count:String(hotels.length),tone:"violet"},
   {name:"Partner verification",desc:"Property-wise KYC completeness and review workload",href:"/admin/partner-verification",icon:"▣",count:String(kycR.count??0)+" pending docs",tone:"amber"},
+  {name:"Partner onboarding",desc:"Applications, KYC readiness, inventory setup and approval pipeline",href:"/admin/partner-onboarding",icon:"◷",count:"Onboarding pipeline",tone:"blue"},
   {name:"Partner GST & tax",desc:"Review partner PAN, GSTIN and billing identity",href:"/admin/partner-tax",icon:"₹",count:"Tax compliance",tone:"green"},
   {name:"GST document compliance",desc:"Partner tax profile completeness and follow-up queue",href:"/admin/tax-compliance",icon:"✓",count:"Compliance queue",tone:"green"},
   {name:"Commission GST invoices",desc:"Configure supplier GST details and commission tax invoice settings",href:"/admin/tax-invoice-settings",icon:"₹",count:"Invoice engine",tone:"green"},
