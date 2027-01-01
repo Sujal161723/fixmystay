@@ -85,8 +85,7 @@ export default async function HotelDetailPage({ params, searchParams }: { params
                   <input type="hidden" name="hotel_id" value={hotel.id}/><input type="hidden" name="rate_plan_id" value={rate.id}/><input type="hidden" name="return_to" value={`/hotels/${hotel.id}?check_in=${encodeURIComponent(checkIn)}&duration=${query.duration ?? ""}`}/>
                   <label>Room<select name="room_id" required defaultValue=""><option value="" disabled>Select a room</option>{rateRooms.map(room => <option key={room.id} value={room.id}>Room {room.room_code}</option>)}</select></label>
                   <label>Check-in (India time)<input type="datetime-local" name="check_in" defaultValue={checkIn} required/></label>
-                  <label>Guest name<input name="guest_name" required minLength={2}/></label>
-                  <label>Mobile number<input name="guest_phone" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required/></label>
+                  <SavedGuestFields guests={savedGuests ?? []}/>
                   <button type="submit" disabled={!rateRooms.length}>Check and hold room</button>
                   {!rateRooms.length && <small>No rooms available for this check-in and rate.</small>}
                 </form>
