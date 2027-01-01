@@ -37,3 +37,15 @@ test("cancellation refunds are idempotent and partial refunds remain manual-revi
   assert.match(refundMigration, /duplicate_event/i);
   assert.match(lateRefundMigration, /p_refund_amount_paise\s*<>\s*v_attempt\.amount_paise/i);
 });
+
+const reassignmentMigration = await readFile(new URL("../supabase/migrations/20270103214000_harden_booking_room_reassignment.sql", import.meta.url), "utf8");
+
+test("partner and admin room reassignment reject stale holds and lock rooms deterministically", () => {
+  assert.equal((reassignmentMigration.match(/Expired booking holds cannot be reassigned/g) ?? []).length, 2);
+  assert.equal((reassignmentMigration.match(/order by r\.id\s+for update/gi) ?? []).length, 2);
+  assert.match(reassignmentMigration, /partner_reassign_booking_room/i);
+  assert.match(reassignmentMigration, /admin_reassign_booking_room/i);
+  assert.match(reassignmentMigration, /revoke all on function public\.partner_reassign_booking_room/i);
+  assert.match(reassignmentMigration, /revoke all on function public\.admin_reassign_booking_room/i);
+  assert.match(reassignmentMigration, /when exclusion_violation/i);
+});
