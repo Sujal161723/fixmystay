@@ -31,17 +31,25 @@ Deno.serve(async(req:Request)=>{
   const bytes=await pdf.save();path=invoiceId+"/commission-invoice.pdf";
   const {error:upErr}=await admin.storage.from("partner-invoices").upload(path,bytes,{contentType:"application/pdf",upsert:true});
   if(upErr)return Response.json({error:"PDF storage failed: "+upErr.message},{status:500,headers:cors});
-  await admin.from("partner_commission_invoices").update({pdf_storage_path:path,status:"pdf_ready",updated_at:new Date().toISOString()}).eq("id",invoiceId);
+  const {error:saveErr}=await admin.from("partner_commission_invoices").update({pdf_storage_path:path,status:"pdf_ready",updated_at:new Date().toISOString()}).eq("id",invoiceId);
+  if(saveErr){await admin.storage.from("partner-invoices").remove([path]);return Response.json({error:"Invoice record could not be updated after PDF generation."},{status:500,headers:cors});}
  }
  const {data:hotel}=await admin.from("hotels").select("owner_user_id,name").eq("id",(await admin.from("partner_commission_invoices").select("hotel_id").eq("id",invoiceId).single()).data?.hotel_id??"").maybeSingle();
  if(hotel&&!existing?.email_queued_at){
   const link=Deno.env.get("SITE_URL")??"https://fixmystay.in";
-  const {data:notice}=await admin.from("user_notifications").insert({user_id:user.id,notification_type:"payment_invoice",title:"Your FIXMYSTAY commission GST invoice is ready",body:"Your commission tax invoice "+row.invoice_number+" for "+hotel.name+" is ready. Open the Partner portal: "+link+"/partner/invoices/"+invoiceId}).select("id").single();
+  const title="Your FIXMYSTAY commission GST invoice is ready";
+  const bodyText="Your commission tax invoice "+row.invoice_number+" for "+hotel.name+" is ready. Open the Partner portal: "+link+"/partner/invoices/"+invoiceId;
+  const {data:priorNotice}=await admin.from("user_notifications").select("id").eq("user_id",user.id).eq("notification_type","payment_invoice").eq("title",title).eq("body",bodyText).maybeSingle();
+  const notice=priorNotice??(await admin.from("user_notifications").insert({user_id:user.id,notification_type:"payment_invoice",title,body:bodyText}).select("id").single()).data;
   if(notice?.id){
    const {data:queued}=await admin.from("notification_email_outbox").select("id").eq("notification_id",notice.id).maybeSingle();
-   const dispatchSecret=Deno.env.get("EMAIL_DISPATCH_SECRET");
-   if(queued?.id&&dispatchSecret){try{await fetch(url+"/functions/v1/notification-email-dispatch",{method:"POST",headers:{"Content-Type":"application/json","x-dispatch-secret":dispatchSecret},body:"{}",signal:AbortSignal.timeout(20000)});}catch(_err){/* queued email remains available for the next dispatcher run */}}
-   await admin.from("partner_commission_invoices").update({status:queued?.id?"email_queued":"pdf_ready",email_queued_at:new Date().toISOString()}).eq("id",invoiceId);
+   if(queued?.id){
+    const dispatchSecret=Deno.env.get("EMAIL_DISPATCH_SECRET");
+    if(dispatchSecret){try{await fetch(url+"/functions/v1/notification-email-dispatch",{method:"POST",headers:{"Content-Type":"application/json","x-dispatch-secret":dispatchSecret},body:"{}",signal:AbortSignal.timeout(20000)});}catch(_err){/* queued email remains available for the next dispatcher run */}}
+    await admin.from("partner_commission_invoices").update({status:"email_queued",email_queued_at:new Date().toISOString()}).eq("id",invoiceId);
+   }else{
+    await admin.from("partner_commission_invoices").update({status:"pdf_ready"}).eq("id",invoiceId);
+   }
   }
  }
  const {data:signed,error:signedErr}=await admin.storage.from("partner-invoices").createSignedUrl(path!,300);
