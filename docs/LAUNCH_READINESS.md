@@ -60,3 +60,34 @@ Current connected database snapshot: 0 hotels, 0 rooms, 0 bookings, 0 payment at
 ## Release decision
 
 Do not accept public paid bookings until sections 1–6 have evidence attached and an owner has signed off. The repository can be code-complete while the service is not operationally launch-ready; these are separate milestones.
+
+
+## Current verification snapshot — 1 January 2027
+
+This section supersedes older CI/run references above where they conflict.
+
+### Completed in the latest inventory security pass
+- Admin room/category/rate-plan create and update paths use the atomic `admin_mutate_inventory` RPC, which authorizes Super Admin and writes its audit event in the same transaction.
+- Partner category, room and rate-plan creation use the owner-scoped `partner_create_inventory_item` RPC with atomic audit logging.
+- Partner category amenity changes use `partner_update_room_category_amenities`, with owner/property checks and atomic audit logging.
+- Direct INSERT, UPDATE, DELETE and TRUNCATE privileges on `room_categories`, `rooms` and `rate_plans` have been revoked from `anon` and `authenticated`; partner-owner ALL policies were removed. Reads remain governed by existing SELECT policies. Supported mutations must go through guarded RPCs.
+- Live database privilege verification returned no remaining anon/authenticated DML or TRUNCATE grants on those three inventory tables.
+- Partner room inventory block create/release now writes audit events atomically.
+
+### Verified blockers — do not mark launch-ready
+- Latest GitHub Actions run #693 is still in progress; no green result has been confirmed for the newest commit.
+- Connected Supabase project is ACTIVE_HEALTHY in Mumbai.
+- Live database currently has 0 hotels, 0 rooms, 0 bookings, 0 payment attempts and 0 hotel payouts. A real customer/partner booking and settlement journey cannot be executed without staging fixtures.
+- The connected Vercel team currently reports no linked projects and no deployments. Production hosting/domain configuration is therefore not verified in this connected Vercel account.
+- The deployed Supabase Edge Function list currently does not include `razorpayx-payout-transfer`, although source exists in the repository. It must be deployed after its required RazorpayX configuration is safely supplied and verified.
+- Razorpay Test Mode, refund webhooks, Resend email delivery and RazorpayX payout provider calls remain unverified against real provider test credentials.
+- A queued email, active Edge Function or successful SQL migration is not proof of provider delivery or a completed payout.
+
+### Required release evidence
+1. CI run #693 and the follow-up run for this snapshot must complete successfully.
+2. Create an isolated staging hotel, partner owner, customer, KYC/tax/bank profile, room inventory and rate plan.
+3. Run customer booking hold, concurrent booking, checkout, cancellation and refund flows against disposable staging records.
+4. Deploy and test the RazorpayX payout transfer Edge Function in provider test mode; reconcile every terminal and non-terminal payout state.
+5. Verify GST invoice/credit-note PDF contents and private access, and deliver emails to controlled inboxes.
+6. Link the intended Vercel project to this repository, configure environment variables and domain/auth redirects, and verify production deployment and operational controls.
+7. Obtain finance, support and business sign-off before enabling public paid bookings.
