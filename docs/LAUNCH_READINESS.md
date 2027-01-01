@@ -164,3 +164,11 @@ A green CI build is necessary but is not production launch approval. Keep public
 - All 50 current public base tables are owned by `postgres`; postgres-owned future public tables also have TRUNCATE removed from their default privileges.
 - The platform-owned `supabase_admin` default ACL cannot be changed from the connected `postgres` role (permission denied). Current public tables are all postgres-owned and secured; if a future public table is created by `supabase_admin`, recheck its effective TRUNCATE privileges and revoke them before exposing it through the API.
 - Added `tests/public-truncate-privileges.test.mjs` to the smoke-test suite to guard the migration contract.
+
+
+### CI and privilege verification — latest
+- GitHub Actions run #725 passed on commit `1741317d931ff74d2824af63000295d649eb82a0`: ESLint, all Razorpay/RazorpayX security tests including the new payout-transfer tests, TypeScript, production build, production-server startup, Customer/Partner/Admin smoke tests, and integration-test syntax validation.
+- Run: https://github.com/Sujal161723/fixmystay/actions/runs/53130224648
+- Live Supabase confirms migration ledger version `20270101111011` is applied.
+- Live privilege check: 50 public base tables, 0 with RLS disabled, 0 with effective TRUNCATE for `anon`, and 0 with effective TRUNCATE for `authenticated`.
+- All 50 current public base tables are owned by `postgres`; postgres default privileges now omit TRUNCATE for API roles.
