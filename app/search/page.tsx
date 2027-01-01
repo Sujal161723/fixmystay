@@ -7,9 +7,27 @@ type SearchParams = { city?: string; check_in?: string; duration?: string; error
 type AvailableRoom = { room_id: string; rate_plan_id: string; hotel_id: string; hotel_name: string; locality: string | null; city: string; room_category_name: string; max_guests: number; rate_label: string; duration_minutes: number; price_paise: number };
 
 function indiaIso(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value)) return null;
-  const d = new Date(value + ":00+05:30");
-  return Number.isNaN(d.getTime()) ? null : d.toISOString();
+  const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return null;
+
+  const [, yearText, monthText, dayText, hourText, minuteText] = match;
+  const year = Number(yearText);
+  const month = Number(monthText);
+  const day = Number(dayText);
+  const hour = Number(hourText);
+  const minute = Number(minuteText);
+  const calendarDate = new Date(Date.UTC(year, month - 1, day, hour, minute));
+
+  if (
+    calendarDate.getUTCFullYear() !== year ||
+    calendarDate.getUTCMonth() !== month - 1 ||
+    calendarDate.getUTCDate() !== day ||
+    hour > 23 ||
+    minute > 59
+  ) return null;
+
+  const date = new Date(value + ":00+05:30");
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
 }
 
 export default async function SearchPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
