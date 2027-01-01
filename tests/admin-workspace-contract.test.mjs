@@ -8,6 +8,9 @@ const bookings = await readFile(new URL("../app/admin/bookings/page.tsx", import
 const finance = await readFile(new URL("../app/admin/finance/page.tsx", import.meta.url), "utf8");
 const customers = await readFile(new URL("../app/admin/customers/page.tsx", import.meta.url), "utf8");
 const support = await readFile(new URL("../app/admin/support/page.tsx", import.meta.url), "utf8");
+const cancellations = await readFile(new URL("../app/admin/cancellations/page.tsx", import.meta.url), "utf8");
+const reviews = await readFile(new URL("../app/admin/reviews/page.tsx", import.meta.url), "utf8");
+const staff = await readFile(new URL("../app/admin/staff/page.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("shared admin workspace provides navigation, search, notifications and sign out", () => {
@@ -41,6 +44,16 @@ test("customer and support modules use shared workspace without removing operati
   assert.ok(support.includes('AdminWorkspaceShell active="/admin/support"'));
   assert.match(support, /updateSupportTicket/);
   assert.match(support, /addSupportTicketMessage/);
+});
+
+test("cancellations, reviews and staff use shared shell and retain admin actions", () => {
+  assert.ok(cancellations.includes('AdminWorkspaceShell active="/admin/cancellations"'));
+  for (const action of ["prepareCancellationRefund", "dispatchCancellationRefund", "reconcileCancellationRefund", "prepareFailedRefundRetry"]) assert.ok(cancellations.includes(action));
+  assert.ok(reviews.includes('AdminWorkspaceShell active="/admin/reviews"'));
+  assert.ok(reviews.includes("moderateHotelReview"));
+  assert.ok(staff.includes('AdminWorkspaceShell active="/admin/staff"'));
+  assert.ok(staff.includes("assignStaffRole"));
+  assert.ok(staff.includes("revokeStaffRole"));
 });
 
 test("shared admin module styles are responsive", () => {
