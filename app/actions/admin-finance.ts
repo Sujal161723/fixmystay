@@ -116,3 +116,28 @@ export async function dispatchCancellationRefund(formData: FormData) {
   revalidatePath("/admin/finance");
   redirect("/admin/cancellations?dispatched=1");
 }
+
+
+export async function reconcileCancellationRefund(formData: FormData) {
+  const operationId = String(formData.get("refund_operation_id") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(operationId)) {
+    redirect("/admin/cancellations?error=Invalid%20refund%20operation");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles")
+    .select("user_id").eq("user_id", userId).eq("role", "super_admin")
+    .is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
+
+  const { data, error } = await supabase.functions.invoke("razorpay-payments/reconcile-refund", {
+    body: { refund_operation_id: operationId },
+  });
+  if (error) redirect("/admin/cancellations?error=" + encodeURIComponent(error.message || "Refund reconciliation failed"));
+  if (data?.error) redirect("/admin/cancellations?error=" + encodeURIComponent(String(data.error)));
+  revalidatePath("/admin/cancellations");
+  revalidatePath("/admin/finance");
+  redirect("/admin/cancellations?reconciled=" + encodeURIComponent(String(data?.provider_status ?? "pending")));
+}
