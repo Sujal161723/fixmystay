@@ -123,3 +123,12 @@ test("partner invoice and credit-note detail pages retain property context", asy
   assert.ok(page.includes('from("hotels").select("name,status")'));
  }
 });
+
+
+test("paid partner payouts expose idempotent commission invoice action", async () => {
+ const payouts = await readFile(new URL("../app/partner/payouts/page.tsx", import.meta.url), "utf8");
+ assert.ok(payouts.includes("generatePartnerCommissionInvoice"));
+ assert.ok(payouts.includes('p.status==="paid"'));
+ assert.ok(payouts.includes('name="payout_id"'));
+ assert.ok(payouts.includes('invoiceByPayout.has(p.id)'));
+});
