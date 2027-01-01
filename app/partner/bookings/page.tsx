@@ -92,9 +92,9 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
       </section>
       {(error || pageError) && <p className="auth-error">{(error || pageError)?.message}</p>}
       <section className="partner-panel" style={{ marginTop: 16 }}>
-        <div className="panel-heading"><h2>Reservations ({total})</h2><p>Page {page} of {totalPages} · {bookings?.length ?? 0} shown</p></div>
+        <div className="panel-heading"><h2>Reservations ({total})</h2><p>Page {page} of {totalPages} · {pageBookings?.length ?? 0} shown</p></div>
         <div className="partner-list">
-          {(bookings ?? []).map((b) => {
+          {(pageBookings ?? []).map((b) => {
             const candidates = readyRooms.filter((r) => r.id !== b.room_id);
             return <article className="partner-list-row booking-row" key={b.id}>
               <div>
@@ -113,7 +113,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
               </div>
             </article>;
           })}
-          {!bookings?.length && <p className="empty-note">No bookings found for these filters.</p>}
+          {!pageBookings?.length && <p className="empty-note">No bookings found for these filters.</p>}
         </div>
         <div className="partner-actions" style={{marginTop:16,alignItems:"center"}}>
           {page > 1 && <Link className="text-link" href={queryString(page - 1)}>← Previous</Link>}
