@@ -55,8 +55,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
 
   return <PartnerWorkspaceShell active="/partner/dashboard" hotelName={hotel.name} hotelStatus={status}>
       <div className="partner-content">
-        <div className="partner-heading"><div><p className="auth-kicker">PROPERTY OPERATIONS</p><h1>{hotel.name}</h1><p>{hotel.city} · Property management workspace</p></div><span className={approved ? "status-pill approved" : "status-pill"}>{status}</span>{approved && <Link className="partner-signout" href={`/hotels/${hotel.id}`} target="_blank">Preview customer listing ↗</Link>}</div>
-        
+          
       <div className="partner-heading"><div><p className="auth-kicker">PROPERTY OPERATIONS</p><h1>{hotel.name}</h1><p>{hotel.city} · Property management workspace</p></div><span className={approved ? "status-pill approved" : "status-pill"}>{status}</span>{approved && <Link className="partner-signout" href={`/hotels/${hotel.id}`} target="_blank">Preview customer listing ↗</Link>}</div>
       {submitted === "1" && <p className="auth-success">Your property application was submitted for review.</p>}
       {saved && <p className="auth-success">{saved === "category" ? "Room category added." : saved === "room" ? "Physical room added." : saved === "rate" ? "Rate plan saved." : saved === "assignment" ? "Booking room reassigned." : saved === "checkin" ? "Guest checked in. Identity verification was logged." : saved === "checkout" ? "Guest checked out. Housekeeping can now process the room." : saved === "profile" ? "Property profile updated." : saved === "amenities" ? "Room amenities updated." : saved === "photo_deleted" ? "Photo deleted." : saved === "photo" ? "Photo settings saved." : "Housekeeping status updated."}</p>}
