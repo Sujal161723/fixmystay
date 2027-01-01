@@ -10,7 +10,7 @@ const migration = await readFile(
   "utf8",
 );
 const boundedMigration = await readFile(
-  new URL("../supabase/migrations/20270101111500_bound_public_room_availability_search.sql", import.meta.url),
+  new URL("../supabase/migrations/20270101111610_bound_public_room_availability_search.sql", import.meta.url),
   "utf8",
 );
 
