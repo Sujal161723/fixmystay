@@ -16,12 +16,13 @@ export default async function AdminCancellations({ searchParams }: { searchParam
     .eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).maybeSingle();
   if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
 
-  const [{ data: requests, error: requestError }, { data: operations, error: operationError }] = await Promise.all([
+  const [{ data: requests, error: requestError }, { data: operations, error: operationError }, { data: attemptHistory, error: historyError }] = await Promise.all([
     supabase.from("booking_cancellation_requests")
       .select("id,booking_id,hotel_id,reason,status,partner_note,created_at")
       .in("status", ["requested", "under_review", "approved_pending_refund", "rejected", "completed"])
       .order("created_at", { ascending: false }).limit(100),
     supabase.rpc("admin_list_refund_operations"),
+    supabase.rpc("admin_list_refund_attempt_history"),
   ]);
 
   const bookingIds = [...new Set((requests ?? []).map(r => r.booking_id))];
@@ -79,6 +80,19 @@ export default async function AdminCancellations({ searchParams }: { searchParam
             </article>
           )}
           {!operations?.length && !operationError && <p className="empty-note">No refund operations have been prepared.</p>}
+        </div>
+      </section>
+      <section className="partner-panel" style={{ marginTop: 16 }}>
+        <div className="panel-heading"><div><h2>Previous refund attempts ({attemptHistory?.length ?? 0})</h2><p>Immutable provider references and idempotency keys retained from failed attempts. Current retry state remains in the operations list above.</p></div></div>
+        {historyError && <p className="auth-error">Refund attempt history could not be loaded.</p>}
+        <div className="partner-list">
+          {(attemptHistory ?? []).map((attempt: {id:string;refund_operation_id:string;provider_refund_id:string;idempotency_key:string;amount_paise:number;status:string;recorded_at:string;booking_code:string;hotel_name:string}) =>
+            <article className="partner-list-row" key={attempt.id}>
+              <div><strong>{attempt.booking_code} · {attempt.hotel_name}</strong><small>Previous Razorpay refund: {attempt.provider_refund_id}</small><small>Idempotency key: {attempt.idempotency_key}</small><small>Recorded: {new Date(attempt.recorded_at).toLocaleString("en-IN")}</small></div>
+              <div className="booking-ops"><span className="booking-status booking-failed">{attempt.status.replace(/_/g, " ")}</span><strong>{money(Number(attempt.amount_paise))}</strong></div>
+            </article>
+          )}
+          {!attemptHistory?.length && !historyError && <p className="empty-note">No previous retry attempts have been recorded.</p>}
         </div>
       </section>
     </div>
