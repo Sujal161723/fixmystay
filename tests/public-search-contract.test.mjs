@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const searchPage = await readFile(new URL("../app/search/page.tsx", import.meta.url), "utf8");
+const authActions = await readFile(new URL("../app/actions/auth.ts", import.meta.url), "utf8");
 const migration = await readFile(
   new URL("../supabase/migrations/20270102001000_add_read_only_public_room_availability_search.sql", import.meta.url),
   "utf8",
@@ -22,4 +23,10 @@ test("public availability RPC is read-only and exposes only approved available i
   assert.match(migration, /not exists\s*\([\s\S]*public\.bookings/i);
   assert.match(migration, /not exists\s*\([\s\S]*public\.room_inventory_blocks/i);
   assert.doesNotMatch(migration, /\b(insert|update|delete|truncate)\s+public\./i);
+});
+
+
+test("hotel application validates real mobile and PIN digit strings", () => {
+  assert.ok(authActions.includes(String.raw\`!/^[6-9]\\d{9}$/.test(phone)\`));
+  assert.ok(authActions.includes(String.raw\`!/^\\d{6}$/.test(pincode)\`));
 });
