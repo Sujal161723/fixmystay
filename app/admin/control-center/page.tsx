@@ -59,9 +59,9 @@ export default async function SuperadminControlCenter() {
   const confirmedToday = today.filter(b => ["confirmed", "checked_in", "checked_out"].includes(b.status));
   const revenueToday = confirmedToday.reduce((sum, b) => sum + Number(b.total_amount_paise), 0);
   const readyRooms = rooms.filter(r => ["ready", "available"].includes(r.operational_status)).length;
+  const occupiedRooms = rooms.filter(r => r.operational_status === "occupied").length;
   const occupancyRate = rooms.length ? Math.round(occupiedRooms / rooms.length * 100) : 0;
   const cleanReadyRate = rooms.length ? Math.round(readyRooms / rooms.length * 100) : 0;
-  const occupiedRooms = rooms.filter(r => r.operational_status === "occupied").length;
   const cleaningRooms = rooms.filter(r => r.operational_status === "cleaning").length;
   const maintenanceRooms = rooms.filter(r => r.operational_status === "maintenance").length;
   const openPayout = payouts.reduce((sum, p) => sum + Number(p.net_payable_paise), 0);
