@@ -207,3 +207,12 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Added `tests/admin-auth-contract.test.mjs` and included it in `npm run test:smoke` to protect the login and page-level role checks.
 - The current login visual is a centered restricted-access form using the existing FIXMYSTAY brand styles. No approved reference screenshot/design URL was present in the retrieved project context, so visual parity with a separate desired design is not yet verified.
 - CI #737 was triggered for the admin role hardening and contract test; await its final result before calling this change validated.
+
+
+### Super Admin dashboard redesign — 1 January 2027
+- Reworked `/admin/control-center` to follow the supplied hotel-management dashboard reference: dark navy persistent navigation, light FIXMYSTAY-branded workspace, global booking/guest search, notifications link, date context, KPI row, seven-day booking/revenue chart, room status panel, recent-bookings table, housekeeping status summary, today's arrivals, and operations queue.
+- Retained FIXMYSTAY green as the brand accent; the sample's hotel-specific name, users, values and mock records were not copied.
+- Dashboard metrics are sourced from live Supabase queries only. Booking/revenue bars, room operational states, arrivals/departures and support/KYC/payout queue figures are calculated from returned records. Empty production data therefore displays zero/empty states, not sample values.
+- Added responsive layouts for smaller screens.
+- Changed successful Super Admin login destination to `/admin/control-center`; legacy `/admin/dashboard` now redirects there.
+- Added dashboard contract tests and included them in the smoke suite. CI #750 is queued for the latest commit; implementation is not yet CI-verified or deployed to Vercel.
