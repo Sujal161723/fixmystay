@@ -150,3 +150,17 @@ test("KYC review RPC enforces Super Admin, pending-only decisions and atomic aud
   assert.match(kycReviewMigration, /revoke update on table public\.hotel_kyc_documents from anon, authenticated/i);
   assert.match(kycReviewMigration, /grant execute[\s\S]*to authenticated/i);
 });
+
+const partnerAvailabilityAction = await readFile(new URL("../app/actions/partner-availability.ts", import.meta.url), "utf8");
+const roomInventoryBlockMigration = await readFile(new URL("../supabase/migrations/20270103213000_secure_partner_room_inventory_block_mutations.sql", import.meta.url), "utf8");
+
+test("partner room inventory block RPCs require approved property access and validate reason length", () => {
+  assert.match(partnerAvailabilityAction, /rpc\("partner_create_room_inventory_block"/);
+  assert.match(partnerAvailabilityAction, /rpc\("partner_release_room_inventory_block"/);
+  assert.match(roomInventoryBlockMigration, /h\.status\s*=\s*'approved'/i);
+  assert.match(roomInventoryBlockMigration, /length\(btrim\(coalesce\(p_reason,''\)\)\)\s+not between 3 and 300/i);
+  assert.match(roomInventoryBlockMigration, /room_inventory_blocks/);
+  assert.match(roomInventoryBlockMigration, /set search_path\s*=\s*''/i);
+  assert.match(roomInventoryBlockMigration, /revoke all on function public\.partner_create_room_inventory_block/i);
+  assert.match(roomInventoryBlockMigration, /grant execute[\s\S]*to authenticated/i);
+});
