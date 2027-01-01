@@ -179,5 +179,13 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Reviewed the live function: it returns only approved hotels, active/ready rooms, active categories/rates, and excludes overlapping confirmed/check-in bookings, live holds and inventory blocks. It has an empty search_path and no write operations. Public execution is required for the unauthenticated customer search page, so the grant was retained rather than breaking search.
 - Added a strict destination length range (2–80 characters) and a maximum of 100 returned room options to bound anonymous enumeration.
 - Applied migration `20270101111500_bound_public_room_availability_search` live. Verified the deployed function retains SECURITY DEFINER with empty search_path and the intended anon/authenticated execute grants.
-- Added regression assertions to `tests/public-search-contract.test.mjs`. CI run #728 is queued; the prior run #726 passed.
+- Added regression assertions to `tests/public-search-contract.test.mjs`. GitHub Actions run #729 passed on commit `483e872a150aaaf58a12cd46d2c207092ea20fae`, including lint, Deno checks, payment/payout security tests, TypeScript, production build, and all portal smoke tests.
+- Run: https://github.com/Sujal161723/fixmystay/actions/runs/53130790462
 - Supabase security audit also reports leaked-password protection disabled. The connected Supabase tools do not expose the Auth password-security project setting, so this remains a dashboard-level action and has not been claimed as enabled.
+
+
+### Supabase advisor review — 1 January 2027
+- Rechecked the live security advisor after the public search hardening. The one anonymous SECURITY DEFINER warning is the intentionally public, read-only availability search described above; its input and result limits are now enforced.
+- The advisor reports 15 RLS-enabled tables with no policies. Verified all 15 have no effective SELECT, INSERT or UPDATE grants for either `anon` or `authenticated`; these are intentionally closed internal finance, webhook, recovery and inventory tables, not public-data exposure.
+- The advisor reports 90 authenticated-callable SECURITY DEFINER functions. Live definition audit found 83 with a direct `auth.uid()` check, 10 also delegate partner ownership/staff checks to `private.is_hotel_partner`, and no other function lacking either guard. The one separate public search RPC is intentionally public and read-only.
+- Leaked-password protection remains disabled and requires the Supabase Auth dashboard setting to be enabled by an authorized project administrator.
