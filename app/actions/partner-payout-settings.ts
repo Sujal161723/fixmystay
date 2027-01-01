@@ -24,3 +24,20 @@ export async function submitPayoutBankProfile(formData: FormData) {
  revalidatePath("/partner/payout-settings");
  redirect("/partner/payout-settings?submitted=1");
 }
+
+export async function createRazorpayXBeneficiary(formData: FormData) {
+ const accountNumber = String(formData.get("account_number") ?? "").trim();
+ const contactPhone = String(formData.get("contact_phone") ?? "").replace(/\\D/g, "");
+ if (!/^[A-Za-z0-9]{5,35}$/.test(accountNumber) || !/^\\d{10}$/.test(contactPhone)) {
+  redirect("/partner/payout-settings?error=Enter%20a%20valid%20account%20number%20and%2010-digit%20phone");
+ }
+ const supabase = await createClient();
+ const { data: claims, error: authError } = await supabase.auth.getClaims();
+ if (authError || !claims?.claims?.sub) redirect("/partner/login");
+ const { data, error } = await supabase.functions.invoke("razorpayx-beneficiary", {
+  body: { account_number: accountNumber, contact_phone: contactPhone },
+ });
+ if (error || !data?.created) redirect("/partner/payout-settings?error=" + encodeURIComponent(data?.error ?? error?.message ?? "Beneficiary creation failed"));
+ revalidatePath("/partner/payout-settings");
+ redirect("/partner/payout-settings?beneficiary=created");
+}
