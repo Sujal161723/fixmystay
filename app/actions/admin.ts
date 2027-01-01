@@ -87,8 +87,8 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
     }
   }
   const update = status === "approved"
-    ? { status, verified_at: new Date().toISOString() }
-    : { status };
+    ? { status, verified_at: new Date().toISOString(), partner_review_note: null }
+    : { status, partner_review_note: status === "rejected" ? reviewNote : null };
   const { error } = await supabase.from("hotels").update(update).eq("id", hotelId);
   if (error) redirect("/admin/dashboard?error=Hotel%20status%20could%20not%20be%20updated");
   await supabase.from("admin_audit_logs").insert({
