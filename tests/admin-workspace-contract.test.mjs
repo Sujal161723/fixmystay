@@ -4,6 +4,7 @@ import test from "node:test";
 
 const shell = await readFile(new URL("../components/admin/admin-workspace-shell.tsx", import.meta.url), "utf8");
 const hotels = await readFile(new URL("../app/admin/hotels/page.tsx", import.meta.url), "utf8");
+const bookings = await readFile(new URL("../app/admin/bookings/page.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("shared admin workspace provides navigation, search, notifications and sign out", () => {
@@ -18,6 +19,12 @@ test("hotel directory remains Super Admin protected and uses live hotel records"
   assert.match(hotels, /from\("hotels"\)/);
   assert.match(hotels, /AdminWorkspaceShell active="\/admin\/hotels"/);
   assert.match(hotels, /No properties match these filters/);
+});
+
+test("booking operations uses the shared shell and retains booking actions", () => {
+  assert.match(bookings, /AdminWorkspaceShell active="\\/admin\\/bookings"/);
+  assert.match(bookings, /adminReassignBookingRoom/);
+  assert.match(bookings, /approveCancellationAndIssueRefund/);
 });
 
 test("shared admin module styles are responsive", () => {
