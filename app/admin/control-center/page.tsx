@@ -45,6 +45,7 @@ export default async function SuperadminControlCenter(){
   {name:"Onboarding timeline",desc:"Application, KYC, review and partner correction history",href:"/admin/onboarding-timeline",icon:"◷",count:"Partner lifecycle",tone:"blue"},
   {name:"Audit log",desc:"Read-only history of recorded admin actions",href:"/admin/audit-logs",icon:"≡",count:"Security history",tone:"slate"},
   {name:"Booking operations",desc:"Bookings, rooms and customer stays",href:"/admin/bookings",icon:"▤",count:String(bookings.length)+" recent",tone:"blue"},
+  {name:"Payment reconciliation",desc:"Late captures, closed-booking orders and payment exceptions",href:"/admin/payment-reconciliation",icon:"₹",count:"Exception queue",tone:"rose"},
   {name:"Finance & payouts",desc:"Ledger, settlements and reconciliation",href:"/admin/finance",icon:"₹",count:money(pendingPayout),tone:"green"},
   {name:"GST reconciliation",desc:"Monthly commission invoices, credit notes and missing document checks",href:"/admin/gst-reconciliation",icon:"₹",count:"Tax reporting",tone:"green"},
   {name:"Cancellation & refunds",desc:"Customer cancellation decisions and refund operations",href:"/admin/cancellations",icon:"↩",count:"Refund control",tone:"rose"},
@@ -68,6 +69,7 @@ export default async function SuperadminControlCenter(){
    <Link className="admin-nav" href="/admin/onboarding-timeline"><span>◷</span>Onboarding timeline</Link>
    <Link className="admin-nav" href="/admin/audit-logs"><span>≡</span>Audit log</Link>
    <Link className="admin-nav" href="/admin/bookings"><span>▤</span>Bookings</Link>
+   <Link className="admin-nav" href="/admin/payment-reconciliation"><span>₹</span>Payment reconciliation</Link>
    <Link className="admin-nav" href="/admin/finance"><span>₹</span>Finance & payouts</Link>
    <Link className="admin-nav" href="/admin/cancellations"><span>↩</span>Cancellation & refunds</Link>
    <Link className="admin-nav" href="/admin/support"><span>◉</span>Support desk</Link>
