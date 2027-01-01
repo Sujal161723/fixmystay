@@ -85,65 +85,17 @@ export async function updateRoomOperationalStatus(formData: FormData) {
 
   const supabase = await createClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
-  const userId = claims?.claims?.sub;
-  if (authError || !userId) redirect("/partner/login");
+  if (authError || !claims?.claims?.sub) redirect("/partner/login");
 
-  const { data: room } = await supabase.from("rooms")
-    .select("id,hotel_id,operational_status").eq("id", roomId).maybeSingle();
-  if (!room) redirect("/partner/dashboard?error=Room%20not%20found%20or%20access%20denied");
-
-  const { data: hotel } = await supabase.from("hotels")
-    .select("id,status,owner_user_id").eq("id", room.hotel_id).maybeSingle();
-  const { data: roles } = await supabase.from("user_roles")
-    .select("role").eq("user_id", userId).eq("hotel_id", room.hotel_id);
-  const authorized = hotel && (
-    hotel.owner_user_id === userId ||
-    (roles ?? []).some((r) => ["hotel_owner", "hotel_staff"].includes(r.role))
-  );
-  if (!hotel || !authorized || hotel.status !== "approved") {
-    redirect("/partner/dashboard?error=You%20are%20not%20authorized%20to%20manage%20this%20room");
+  const { error } = await supabase.rpc("partner_update_room_operational_status", {
+    p_room_id: roomId,
+    p_next_status: nextStatus,
+  });
+  if (error) {
+    redirect("/partner/dashboard?error=" + encodeURIComponent(error.message));
   }
-
-  const transitions: Record<string, string[]> = {
-    ready: ["cleaning", "maintenance"],
-    available: ["cleaning", "maintenance"],
-    cleaning: ["inspection"],
-    inspection: ["ready", "cleaning"],
-    maintenance: ["inspection"],
-  };
-  if (!(transitions[room.operational_status] ?? []).includes(nextStatus)) {
-    redirect("/partner/dashboard?error=Invalid%20housekeeping%20step.%20Follow%20the%20room%20workflow");
-  }
-
-  // A room with a confirmed upcoming reservation must not be marked for
-  // maintenance: doing so would leave a paid/confirmed guest without a
-  // usable room even though the booking's inventory lock remains active.
-  if (nextStatus === "maintenance") {
-    const now = new Date().toISOString();
-    const [{ data: checkedInBookings, error: checkedInError }, { data: upcomingBookings, error: upcomingError }] = await Promise.all([
-      supabase.from("bookings").select("id").eq("room_id", roomId).eq("status", "checked_in").limit(1),
-      supabase.from("bookings").select("id,status,hold_expires_at")
-        .eq("room_id", roomId).in("status", ["hold", "confirmed"]).gt("check_out", now),
-    ]);
-
-    if (checkedInError || upcomingError) {
-      redirect("/partner/dashboard?error=Could%20not%20verify%20room%20reservations.%20Please%20try%20again");
-    }
-    const blockingBooking = Boolean(checkedInBookings?.length) || (upcomingBookings ?? []).some((booking) =>
-      booking.status === "confirmed" ||
-      (booking.hold_expires_at && new Date(booking.hold_expires_at).getTime() > Date.now())
-    );
-    if (blockingBooking) {
-      redirect("/partner/dashboard?error=This%20room%20has%20an%20active%20or%20upcoming%20reservation.%20Reassign%20the%20booking%20before%20maintenance");
-    }
-  }
-
-  const { error } = await supabase.from("rooms")
-    .update({ operational_status: nextStatus }).eq("id", roomId);
-  if (error) redirect("/partner/dashboard?error=Could%20not%20update%20room%20status");
   redirect("/partner/dashboard?saved=housekeeping");
 }
-
 
 export async function reassignBookingRoom(formData: FormData) {
   const bookingId = field(formData, "booking_id");
