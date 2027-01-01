@@ -1,0 +1,36 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const invoice = await readFile(new URL("../supabase/functions/partner-commission-invoice/index.ts", import.meta.url), "utf8");
+const creditNote = await readFile(new URL("../supabase/functions/partner-commission-credit-note/index.ts", import.meta.url), "utf8");
+const dispatch = await readFile(new URL("../supabase/functions/notification-email-dispatch/index.ts", import.meta.url), "utf8");
+
+test("commission invoice and credit note PDFs require an authenticated owner-scoped RPC", () => {
+  for (const source of [invoice, creditNote]) {
+    assert.match(source, /auth\.getUser\(\)/);
+    assert.match(source, /partner_get_own_commission/);
+    assert.match(source, /storage\.from\("partner-invoices"\)/);
+    assert.match(source, /createSignedUrl\(path,300\)/);
+  }
+  assert.match(invoice, /partner_create_commission_invoice/);
+});
+
+test("failed PDF metadata persistence compensates by removing the uploaded invoice or credit note", () => {
+  assert.match(invoice, /if\(saveErr\)\{await admin\.storage\.from\("partner-invoices"\)\.remove\(\[path\]\)/);
+  assert.match(creditNote, /if\(updateError\)\{await admin\.storage\.from\("partner-invoices"\)\.remove\(\[path\]\)/);
+});
+
+test("invoice email state is queued only when an outbox record exists", () => {
+  assert.match(invoice, /notification_email_outbox/);
+  assert.match(invoice, /if\(queued\?\.id\)/);
+  assert.match(invoice, /status:"email_queued",email_queued_at/);
+  assert.doesNotMatch(invoice, /status:"email_sent"/);
+});
+
+test("email dispatcher requires its shared secret and provider configuration", () => {
+  assert.match(dispatch, /EMAIL_DISPATCH_SECRET/);
+  assert.match(dispatch, /RESEND_API_KEY/);
+  assert.match(dispatch, /EMAIL_FROM/);
+  assert.match(dispatch, /401/);
+});
