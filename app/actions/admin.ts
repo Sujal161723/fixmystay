@@ -44,7 +44,7 @@ export async function createHotelByAdmin(formData: FormData) {
 export async function updateHotelStatusByAdmin(formData: FormData) {
   const hotelId = field(formData, "hotel_id");
   const status = field(formData, "status");
-  if (!hotelId || !["draft", "pending_review", "approved", "rejected", "suspended"].includes(status)) {
+  if (!/^[0-9a-f-]{36}$/i.test(hotelId) || !["draft", "pending_review", "approved", "rejected", "suspended"].includes(status)) {
     redirect("/admin/dashboard?error=Invalid%20hotel%20status");
   }
   const { supabase, userId } = await requireSuperAdmin();
@@ -61,13 +61,27 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
     if (!hotel || !hotel.name?.trim() || !hotel.address?.trim() || !hotel.city?.trim() || !hotel.description?.trim()) {
       redirect("/admin/hotels/" + hotelId + "?error=Complete%20the%20property%20profile%20before%20approval");
     }
-    const [{ count: roomCount }, { count: rateCount }, { count: photoCount }] = await Promise.all([
-      supabase.from("rooms").select("id",{count:"exact",head:true}).eq("hotel_id",hotelId).eq("active",true),
-      supabase.from("rate_plans").select("id",{count:"exact",head:true}).eq("hotel_id",hotelId).eq("active",true),
-      supabase.from("hotel_photos").select("id",{count:"exact",head:true}).eq("hotel_id",hotelId),
+    const [
+      { count: categoryCount, error: categoryError },
+      { count: roomCount, error: roomError },
+      { count: rateCount, error: rateError },
+      { count: photoCount, error: photoError },
+    ] = await Promise.all([
+      supabase.from("room_categories").select("id", { count: "exact", head: true }).eq("hotel_id", hotelId).eq("active", true),
+      supabase.from("rooms").select("id", { count: "exact", head: true }).eq("hotel_id", hotelId).eq("active", true),
+      supabase.from("rate_plans").select("id", { count: "exact", head: true }).eq("hotel_id", hotelId).eq("active", true),
+      supabase.from("hotel_photos").select("id", { count: "exact", head: true }).eq("hotel_id", hotelId),
     ]);
-    if (!roomCount || !rateCount || !photoCount) {
-      redirect("/admin/hotels/" + hotelId + "?error=Approval%20requires%20at%20least%20one%20active%20room%2C%20active%20rate%20plan%20and%20property%20photo");
+    if (categoryError || roomError || rateError || photoError) {
+      redirect("/admin/hotels/" + hotelId + "?error=Listing%20readiness%20checks%20could%20not%20be%20completed");
+    }
+    if (!categoryCount || !roomCount || !rateCount || !photoCount) {
+      redirect("/admin/hotels/" + hotelId + "?error=Approval%20requires%20an%20active%20room%20category%2C%20active%20room%2C%20active%20rate%20plan%20and%20property%20photo");
+    }
+    const { data: activeRooms, error: activeRoomsError } = await supabase
+      .from("rooms").select("room_category_id").eq("hotel_id", hotelId).eq("active", true);
+    if (activeRoomsError || !activeRooms?.some(room => !!room.room_category_id)) {
+      redirect("/admin/hotels/" + hotelId + "?error=At%20least%20one%20active%20room%20must%20belong%20to%20a%20room%20category");
     }
   }
   const update = status === "approved"
