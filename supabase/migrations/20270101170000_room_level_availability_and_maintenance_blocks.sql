@@ -37,7 +37,7 @@ begin
  and not exists(select 1 from public.room_inventory_blocks ib where ib.room_id=r.id and ib.status='active' and ib.starts_at<v_check_out and ib.ends_at>p_check_in) order by rp.price_paise,h.name;
 end $$;
 revoke all on function public.customer_search_available_rooms(text,timestamptz,integer) from public,anon;
-grant execute on function public.customer_search_available_rooms(text,timestamptz,integer) to authenticated;
+grant execute on function public.customer_search_available_rooms(text,timestamptz,integer) to anon,authenticated;
 create or replace function public.partner_list_room_inventory_blocks(p_hotel_id uuid,p_from timestamptz,p_to timestamptz)
 returns table(id uuid,room_id uuid,room_code text,starts_at timestamptz,ends_at timestamptz,reason text,status text,created_at timestamptz)
 language plpgsql stable security definer set search_path='' as $$
