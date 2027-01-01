@@ -11,7 +11,9 @@ export default async function PartnerTaxProfile({searchParams}:{searchParams:Pro
  if(authError||!userId)redirect("/partner/login");
  const {data:hotel}=await supabase.from("hotels").select("name,city").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1).maybeSingle();
  const {data}=await supabase.rpc("partner_get_own_tax_profile");
- const profile=(data?.[0]??null) as Profile|null;\n const {data:docRows}=await supabase.rpc("partner_list_own_tax_documents");\n const documents=await Promise.all((docRows??[]).map(async (d:{id:string;document_type:string;storage_path:string;original_file_name:string;verification_status:string;review_note:string|null;created_at:string})=>{const {data:signed}=await supabase.storage.from("hotel-kyc").createSignedUrl(d.storage_path,300);return {...d,url:signed?.signedUrl??null};}));
+ const profile=(data?.[0]??null) as Profile|null;
+ const {data:docRows}=await supabase.rpc("partner_list_own_tax_documents");
+ const documents=await Promise.all((docRows??[]).map(async (d:{id:string;document_type:string;storage_path:string;original_file_name:string;verification_status:string;review_note:string|null;created_at:string})=>{const {data:signed}=await supabase.storage.from("hotel-kyc").createSignedUrl(d.storage_path,300);return {...d,url:signed?.signedUrl??null};}));
  return <main className="partner-shell">
   <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">TAX PROFILE</span><Link className="partner-signout" href="/partner/payout-settings">Bank settings</Link><Link className="partner-signout" href="/partner/dashboard">Dashboard</Link></div></header>
   <div className="partner-content">
