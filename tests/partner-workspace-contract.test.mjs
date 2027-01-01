@@ -5,6 +5,9 @@ import test from "node:test";
 const shell = await readFile(new URL("../components/partner/partner-workspace-shell.tsx", import.meta.url), "utf8");
 const dashboard = await readFile(new URL("../app/partner/dashboard/page.tsx", import.meta.url), "utf8");
 const notifications = await readFile(new URL("../app/partner/notifications/page.tsx", import.meta.url), "utf8");
+const bookings = await readFile(new URL("../app/partner/bookings/page.tsx", import.meta.url), "utf8");
+const calendar = await readFile(new URL("../app/partner/calendar/page.tsx", import.meta.url), "utf8");
+const cancellations = await readFile(new URL("../app/partner/cancellations/page.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("partner workspace has property-scoped navigation and context", () => {
@@ -29,6 +32,30 @@ test("partner notifications use the shared property workspace and retain read ac
   assert.match(notifications, /markNotificationsRead/);
   assert.match(notifications, /from\("user_notifications"\)/);
   assert.match(notifications, /hotelName=\{hotel\.name\}/);
+});
+
+
+test("partner booking operations use the shared workspace without losing filters or lifecycle actions", () => {
+  assert.ok(bookings.includes('PartnerWorkspaceShell active="/partner/bookings"'));
+  assert.match(bookings, /reassignBookingRoom/);
+  assert.match(bookings, /checkInBooking/);
+  assert.match(bookings, /checkOutBooking/);
+  assert.match(bookings, /URLSearchParams/);
+  assert.match(bookings, /range\(/);
+});
+
+test("partner calendar uses shared workspace and retains inventory block controls", () => {
+  assert.ok(calendar.includes('PartnerWorkspaceShell active="/partner/calendar"'));
+  assert.match(calendar, /createRoomInventoryBlock/);
+  assert.match(calendar, /releaseRoomInventoryBlock/);
+  assert.match(calendar, /partner_list_room_inventory_blocks/);
+});
+
+test("partner cancellations use shared workspace and retain finance-safe review actions", () => {
+  assert.ok(cancellations.includes('PartnerWorkspaceShell active="/partner/cancellations"'));
+  assert.match(cancellations, /reviewCancellationRequest/);
+  assert.match(cancellations, /approved_pending_refund/);
+  assert.match(cancellations, /Reject request/);
 });
 
 test("partner workspace property context has responsive styling", () => {
