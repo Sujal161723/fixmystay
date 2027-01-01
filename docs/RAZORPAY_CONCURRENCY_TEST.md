@@ -19,3 +19,24 @@ npm run test:razorpay-concurrency
 The test sends eight simultaneous checkout requests, retries while the winning request is creating its order, then sends three more requests. It asserts that every successful response reuses one order ID and exactly one matching payment attempt exists in Supabase.
 
 Without explicit Test Mode confirmation and all credentials, Node marks the integration test as skipped. A skipped test is not a pass and must not be reported as verified.
+
+## Booking-hold concurrency test (separate staging test)
+
+A second integration test checks the database exclusion constraint by racing eight simultaneous booking-hold RPC requests for the same room and check-in time:
+
+```bash
+npm run test:booking-concurrency
+```
+
+Required environment variables:
+- `SUPABASE_URL`
+- `SUPABASE_ANON_KEY`
+- `SUPABASE_SERVICE_ROLE_KEY` (used only to verify the persisted result)
+- `FIXMYSTAY_TEST_CUSTOMER_ACCESS_TOKEN`
+- `FIXMYSTAY_TEST_HOTEL_ID`
+- `FIXMYSTAY_TEST_ROOM_ID`
+- `FIXMYSTAY_TEST_RATE_PLAN_ID`
+- `FIXMYSTAY_TEST_CHECK_IN` (future ISO timestamp)
+- `FIXMYSTAY_BOOKING_CONCURRENCY_CONFIRMED=true`
+
+The test expects exactly one winning hold and exactly one persisted booking for the target room/time. It intentionally leaves the winning hold in place until its normal 10-minute expiry. Run only on a disposable staging room and never against production inventory. Missing prerequisites cause a skipped test, not a pass.
