@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { AdminWorkspaceShell } from "@/components/admin/admin-workspace-shell";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
