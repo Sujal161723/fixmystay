@@ -8,7 +8,7 @@ const support = await readFile(new URL("../app/actions/customer-support.ts", imp
 const booking = await readFile(new URL("../app/actions/booking.ts", import.meta.url), "utf8");
 const partner = await readFile(new URL("../app/actions/partner.ts", import.meta.url), "utf8");
 const availability = await readFile(new URL("../app/actions/partner-availability.ts", import.meta.url), "utf8");
-const partnerMigration = await readFile(new URL("../supabase/migrations/20270103213000_secure_partner_room_inventory_block_mutations.sql", import.meta.url), "utf8");
+const partnerMigration = await readFile(new URL("../supabase/migrations/20270104010000_audit_partner_room_inventory_blocks.sql", import.meta.url), "utf8");
 
 test("saved guest mutations require an authenticated owner and validate guest details", () => {
   assert.match(guest, /auth\.getClaims\(\)/);
@@ -50,6 +50,9 @@ test("partner inventory blocks validate India-local date values and call owner-s
   assert.match(availability, /partner_create_room_inventory_block/);
   assert.match(availability, /partner_release_room_inventory_block/);
   assert.match(availability, /new Date\(ends\)<=new Date\(starts\)/);
-  assert.match(partnerMigration, /private\.is_hotel_partner/i);
-  assert.match(partnerMigration, /admin_audit_logs/i);\n  assert.match(partnerMigration, /partner_room_inventory_block_created/i);\n  assert.match(partnerMigration, /partner_room_inventory_block_released/i);
+  assert.match(partnerMigration, /h\.owner_user_id = v_user/i);
+  assert.match(partnerMigration, /ur\.role in \\(\x27hotel_owner\x27,\x27hotel_staff\x27\\)/i);
+  assert.match(partnerMigration, /admin_audit_logs/i);
+  assert.match(partnerMigration, /partner_room_inventory_block_created/i);
+  assert.match(partnerMigration, /partner_room_inventory_block_released/i);
 });
