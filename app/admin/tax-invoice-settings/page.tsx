@@ -1,5 +1,4 @@
 import { AdminWorkspaceShell } from "@/components/admin/admin-workspace-shell";
-import Link from "next/link";
 import {redirect} from "next/navigation";
 import {createClient} from "@/lib/supabase/server";
 import {saveTaxInvoiceSettings} from "@/app/actions/admin-tax-invoice-settings";
