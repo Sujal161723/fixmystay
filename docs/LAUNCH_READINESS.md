@@ -103,3 +103,26 @@ This section supersedes older CI/run references above where they conflict.
 - Confirmed the connected Vercel team denied project creation permission (403). No Vercel project or production deployment was created. Domain-project lookup is also denied for the connected Vercel account.
 - Added `tests/booking-hold-concurrency.integration.mjs` and the `test:booking-concurrency` script. It is staging-only, leaves one winning hold to expire naturally, and is not a green result until run with the documented disposable test credentials.
 - Added contract tests for booking holds, Razorpay payment/refund reconciliation, partner inventory write restrictions and audited amenities updates. Latest GitHub Actions run #706 is queued; green status is not yet verified.
+
+
+## Verified release checkpoint — 1 January 2027, 16:35 IST
+
+This checkpoint supersedes the older CI and migration statements above.
+
+### Code and database verification
+- GitHub Actions run #709 completed successfully: ESLint, Razorpay and RazorpayX security tests, partner invoice Edge Function type checks, TypeScript validation, production build, public Customer/Partner/Admin portal smoke tests and booking/Razorpay concurrency test syntax validation all passed.
+- Run: https://github.com/Sujal161723/fixmystay/actions/runs/53129112737
+- Connected Supabase migration history includes `harden_booking_room_reassignment` (version `20270101110126`).
+- The live room-reassignment RPC hardening rejects expired booking holds and locks source/target rooms in deterministic UUID order.
+- Latest live data check: 0 hotels, 0 rooms, 0 bookings, 0 payment attempts and 0 hotel payouts. There is still no disposable staging inventory/account fixture for end-to-end booking and payment verification.
+
+### Still blocking production launch
+- Vercel project creation remains blocked by connected-account permission (403); no production deployment/domain verification is claimed.
+- Razorpay Test Mode, RazorpayX test payout transfer, refund reconciliation and email delivery still need provider credentials and controlled test accounts.
+- The `razorpayx-payout-transfer` Edge Function is not confirmed deployed.
+- Platform GST invoice settings remain disabled until legal supplier name, GSTIN and tax configuration are supplied and approved.
+- Staging booking concurrency test has only passed syntax validation; it has not been executed against disposable staging data.
+- No real booking, payment, refund, payout, or email delivery has been proven end-to-end.
+
+### Release gate
+A green CI build is necessary but is not production launch approval. Keep public paid bookings disabled until Vercel hosting, real staging inventory, payment/refund/payout tests, invoice/email checks and business/finance sign-off are complete.
