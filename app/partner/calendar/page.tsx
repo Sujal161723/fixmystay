@@ -45,7 +45,8 @@ export default async function PartnerCalendar({ searchParams }: { searchParams: 
 
   const days = Array.from({ length: 14 }, (_, i) => new Date(start.getTime() + i * DAY));
   const activeRooms = rooms ?? [];
-  const now = Date.now();\n  const activeBookings = (bookings ?? []).filter((booking) => booking.status !== "hold" || (booking.hold_expires_at && new Date(booking.hold_expires_at).getTime() > now));
+  const now = Date.now();
+  const activeBookings = (bookings ?? []).filter((booking) => booking.status !== "hold" || (booking.hold_expires_at && new Date(booking.hold_expires_at).getTime() > now));
   const occupiedCell = (roomId: string, day: Date) => activeBookings.find((booking) =>
     booking.room_id === roomId &&
     new Date(booking.check_in).getTime() < day.getTime() + DAY &&
