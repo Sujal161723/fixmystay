@@ -3,7 +3,8 @@ import { verifyRazorpayWebhookSignature } from "../_shared/razorpayx_webhook.ts"
 
 async function sign(body: Uint8Array, secret: string): Promise<string> {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign"]);
-  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, body));
+  const bodyBuffer = new Uint8Array(body).buffer as ArrayBuffer;
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, bodyBuffer));
   return Array.from(signature, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
