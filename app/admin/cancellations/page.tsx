@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
+import { AdminWorkspaceShell } from "@/components/admin/admin-workspace-shell";
 import { prepareCancellationRefund, dispatchCancellationRefund, reconcileCancellationRefund, prepareFailedRefundRetry } from "@/app/actions/admin-finance";
 
 const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n / 100);
@@ -32,9 +32,8 @@ export default async function AdminCancellations({ searchParams }: { searchParam
     hotelIds.length ? supabase.from("hotels").select("id,name").in("id", hotelIds) : Promise.resolve({ data: [] }),
   ]);
 
-  return <main className="partner-shell">
-    <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">CANCELLATION CONTROL</span><Link className="partner-signout" href="/admin/finance">Finance</Link><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
-    <div className="partner-content">
+  return <AdminWorkspaceShell active="/admin/cancellations">
+
       <div className="partner-heading"><div><p className="auth-kicker">SUPER ADMIN · CUSTOMER CANCELLATIONS</p><h1>Cancellation & refund desk</h1><p>Review partner decisions and prepare eligible captured-payment refunds.</p></div><Link className="text-link" href="/admin/control-center">← Control center</Link></div>
       {params.error && <p className="auth-error">{params.error}</p>}
       {params.prepared && <p className="auth-success">Refund operation prepared. Dispatch it to Razorpay from the operations list below.</p>}
@@ -95,6 +94,6 @@ export default async function AdminCancellations({ searchParams }: { searchParam
           {!attemptHistory?.length && !historyError && <p className="empty-note">No previous retry attempts have been recorded.</p>}
         </div>
       </section>
-    </div>
-  </main>;
+    
+  </AdminWorkspaceShell>;
 }
