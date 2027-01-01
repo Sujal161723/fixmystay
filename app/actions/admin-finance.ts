@@ -182,6 +182,27 @@ export async function syncProcessedRefundPayouts() {
 }
 
 
+export async function reassignFailedRefundRecovery(formData: FormData) {
+  const adjustmentId = String(formData.get("adjustment_id") ?? "").trim();
+  const targetPayoutId = String(formData.get("target_payout_id") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(adjustmentId) || !/^[0-9a-f-]{36}$/i.test(targetPayoutId)) {
+    redirect("/admin/finance?error=Invalid%20refund%20recovery%20transfer");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles").select("user_id")
+    .eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/finance?error=Super%20Admin%20access%20required");
+  const { error } = await supabase.rpc("admin_reassign_failed_refund_recovery", {
+    p_adjustment_id: adjustmentId, p_new_target_payout_id: targetPayoutId,
+  });
+  if (error) redirect("/admin/finance?error=" + encodeURIComponent(error.message));
+  revalidatePath("/admin/finance");
+  redirect("/admin/finance?recoveryReassigned=1");
+}
+
 export async function attachRefundRecoveryToPayout(formData: FormData) {
   const reconciliationId = String(formData.get("reconciliation_id") ?? "").trim();
   const targetPayoutId = String(formData.get("target_payout_id") ?? "").trim();
