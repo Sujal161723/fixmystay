@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:smoke": "node --test tests/public-portals.test.mjs tests/public-search-contract.test.mjs tests/partner-onboarding-contract.test.mjs tests/admin-inventory-contract.test.mjs tests/booking-lifecycle-contract.test.mjs",
+    "test:smoke": "node --test tests/public-portals.test.mjs tests/public-search-contract.test.mjs tests/partner-onboarding-contract.test.mjs tests/admin-inventory-contract.test.mjs tests/booking-lifecycle-contract.test.mjs tests/public-truncate-privileges.test.mjs",
     "test:razorpay-concurrency": "node --test tests/razorpay-concurrency.integration.mjs",
     "test:booking-concurrency": "node --test tests/booking-hold-concurrency.integration.mjs"
   },
