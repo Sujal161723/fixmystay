@@ -172,3 +172,12 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Live Supabase confirms migration ledger version `20270101111011` is applied.
 - Live privilege check: 50 public base tables, 0 with RLS disabled, 0 with effective TRUNCATE for `anon`, and 0 with effective TRUNCATE for `authenticated`.
 - All 50 current public base tables are owned by `postgres`; postgres default privileges now omit TRUNCATE for API roles.
+
+
+### Public availability RPC hardening — 1 January 2027
+- Supabase security audit flagged `public_search_available_rooms` because it is intentionally callable by anonymous customers and uses SECURITY DEFINER to read availability across booking/inventory tables.
+- Reviewed the live function: it returns only approved hotels, active/ready rooms, active categories/rates, and excludes overlapping confirmed/check-in bookings, live holds and inventory blocks. It has an empty search_path and no write operations. Public execution is required for the unauthenticated customer search page, so the grant was retained rather than breaking search.
+- Added a strict destination length range (2–80 characters) and a maximum of 100 returned room options to bound anonymous enumeration.
+- Applied migration `20270101111500_bound_public_room_availability_search` live. Verified the deployed function retains SECURITY DEFINER with empty search_path and the intended anon/authenticated execute grants.
+- Added regression assertions to `tests/public-search-contract.test.mjs`. CI run #728 is queued; the prior run #726 passed.
+- Supabase security audit also reports leaked-password protection disabled. The connected Supabase tools do not expose the Auth password-security project setting, so this remains a dashboard-level action and has not been claimed as enabled.
