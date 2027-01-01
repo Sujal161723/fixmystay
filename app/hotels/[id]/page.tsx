@@ -4,7 +4,13 @@ import { createClient } from "@/lib/supabase/server";
 import { createBookingHold } from "@/app/actions/booking";
 
 type Params = { id: string };
-type Query = { check_in?: string; duration?: string; error?: string };\n\nfunction indiaIso(value: string) {\n  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(value)) return null;\n  const date = new Date(value + ":00+05:30");\n  return Number.isNaN(date.getTime()) ? null : date.toISOString();\n}
+type Query = { check_in?: string; duration?: string; error?: string };
+
+function indiaIso(value: string) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}$/.test(value)) return null;
+  const date = new Date(value + ":00+05:30");
+  return Number.isNaN(date.getTime()) ? null : date.toISOString();
+}
 
 export default async function HotelDetailPage({ params, searchParams }: { params: Promise<Params>; searchParams: Promise<Query> }) {
   const { id } = await params;
@@ -18,14 +24,35 @@ export default async function HotelDetailPage({ params, searchParams }: { params
   const [{ data: categories }, { data: rates }, { data: photos }] = await Promise.all([
     supabase.from("room_categories").select("id,name,description,max_guests,amenities").eq("hotel_id", id).eq("active", true).order("created_at"),
     supabase.from("rate_plans").select("id,room_category_id,label,duration_minutes,price_paise,active").eq("hotel_id", id).eq("active", true).order("price_paise"),
-    supabase.from("hotel_photos").select("id,storage_path,caption,room_category_id,is_primary").eq("hotel_id", id).order("is_primary", { ascending: false }).order("created_at", { ascending: false }),
-    supabase.from("rooms").select("id,room_code,room_category_id,operational_status,active").eq("hotel_id", id).eq("active", true).in("operational_status", ["ready", "available"]).order("room_code"),
+    supabase.from("hotel_photos").select("id,storage_path,caption,room_category_id,is_primary").eq("hotel_id", id).order("is_primary", { ascending: false }).order("created_at", { ascending: false })
   ]);
+
+  const checkIn = query.check_in ?? "";
+  const checkInIso = indiaIso(checkIn);
+  const activeRates = rates ?? [];
+  const availabilityResults = await Promise.all(activeRates.map(async (rate) => {
+    if (!checkInIso) return [rate.id, new Set<string>()] as const;
+    const { data, error } = await supabase.rpc("customer_search_available_rooms", {
+      p_city: hotel.city,
+      p_check_in: checkInIso,
+      p_duration_minutes: rate.duration_minutes
+    });
+    if (error) return [rate.id, new Set<string>()] as const;
+    const ids = (data ?? [])
+      .filter((item: { hotel_id?: string; rate_plan_id?: string; room_id?: string }) => item.hotel_id === id && item.rate_plan_id === rate.id && item.room_id)
+      .map((item: { room_id: string }) => item.room_id);
+    return [rate.id, new Set<string>(ids)] as const;
+  }));
+  const availabilityByRate = new Map<string, Set<string>>(availabilityResults);
+  const availableRoomIds = [...new Set(availabilityResults.flatMap(([, ids]) => [...ids]))];
+  const { data: availableRooms } = availableRoomIds.length
+    ? await supabase.from("rooms").select("id,room_code,room_category_id").eq("hotel_id", id).eq("active", true).in("id", availableRoomIds).order("room_code")
+    : { data: [] as { id: string; room_code: string; room_category_id: string }[] };
+
   const photoUrls = await Promise.all((photos ?? []).map(async (photo) => {
     const { data } = await supabase.storage.from("hotel-photos").createSignedUrl(photo.storage_path, 3600);
     return { ...photo, url: data?.signedUrl ?? null };
   }));
-  const checkIn = query.check_in ?? "";
   const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 
   return <main className="search-page">
@@ -39,18 +66,23 @@ export default async function HotelDetailPage({ params, searchParams }: { params
       {hotel.description && <section className="partner-panel"><h2>About this property</h2><p>{hotel.description}</p></section>}
       <section className="partner-panel"><h2>Room categories & published rates</h2>
         {(categories ?? []).map(category => {
-          const categoryRates = (rates ?? []).filter(rate => rate.room_category_id === category.id);
+          const categoryRates = activeRates.filter(rate => rate.room_category_id === category.id);
           return <article className="hotel-detail-room" key={category.id}>
             <div><h3>{category.name}</h3><p>{category.description || "Room details provided by the hotel partner."}</p><p>Up to {category.max_guests} guests</p><p>{Array.isArray(category.amenities) ? category.amenities.join(" · ") : "Amenities not listed"}</p></div>
-            <div className="hotel-detail-rates">{categoryRates.map(rate => <div key={rate.id}><strong>{money(rate.price_paise)}</strong><span>{rate.label} · {rate.duration_minutes / 60} hours</span>
-              <form action={createBookingHold} className="hold-form">
-                <input type="hidden" name="hotel_id" value={hotel.id}/><input type="hidden" name="rate_plan_id" value={rate.id}/><input type="hidden" name="return_to" value={`/hotels/${hotel.id}?check_in=${encodeURIComponent(checkIn)}&duration=${query.duration ?? ""}`}/><label>Room<select name="room_id" required defaultValue=""><option value="" disabled>Select a room</option>{(availableRooms ?? []).filter(room => room.room_category_id === category.id && availabilityByRate.get(rate.id)?.has(room.id)).map(room => <option key={room.id} value={room.id}>Room {room.room_code}</option>)}</select></label>
-                <label>Check-in (India time)<input type="datetime-local" name="check_in" defaultValue={checkIn} required/></label>
-                <label>Guest name<input name="guest_name" required minLength={2}/></label>
-                <label>Mobile number<input name="guest_phone" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required/></label>
-                <button type="submit" disabled={!availabilityByRate.get(rate.id)?.size}>Check and hold room</button>
-              </form>
-            </div>)}</div>
+            <div className="hotel-detail-rates">{categoryRates.map(rate => {
+              const rateRooms = (availableRooms ?? []).filter(room => room.room_category_id === category.id && availabilityByRate.get(rate.id)?.has(room.id));
+              return <div key={rate.id}><strong>{money(rate.price_paise)}</strong><span>{rate.label} · {rate.duration_minutes / 60} hours</span>
+                <form action={createBookingHold} className="hold-form">
+                  <input type="hidden" name="hotel_id" value={hotel.id}/><input type="hidden" name="rate_plan_id" value={rate.id}/><input type="hidden" name="return_to" value={`/hotels/${hotel.id}?check_in=${encodeURIComponent(checkIn)}&duration=${query.duration ?? ""}`}/>
+                  <label>Room<select name="room_id" required defaultValue=""><option value="" disabled>Select a room</option>{rateRooms.map(room => <option key={room.id} value={room.id}>Room {room.room_code}</option>)}</select></label>
+                  <label>Check-in (India time)<input type="datetime-local" name="check_in" defaultValue={checkIn} required/></label>
+                  <label>Guest name<input name="guest_name" required minLength={2}/></label>
+                  <label>Mobile number<input name="guest_phone" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required/></label>
+                  <button type="submit" disabled={!rateRooms.length}>Check and hold room</button>
+                  {!rateRooms.length && <small>No rooms available for this check-in and rate.</small>}
+                </form>
+              </div>;
+            })}</div>
             {!categoryRates.length && <p className="empty-note">No active rates are published for this room category.</p>}
           </article>;
         })}
