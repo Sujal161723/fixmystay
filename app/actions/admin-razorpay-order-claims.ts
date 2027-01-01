@@ -26,7 +26,10 @@ export async function recoverRazorpayOrderClaim(
   const { data, error } = await supabase.functions.invoke("razorpay-order-claim-recovery", {
     body: { booking_id: bookingId, action },
   });
-  if (error) return { ok: false, message: error.message || "Recovery request failed." };
+  if (error) {
+    const responseMessage = typeof data?.message === "string" ? data.message : error.message;
+    return { ok: false, status: data?.status, message: responseMessage || "Recovery request failed." };
+  }
   if (data?.error) return { ok: false, status: data.status, message: data.error };
   revalidatePath("/admin/razorpay-order-claims");
   revalidatePath("/admin/payment-reconciliation");
