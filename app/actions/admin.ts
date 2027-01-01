@@ -86,15 +86,12 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
       redirect("/admin/hotels/" + hotelId + "?error=At%20least%20one%20active%20room%20must%20belong%20to%20a%20room%20category");
     }
   }
-  const update = status === "approved"
-    ? { status, verified_at: new Date().toISOString(), partner_review_note: null }
-    : { status, partner_review_note: status === "rejected" ? reviewNote : null };
-  const { error } = await supabase.from("hotels").update(update).eq("id", hotelId);
-  if (error) redirect("/admin/dashboard?error=Hotel%20status%20could%20not%20be%20updated");
-  await supabase.from("admin_audit_logs").insert({
-    actor_user_id: userId, action: "hotel_status_changed", entity_type: "hotel",
-    entity_id: hotelId, details: { status, review_note: reviewNote || null },
+  const { error } = await supabase.rpc("admin_update_hotel_status", {
+    p_hotel_id: hotelId,
+    p_status: status,
+    p_review_note: reviewNote || null,
   });
+  if (error) redirect("/admin/hotels/" + hotelId + "?error=" + encodeURIComponent(error.message));
   redirect("/admin/dashboard?updated=1");
 }
 
