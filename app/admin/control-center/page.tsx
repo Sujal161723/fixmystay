@@ -42,6 +42,7 @@ export default async function SuperadminControlCenter(){
   {name:"Support desk",desc:"Customer and partner support tickets",href:"/admin/support",icon:"◉",count:String(tickets.length)+" open",tone:"rose"},
   {name:"Reviews moderation",desc:"Approve, hide and reject customer reviews",href:"/admin/reviews",icon:"★",count:"Moderation",tone:"amber"},
   {name:"Content management",desc:"Homepage banners, offers and city highlights",href:"/admin/cms",icon:"▧",count:"CMS",tone:"violet"},
+  {name:"Notification center",desc:"Targeted in-app announcements and campaign history",href:"/admin/notifications",icon:"✉",count:"Messaging",tone:"blue"},
   {name:"Platform settings",desc:"Commercial terms and featured property slots",href:"/admin/settings",icon:"⚙",count:"Configure",tone:"slate"},
   {name:"Customer management",desc:"Customer directory, booking activity and account controls",href:"/admin/customers",icon:"♙",count:"Accounts",tone:"blue"},
   {name:"Staff & permissions",desc:"Admin users, roles and access control",href:"/admin/staff",icon:"♙",count:"RBAC",tone:"slate"}
@@ -59,6 +60,7 @@ export default async function SuperadminControlCenter(){
    <Link className="admin-nav" href="/admin/support"><span>◉</span>Support desk</Link>
    <Link className="admin-nav" href="/admin/reviews"><span>★</span>Reviews moderation</Link>
    <Link className="admin-nav" href="/admin/cms"><span>▧</span>Content management</Link>
+   <Link className="admin-nav" href="/admin/notifications"><span>✉</span>Notification center</Link>
    <div className="admin-nav-label">ACCESS CONTROL</div>
    <Link className="admin-nav" href="/admin/staff"><span>♙</span>Staff & permissions</Link>
    <Link className="admin-nav" href="/admin/settings"><span>⚙</span>Platform settings</Link>
