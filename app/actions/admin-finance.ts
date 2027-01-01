@@ -88,3 +88,31 @@ export async function prepareCancellationRefund(formData: FormData) {
   revalidatePath("/admin/finance");
   redirect("/admin/cancellations?prepared=1");
 }
+
+export async function dispatchCancellationRefund(formData: FormData) {
+  const requestId = String(formData.get("request_id") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(requestId)) {
+    redirect("/admin/cancellations?error=Invalid%20cancellation%20request");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles")
+    .select("user_id").eq("user_id", userId).eq("role", "super_admin")
+    .is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
+
+  const { data, error } = await supabase.functions.invoke("razorpay-payments/refund", {
+    body: { cancellation_request_id: requestId },
+  });
+  if (error) {
+    redirect("/admin/cancellations?error=" + encodeURIComponent(error.message || "Razorpay refund dispatch failed"));
+  }
+  if (data?.error) {
+    redirect("/admin/cancellations?error=" + encodeURIComponent(String(data.error)));
+  }
+  revalidatePath("/admin/cancellations");
+  revalidatePath("/admin/finance");
+  redirect("/admin/cancellations?dispatched=1");
+}
