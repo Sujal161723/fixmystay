@@ -21,7 +21,8 @@ export default async function AdminFinance({searchParams}:{searchParams:Promise<
  const {data:refundReconciliations}=await supabase.rpc("admin_list_refund_payout_reconciliation");
  const {data:refundLedger}=await supabase.rpc("admin_list_razorpay_refund_ledger");
  const {data:recoveryAdjustments}=await supabase.rpc("admin_list_refund_recovery_adjustments");
- const {data:payoutAudit}=await supabase.rpc("admin_list_hotel_payout_audit");\n const {data:transferOperations}=await supabase.rpc("admin_list_hotel_payout_transfer_operations");
+ const {data:payoutAudit}=await supabase.rpc("admin_list_hotel_payout_audit");
+ const {data:transferOperations}=await supabase.rpc("admin_list_hotel_payout_transfer_operations");
  const payoutIds=(payouts??[]).map(p=>p.id);
  const {data:payoutItems}=payoutIds.length ? await supabase.from("hotel_payout_items").select("id,payout_id,booking_id,gross_paise,commission_paise,tds_paise,refund_paise,created_at").in("payout_id",payoutIds).order("created_at",{ascending:false}).limit(1000) : {data:[]};
  const bookingIds=[...new Set((payoutItems??[]).map(i=>i.booking_id))];
