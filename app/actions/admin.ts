@@ -49,6 +49,14 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
   }
   const { supabase, userId } = await requireSuperAdmin();
   if (status === "approved") {
+    const { data: documents, error: documentError } = await supabase.from("hotel_kyc_documents").select("document_type,verification_status").eq("hotel_id", hotelId);
+    if (documentError) redirect("/admin/hotels/" + hotelId + "?error=KYC%20verification%20could%20not%20be%20checked");
+    const requiredDocuments = ["business_registration", "owner_identity", "address_proof"];
+    const missingOrUnapproved = requiredDocuments.filter(type => !documents?.some(doc => doc.document_type === type && doc.verification_status === "approved"));
+    if (missingOrUnapproved.length) {
+      redirect("/admin/hotels/" + hotelId + "?error=" + encodeURIComponent("Approve all required KYC documents before activating: " + missingOrUnapproved.join(", ")));
+    }
+
     const { data: hotel } = await supabase.from("hotels").select("id,name,address,city,description").eq("id",hotelId).maybeSingle();
     if (!hotel || !hotel.name?.trim() || !hotel.address?.trim() || !hotel.city?.trim() || !hotel.description?.trim()) {
       redirect("/admin/hotels/" + hotelId + "?error=Complete%20the%20property%20profile%20before%20approval");
