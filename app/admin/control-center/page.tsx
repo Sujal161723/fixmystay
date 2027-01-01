@@ -37,6 +37,7 @@ export default async function SuperadminControlCenter(){
  const modules=[
   {name:"Hotels & properties",desc:"Listings, profile, inventory and pricing",href:"/admin/hotels",icon:"⌂",count:String(hotels.length),tone:"violet"},
   {name:"Partner verification",desc:"Property-wise KYC completeness and review workload",href:"/admin/partner-verification",icon:"▣",count:String(kycR.count??0)+" pending docs",tone:"amber"},
+  {name:"Partner GST & tax",desc:"Review partner PAN, GSTIN and billing identity",href:"/admin/partner-tax",icon:"₹",count:"Tax compliance",tone:"green"},
   {name:"Property quality review",desc:"Profile, inventory, pricing, photos and KYC readiness",href:"/admin/property-quality",icon:"✓",count:"6-point checklist",tone:"green"},
   {name:"Onboarding timeline",desc:"Application, KYC, review and partner correction history",href:"/admin/onboarding-timeline",icon:"◷",count:"Partner lifecycle",tone:"blue"},
   {name:"Audit log",desc:"Read-only history of recorded admin actions",href:"/admin/audit-logs",icon:"≡",count:"Security history",tone:"slate"},
