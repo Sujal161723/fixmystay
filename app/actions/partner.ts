@@ -115,10 +115,28 @@ export async function updateRoomOperationalStatus(formData: FormData) {
     redirect("/partner/dashboard?error=Invalid%20housekeeping%20step.%20Follow%20the%20room%20workflow");
   }
 
-  const { data: activeStay } = await supabase.from("bookings")
-    .select("id").eq("room_id", roomId).eq("status", "checked_in").limit(1);
-  if (activeStay?.length) {
-    redirect("/partner/dashboard?error=This%20room%20has%20an%20active%20guest.%20Complete%20checkout%20first");
+  // A room with a confirmed upcoming reservation must not be marked for
+  // maintenance: doing so would leave a paid/confirmed guest without a
+  // usable room even though the booking's inventory lock remains active.
+  if (nextStatus === "maintenance") {
+    const now = new Date().toISOString();
+    const { data: activeBookings, error: bookingCheckError } = await supabase.from("bookings")
+      .select("id,status,check_in,check_out,hold_expires_at")
+      .eq("room_id", roomId)
+      .in("status", ["hold", "confirmed", "checked_in"])
+      .gt("check_out", now)
+      .limit(1);
+
+    if (bookingCheckError) {
+      redirect("/partner/dashboard?error=Could%20not%20verify%20room%20reservations.%20Please%20try%20again");
+    }
+    const blockingBooking = (activeBookings ?? []).some((booking) =>
+      booking.status !== "hold" ||
+      (booking.hold_expires_at && new Date(booking.hold_expires_at).getTime() > Date.now())
+    );
+    if (blockingBooking) {
+      redirect("/partner/dashboard?error=This%20room%20has%20an%20active%20or%20upcoming%20reservation.%20Reassign%20the%20booking%20before%20maintenance");
+    }
   }
 
   const { error } = await supabase.from("rooms")
