@@ -12,7 +12,8 @@ export default async function PartnerPayoutSettings({ searchParams }: { searchPa
  const userId = claims?.claims?.sub;
  if (authError || !userId) redirect("/partner/login");
  const { data: hotel } = await supabase.from("hotels").select("name,city,status").eq("owner_user_id",userId).order("created_at",{ascending:false}).limit(1).maybeSingle();
- const [{ data, error }, { data: history, error: historyError }, { data: beneficiaryData }] = await Promise.all([supabase.rpc("partner_get_payout_bank_profile"), supabase.rpc("partner_list_payout_bank_profile_history"), supabase.rpc("partner_get_razorpayx_beneficiary_status")]);\n const beneficiary = beneficiaryData?.[0] ?? null;
+ const [{ data, error }, { data: history, error: historyError }, { data: beneficiaryData }] = await Promise.all([supabase.rpc("partner_get_payout_bank_profile"), supabase.rpc("partner_list_payout_bank_profile_history"), supabase.rpc("partner_get_razorpayx_beneficiary_status")]);
+ const beneficiary = beneficiaryData?.[0] ?? null;
  const profile = (data?.[0] ?? null) as BankProfile | null;
  return <main className="partner-shell">
   <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><Link className="partner-signout" href="/partner/dashboard">Partner dashboard</Link></header>
