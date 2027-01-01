@@ -11,7 +11,7 @@ test("commission invoice and credit note PDFs require an authenticated owner-sco
     assert.match(source, /auth\.getUser\(\)/);
     assert.match(source, /partner_get_own_commission/);
     assert.match(source, /storage\.from\("partner-invoices"\)/);
-    assert.match(source, /createSignedUrl\(path,300\)/);
+    assert.match(source, /createSignedUrl\(path!?,300\)/);
   }
   assert.match(invoice, /partner_create_commission_invoice/);
 });
