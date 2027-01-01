@@ -22,7 +22,7 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
   if (!hotel && roleRows?.length) {
     const hotelId = roleRows.find((r) => ["hotel_owner","hotel_staff"].includes(r.role))?.hotel_id;
     if (hotelId) {
-      const { data } = await supabase.from("hotels").select("id,name,status,city,address,locality,description,check_in_notes,cancellation_policy,owner_user_id").eq("id", hotelId).maybeSingle();
+      const { data } = await supabase.from("hotels").select("id,name,status,city,state,pincode,address,locality,description,check_in_notes,cancellation_policy,owner_user_id").eq("id", hotelId).maybeSingle();
       hotel = data;
     }
   }
