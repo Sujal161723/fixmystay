@@ -14,6 +14,7 @@ const kycOrphanCleanupMigration = await readFile(new URL("../supabase/migrations
 const partnerReviewSubmissionMigration = await readFile(new URL("../supabase/migrations/20270103173000_secure_partner_property_review_submission.sql", import.meta.url), "utf8");
 const partnerProfileUpdateMigration = await readFile(new URL("../supabase/migrations/20270103183000_secure_partner_approved_hotel_profile_updates.sql", import.meta.url), "utf8");
 const partnerPropertyAction = await readFile(new URL("../app/actions/partner-property.ts", import.meta.url), "utf8");
+const latestAdminKycMigration = await readFile(new URL("../supabase/migrations/20270103193000_latest_kyc_admin_pipeline_and_review.sql", import.meta.url), "utf8");
 
 
 test("private KYC storage policies bind the object folder to the hotel UUID", () => {
@@ -77,6 +78,14 @@ test("approved partner property profile updates use an audited owner-scoped RPC"
   assert.match(partnerProfileUpdateMigration, /insert into public\.admin_audit_logs/i);
   assert.match(partnerProfileUpdateMigration, /revoke all on function public\.partner_update_approved_hotel_profile/i);
   assert.match(partnerProfileUpdateMigration, /grant execute[\s\S]*to authenticated/i);
+});
+
+test("admin pipeline and review actions evaluate only the latest KYC upload", () => {
+  assert.match(latestAdminKycMigration, /distinct on\s*\(d\.hotel_id,d\.document_type\)/i);
+  assert.match(latestAdminKycMigration, /order by d\.hotel_id,d\.document_type,d\.created_at desc,d\.id desc/i);
+  assert.match(latestAdminKycMigration, /newer\.created_at,newer\.id\)\s*>\s*\(v_document\.created_at,v_document\.id\)/i);
+  assert.match(latestAdminKycMigration, /superseded\. Review the latest upload instead/i);
+  assert.match(latestAdminKycMigration, /for update/i);
 });
 
 test("admin KYC decisions use the atomic audited review RPC", () => {
