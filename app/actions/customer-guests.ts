@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 export async function addSavedGuest(formData: FormData) {
  const fullName=String(formData.get("full_name")??"").trim();
  const phone=String(formData.get("phone")??"").trim();
- if(fullName.length<2||fullName.length>80||! /^[6-9]\\d{9}$/.test(phone)) redirect("/account/guests?error=Enter%20a%20valid%20guest%20name%20and%20mobile%20number");
+ if(fullName.length<2||fullName.length>80||! /^[6-9]\d{9}$/.test(phone)) redirect("/account/guests?error=Enter%20a%20valid%20guest%20name%20and%20mobile%20number");
  const supabase=await createClient();const {data:claims,error}=await supabase.auth.getClaims();const userId=claims?.claims?.sub;if(error||!userId)redirect("/login");
  const {error:insertError}=await supabase.from("customer_saved_guests").insert({customer_user_id:userId,full_name:fullName,phone});
  if(insertError)redirect("/account/guests?error=Could%20not%20save%20guest%20details");
