@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
+import { PartnerWorkspaceShell } from "@/components/partner/partner-workspace-shell";
 import { createRoomInventoryBlock, releaseRoomInventoryBlock } from "@/app/actions/partner-availability";
 
 type Params = { date?: string; error?: string; saved?: string };
@@ -63,9 +63,7 @@ export default async function PartnerCalendar({ searchParams }: { searchParams: 
   const move = (offset: number) => "/partner/calendar?date=" + isoDay(new Date(start.getTime() + offset * DAY));
   const dateLabel = (date: Date) => date.toLocaleDateString("en-IN", { weekday: "short", day: "2-digit", month: "short", timeZone: "UTC" });
 
-  return <main className="partner-shell">
-    <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">ROOM CALENDAR</span><Link className="partner-signout" href="/partner/dashboard">Dashboard</Link><Link className="partner-signout" href="/partner/bookings">Bookings</Link><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
-    <div className="partner-content">
+  return <PartnerWorkspaceShell active="/partner/calendar" hotelName={hotel.name} hotelStatus={hotel.status}>
       <Link className="text-link" href="/partner/dashboard">← Property dashboard</Link>
       <div className="partner-heading"><div><p className="auth-kicker">INVENTORY PLANNING</p><h1>{hotel.name} · Room calendar</h1><p>14-day room-level view based on active holds, confirmed reservations and checked-in stays.</p></div><span className={"status-pill " + (hotel.status === "approved" ? "approved" : "")}>{hotel.status}</span></div>
       <section className="partner-metrics">
@@ -112,6 +110,5 @@ export default async function PartnerCalendar({ searchParams }: { searchParams: 
         <div className="panel-heading"><h2>Availability blocks in this 14-day window</h2></div>
         <div className="partner-list">{blocks.map(block=><article className="partner-list-row" key={block.id}><div><strong>Room {block.room_code} · {block.reason}</strong><small>{new Date(block.starts_at).toLocaleString("en-IN")} – {new Date(block.ends_at).toLocaleString("en-IN")}</small><small>Status: {block.status}</small></div>{block.status==="active"&&<form action={releaseRoomInventoryBlock}><input type="hidden" name="block_id" value={block.id}/><button type="submit">Release block</button></form>}</article>)}{!blocks.length&&<p className="empty-note">No maintenance blocks in this window.</p>}</div>
       </section>
-    </div>
-  </main>;
+  </PartnerWorkspaceShell>;
 }
