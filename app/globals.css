@@ -184,3 +184,24 @@
 @media(max-width:1200px){.admin-kpis-v2{grid-template-columns:repeat(3,minmax(0,1fr))}.admin-console-v2 .admin-top-actions{gap:7px}.admin-global-search{width:min(330px,30vw)}}
 @media(max-width:900px){.admin-console-v2 .admin-sidebar{width:210px;flex-basis:210px}.admin-dashboard-grid,.admin-dashboard-grid-lower{grid-template-columns:1fr}.admin-page-v2{padding:20px}.admin-console-v2 .admin-topbar{padding:0 18px}.admin-global-search{width:250px}.admin-console-v2 .admin-user{display:none}}
 @media(max-width:700px){.admin-console-v2{display:block}.admin-console-v2 .admin-sidebar{width:100%;min-height:0;padding:10px 12px;display:block}.admin-console-v2 .admin-brand{padding:0 5px 8px}.admin-console-v2 .admin-side-nav{display:flex;overflow-x:auto;gap:4px}.admin-console-v2 .admin-side-nav>section{display:flex;gap:3px;flex:0 0 auto}.admin-console-v2 .admin-nav-label{display:none}.admin-console-v2 .admin-nav{height:32px;white-space:nowrap;padding:0 9px}.admin-console-v2 .admin-sidebar-bottom{display:none}.admin-console-v2 .admin-topbar{height:auto;min-height:54px;padding:9px 12px;flex-wrap:wrap}.admin-global-search{width:100%;order:2}.admin-console-v2 .admin-top-actions{width:100%;justify-content:space-between;gap:6px}.admin-date-chip{font-size:8px;padding:8px}.admin-top-action{font-size:8px;padding:8px}.admin-page-v2{padding:17px 12px 30px}.admin-kpis-v2{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.admin-kpis-v2 .admin-kpi{min-height:100px;padding:12px}.admin-kpis-v2 .admin-kpi>strong{font-size:20px}.admin-page-v2 .admin-page-heading h1{font-size:24px}.admin-dashboard-grid{gap:9px}.admin-console-v2 .admin-surface{padding:13px}.admin-trend-chart{height:140px}.admin-trend-bars{height:105px}}
+
+
+/* Shared admin module workspace */
+.admin-module-page{padding-top:25px}
+.admin-module-kpis{grid-template-columns:repeat(4,minmax(0,1fr));margin:0 0 14px}
+.admin-module-surface{margin-top:0}
+.admin-filter-bar{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:12px 0 16px}
+.admin-filter-bar label{display:grid;gap:5px;font-size:9px;font-weight:700;color:#536174;min-width:170px}
+.admin-filter-bar select{height:35px;min-width:170px;border:1px solid #dce4e0;border-radius:6px;background:#fff;padding:0 10px;font:10px 'DM Sans';color:#253448}
+.admin-filter-button{height:35px;border:0;border-radius:6px;background:#176b55;color:#fff;padding:0 14px;font:700 9px 'DM Sans';cursor:pointer}
+.admin-clear-filter{font-size:9px;color:#176b55;font-weight:700;padding:11px 8px}
+.admin-property-table{min-width:760px}
+.admin-property-table td:first-child{font-weight:700;color:#253448}
+.admin-property-table td:first-child strong{font-size:9px}
+.admin-property-table td>a{font-weight:700;color:#176b55}
+.admin-property-table .admin-address-cell{max-width:240px;white-space:normal;line-height:1.45}
+.admin-console-v2 .booking-draft,.admin-console-v2 .booking-pending_review{background:#fff4df;color:#956319}
+.admin-console-v2 .booking-approved{background:#e8f6ee;color:#19845b}
+.admin-console-v2 .booking-rejected,.admin-console-v2 .booking-suspended{background:#fff0ed;color:#a34431}
+@media(max-width:900px){.admin-module-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:700px){.admin-module-page{padding-top:18px}.admin-filter-bar label,.admin-filter-bar select{width:100%;min-width:0}.admin-filter-button{flex:1}}
