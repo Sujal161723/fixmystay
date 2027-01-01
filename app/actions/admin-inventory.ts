@@ -77,9 +77,14 @@ export async function adminUpdateRoom(fd: FormData) {
   const {supabase,userId}=await adminClient(); await validHotel(supabase,hotelId);
   const {data:category}=await supabase.from("room_categories").select("id").eq("id",categoryId).eq("hotel_id",hotelId).eq("active",true).maybeSingle();
   if(!category) redirect("/admin/hotels/"+hotelId+"?error=Choose%20an%20active%20category");
-  if(!active || ["cleaning","inspection","maintenance","occupied"].includes(status)){
-    const {count}=await supabase.from("bookings").select("id",{count:"exact",head:true}).eq("room_id",roomId).in("status",["hold","confirmed","checked_in"]);
+  if(!active || ["cleaning","maintenance"].includes(status)){
+    const {count,error:bookingCheckError}=await supabase.from("bookings")
+      .select("id",{count:"exact",head:true})
+      .eq("room_id",roomId)
+      .or("status.eq.checked_in,and(status.eq.confirmed,check_out.gt."+new Date().toISOString()+"),and(status.eq.hold,hold_expires_at.gt."+new Date().toISOString()+")");
+    if(bookingCheckError) redirect("/admin/hotels/"+hotelId+"?error=Could%20not%20verify%20room%20bookings.%20Try%20again");
     if((count??0)>0 && !active) redirect("/admin/hotels/"+hotelId+"?error=Room%20has%20active%20bookings%20and%20cannot%20be%20deactivated");
+    if((count??0)>0 && ["cleaning","maintenance"].includes(status)) redirect("/admin/hotels/"+hotelId+"?error=Room%20has%20an%20active%20or%20upcoming%20booking.%20Reassign%20it%20first");
   }
   const {error}=await supabase.from("rooms").update({room_category_id:categoryId,room_code:code,operational_status:status,active}).eq("id",roomId).eq("hotel_id",hotelId);
   if(error) redirect("/admin/hotels/"+hotelId+"?error=Could%20not%20update%20room");
