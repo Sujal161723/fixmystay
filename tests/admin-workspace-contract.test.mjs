@@ -5,6 +5,9 @@ import test from "node:test";
 const shell = await readFile(new URL("../components/admin/admin-workspace-shell.tsx", import.meta.url), "utf8");
 const hotels = await readFile(new URL("../app/admin/hotels/page.tsx", import.meta.url), "utf8");
 const bookings = await readFile(new URL("../app/admin/bookings/page.tsx", import.meta.url), "utf8");
+const finance = await readFile(new URL("../app/admin/finance/page.tsx", import.meta.url), "utf8");
+const customers = await readFile(new URL("../app/admin/customers/page.tsx", import.meta.url), "utf8");
+const support = await readFile(new URL("../app/admin/support/page.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("shared admin workspace provides navigation, search, notifications and sign out", () => {
@@ -25,6 +28,19 @@ test("booking operations uses the shared shell and retains booking actions", () 
   assert.ok(bookings.includes('AdminWorkspaceShell active="/admin/bookings"'));
   assert.match(bookings, /adminReassignBookingRoom/);
   assert.match(bookings, /approveCancellationAndIssueRefund/);
+});
+
+test("finance retains payout and refund actions inside shared workspace", () => {
+  assert.ok(finance.includes('AdminWorkspaceShell active="/admin/finance"'));
+  for (const action of ["updatePayoutStatus", "generatePayoutDrafts", "syncProcessedRefundPayouts", "prepareRazorpayXHotelPayoutTransfer", "retryRazorpayXPayoutWebhook", "issuePartnerCommissionCreditNote"]) assert.ok(finance.includes(action));
+});
+
+test("customer and support modules use shared workspace without removing operations", () => {
+  assert.ok(customers.includes('AdminWorkspaceShell active="/admin/customers"'));
+  assert.match(customers, /setCustomerAccountFlag/);
+  assert.ok(support.includes('AdminWorkspaceShell active="/admin/support"'));
+  assert.match(support, /updateSupportTicket/);
+  assert.match(support, /addSupportTicketMessage/);
 });
 
 test("shared admin module styles are responsive", () => {
