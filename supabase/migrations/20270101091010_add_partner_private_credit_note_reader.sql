@@ -1,0 +1,6 @@
+create or replace function public.partner_get_own_commission_credit_note(p_credit_note_id uuid)
+returns table(id uuid,invoice_id uuid,credit_note_number text,credit_note_date date,reason text,refund_amount_paise bigint,taxable_reduction_paise bigint,cgst_reduction_paise bigint,sgst_reduction_paise bigint,igst_reduction_paise bigint,total_tax_reduction_paise bigint,credit_total_paise bigint,pdf_storage_path text)
+language sql stable security definer set search_path=''
+as $$ select c.id,c.invoice_id,c.credit_note_number,c.credit_note_date,c.reason,c.refund_amount_paise,c.taxable_reduction_paise,c.cgst_reduction_paise,c.sgst_reduction_paise,c.igst_reduction_paise,c.total_tax_reduction_paise,c.credit_total_paise,c.pdf_storage_path from public.partner_commission_credit_notes c where c.id=p_credit_note_id and private.is_hotel_partner(c.hotel_id) $$;
+revoke all on function public.partner_get_own_commission_credit_note(uuid) from public,anon;
+grant execute on function public.partner_get_own_commission_credit_note(uuid) to authenticated;
