@@ -63,15 +63,7 @@ export async function submitPropertyForReview() {
  if(!hotel.name?.trim()||!hotel.address?.trim()||!hotel.city?.trim()||!hotel.description?.trim()){
   redirect("/partner/kyc?error=Complete%20your%20property%20name%2C%20address%2C%20city%20and%20description%20before%20submission");
  }
- const {data:docs,error:docsError}=await supabase.from("hotel_kyc_documents").select("document_type,verification_status,created_at").eq("hotel_id",hotel.id).order("created_at",{ascending:false});
- if(docsError) redirect("/partner/kyc?error=KYC%20documents%20could%20not%20be%20checked");
- const required=["business_registration","owner_identity","address_proof"];
- const notApproved=required.filter(type=>{
-  const latest=docs?.find(doc=>doc.document_type===type);
-  return latest?.verification_status!=="approved";
- });
- if(notApproved.length) redirect("/partner/kyc?error="+encodeURIComponent("The latest version of every required document must be approved by FIXMYSTAY before submission: "+notApproved.join(", ")));
- const {error}=await supabase.from("hotels").update({status:"pending_review"}).eq("id",hotel.id).neq("status","approved");
- if(error) redirect("/partner/kyc?error=Property%20could%20not%20be%20submitted%20for%20review");
+ const {error}=await supabase.rpc("partner_submit_property_for_review",{p_hotel_id:hotel.id});
+ if(error) redirect("/partner/kyc?error="+encodeURIComponent(error.message));
  redirect("/partner/kyc?submitted=1");
 }
