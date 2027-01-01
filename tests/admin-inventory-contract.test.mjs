@@ -35,3 +35,21 @@ test("database blocks cleaning and maintenance transitions during active booking
   assert.match(migration, /b\.hold_expires_at > now\(\)/);
   assert.match(migration, /active or upcoming booking/i);
 });
+
+test("admin inventory mutations and audit writes use one atomic database RPC", () => {
+  assert.equal((action.match(/rpc\("admin_mutate_inventory"/g) ?? []).length, 6);
+  assert.doesNotMatch(action, /from\("admin_audit_logs"\)\.insert/);
+});
+
+test("atomic admin inventory RPC enforces super-admin access and writes audit in transaction", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20270101240000_atomic_admin_inventory_mutations_and_audit.sql", import.meta.url),
+    "utf8"
+  );
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /set search_path = ''/i);
+  assert.match(migration, /ur\.role::text='super_admin'/);
+  assert.match(migration, /insert into public\.admin_audit_logs/);
+  assert.match(migration, /revoke all on function public\.admin_mutate_inventory/);
+  assert.match(migration, /grant execute on function public\.admin_mutate_inventory.*authenticated/);
+});
