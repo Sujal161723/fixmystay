@@ -16,7 +16,7 @@ export default async function HotelDetailPage({ params, searchParams }: { params
   if (!hotel) notFound();
 
   const [{ data: categories }, { data: rates }, { data: photos }, { data: rooms }] = await Promise.all([
-    supabase.from("room_categories").select("id,name,description,max_guests,amenities").eq("hotel_id", id).order("created_at"),
+    supabase.from("room_categories").select("id,name,description,max_guests,amenities").eq("hotel_id", id).eq("active", true).order("created_at"),
     supabase.from("rate_plans").select("id,room_category_id,label,duration_minutes,price_paise,active").eq("hotel_id", id).eq("active", true).order("price_paise"),
     supabase.from("hotel_photos").select("id,storage_path,caption,room_category_id,is_primary").eq("hotel_id", id).order("is_primary", { ascending: false }).order("created_at", { ascending: false }),
     supabase.from("rooms").select("id,room_code,room_category_id,operational_status,active").eq("hotel_id", id).eq("active", true).in("operational_status", ["ready", "available"]).order("room_code"),
@@ -26,8 +26,7 @@ export default async function HotelDetailPage({ params, searchParams }: { params
     return { ...photo, url: data?.signedUrl ?? null };
   }));
   const checkIn = query.check_in ?? "";
-  const duration = query.duration ?? "720";
-  const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
+    const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 
   return <main className="search-page">
     <header className="partner-header"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><Link href="/search?city=" className="partner-signout">Search hotels</Link></header>
