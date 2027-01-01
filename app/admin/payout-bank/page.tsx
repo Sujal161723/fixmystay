@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 import { reviewPayoutBankProfile } from "@/app/actions/admin-kyc";
 
-type BeneficiaryRow = { profile_id:string; beneficiary_status:string; razorpayx_contact_id:string|null; razorpayx_fund_account_id:string|null; beneficiary_created_at:string|null; last_error_code:string|null; payout_eligible:boolean; eligibility_reason:string };\ntype BankRow = { id:string; hotel_id:string; hotel_name:string; city:string; account_holder_name:string; bank_name:string; ifsc_code:string; account_last4:string; beneficiary_reference:string|null; verification_status:string; review_note:string|null; created_at:string };
+type BeneficiaryRow = { profile_id:string; beneficiary_status:string; razorpayx_contact_id:string|null; razorpayx_fund_account_id:string|null; beneficiary_created_at:string|null; last_error_code:string|null; payout_eligible:boolean; eligibility_reason:string };
+type BankRow = { id:string; hotel_id:string; hotel_name:string; city:string; account_holder_name:string; bank_name:string; ifsc_code:string; account_last4:string; beneficiary_reference:string|null; verification_status:string; review_note:string|null; created_at:string };
 
 export default async function AdminPayoutBank({ searchParams }: { searchParams: Promise<{ error?:string; updated?:string }> }) {
  const params=await searchParams; const supabase=await createClient();
@@ -13,7 +14,9 @@ export default async function AdminPayoutBank({ searchParams }: { searchParams: 
  const {data:role}=await supabase.from("user_roles").select("user_id").eq("user_id",userId).eq("role","super_admin").is("hotel_id",null).maybeSingle();
  if(!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
  const {data,error}=await supabase.rpc("admin_list_payout_bank_profiles");
- const rows=(data??[]) as BankRow[];\n const {data:beneficiaryRows,error:beneficiaryError}=await supabase.rpc("admin_list_payout_beneficiary_status");\n const beneficiaryByProfile=new Map(((beneficiaryRows??[]) as BeneficiaryRow[]).map(item=>[item.profile_id,item]));
+ const rows=(data??[]) as BankRow[];
+ const {data:beneficiaryRows,error:beneficiaryError}=await supabase.rpc("admin_list_payout_beneficiary_status");
+ const beneficiaryByProfile=new Map(((beneficiaryRows??[]) as BeneficiaryRow[]).map(item=>[item.profile_id,item]));
  const historyResults=await Promise.all(rows.map(async row=>{const {data:history}=await supabase.rpc("admin_list_payout_bank_profile_history",{p_profile_id:row.id});return [row.id,history??[]] as const;}));
  const historyByProfile=new Map(historyResults);
  return <main className="partner-shell">
