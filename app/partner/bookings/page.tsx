@@ -10,10 +10,10 @@ const allowedStatuses = ["all", "hold", "confirmed", "checked_in", "checked_out"
 export default async function PartnerBookings({ searchParams }: { searchParams: Promise<Params> }) {
   const params = await searchParams;
   const filter = allowedStatuses.includes(params.status ?? "all") ? (params.status ?? "all") : "all";
-  const search = (params.q ?? "").trim().replace(/[%,()]/g, "").slice(0, 80);
-  const validDate = (value?: string) => !!value && /^\\d{4}-\\d{2}-\\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
+  const search = (params.q ?? "").trim().replace(/[^\p{L}\p{N}\s@.+_-]/gu, "").slice(0, 80);
+  const validDate = (value?: string) => !!value && /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value));
   const from = validDate(params.from) ? params.from! : "";
-  const to = validDate(params.to) ? params.to! : "";
+  const to = validDate(params.to) ? params.to! : "";\n  const dateRangeValid = !from || !to || from <= to;
   const pageSize = 20;
   const requestedPage = Math.max(1, Math.min(10000, Number.parseInt(params.page ?? "1", 10) || 1));
   const supabase = await createClient();
@@ -54,6 +54,14 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(requestedPage, totalPages);
+  let pageQuery = supabase.from("bookings")
+    .select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at")
+    .eq("hotel_id", hotel.id).order("check_in", { ascending: false });
+  if (filter !== "all") pageQuery = pageQuery.eq("status", filter);
+  if (search) pageQuery = pageQuery.or("booking_code.ilike.%"+search+"%,guest_name.ilike.%"+search+"%,guest_phone.ilike.%"+search+"%");
+  if (dateRangeValid && from) pageQuery = pageQuery.gte("check_in", from + "T00:00:00");
+  if (dateRangeValid && to) pageQuery = pageQuery.lte("check_in", to + "T23:59:59.999");
+  const { data: pageBookings, error: pageError } = await pageQuery.range((page - 1) * pageSize, page * pageSize - 1);
   const queryString = (nextPage: number) => {
     const values = new URLSearchParams();
     if (filter !== "all") values.set("status", filter);
@@ -72,7 +80,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
     <div className="partner-content">
       <Link className="text-link" href="/partner/dashboard">← Property dashboard</Link>
       <div className="partner-heading"><div><p className="auth-kicker">RESERVATION OPERATIONS</p><h1>{hotel.name} · Bookings</h1><p>Review guest reservations and manage check-in/check-out operations.</p></div><span className={"status-pill " + (hotel.status === "approved" ? "approved" : "")}>{hotel.status}</span></div>
-      {params.error && <p className="auth-error">{params.error}</p>}
+      {params.error && <p className="auth-error">{params.error}</p>}\n      {!dateRangeValid && <p className="auth-error">Check-in start date must be on or before the end date.</p>}
       <section className="partner-panel">
         <div className="panel-heading"><h2>Find reservations</h2><p>Search by booking code, guest name or phone. Filter by check-in date and status.</p></div>
         <form method="get" action="/partner/bookings" className="partner-form">
@@ -82,7 +90,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
           <button type="submit">Apply filters</button><Link className="text-link" href="/partner/bookings">Clear filters</Link>
         </form>
       </section>
-      {error && <p className="auth-error">{error.message}</p>}
+      {(error || pageError) && <p className="auth-error">{(error || pageError)?.message}</p>}
       <section className="partner-panel" style={{ marginTop: 16 }}>
         <div className="panel-heading"><h2>Reservations ({total})</h2><p>Page {page} of {totalPages} · {bookings?.length ?? 0} shown</p></div>
         <div className="partner-list">
@@ -90,7 +98,7 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
             const candidates = readyRooms.filter((r) => r.id !== b.room_id);
             return <article className="partner-list-row booking-row" key={b.id}>
               <div>
-                <strong>{b.booking_code}</strong>
+                <Link className="text-link" href={"/partner/bookings/" + b.id}><strong>{b.booking_code}</strong></Link>
                 <small>{b.guest_name} · {b.guest_phone}</small>
                 <small>Check-in: {new Date(b.check_in).toLocaleString("en-IN")} · Check-out: {new Date(b.check_out).toLocaleString("en-IN")}</small>
                 <small>Room: {roomLabel(b.room_id)} · Amount: {money(b.total_amount_paise)}</small>
