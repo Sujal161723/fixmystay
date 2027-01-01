@@ -130,7 +130,7 @@ export async function submitHotelApplication(formData: FormData) {
 export async function updateCustomerProfile(formData: FormData) {
   const displayName = value(formData, "display_name");
   const phone = value(formData, "phone");
-  if (displayName.length < 2 || displayName.length > 80 || !/^[6-9]\\d{9}$/.test(phone)) {
+  if (displayName.length < 2 || displayName.length > 80 || !/^[6-9]\d{9}$/.test(phone)) {
     redirect("/account/profile?error=Enter%20a%20valid%20name%20and%2010-digit%20mobile%20number");
   }
   const supabase = await createClient();
