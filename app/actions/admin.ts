@@ -49,12 +49,20 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
   if (!/^[0-9a-f-]{36}$/i.test(hotelId) || !["draft", "pending_review", "approved", "rejected", "suspended"].includes(status)) {
     redirect("/admin/dashboard?error=Invalid%20hotel%20status");
   }
-  const { supabase, userId } = await requireSuperAdmin();
+  const { supabase } = await requireSuperAdmin();
   if (status === "approved") {
-    const { data: documents, error: documentError } = await supabase.from("hotel_kyc_documents").select("document_type,verification_status").eq("hotel_id", hotelId);
+    const { data: documents, error: documentError } = await supabase.from("hotel_kyc_documents")
+      .select("document_type,verification_status,created_at,id")
+      .eq("hotel_id", hotelId)
+      .order("created_at", { ascending: false })
+      .order("id", { ascending: false });
     if (documentError) redirect("/admin/hotels/" + hotelId + "?error=KYC%20verification%20could%20not%20be%20checked");
+    const latestStatusByType = new Map<string, string>();
+    for (const document of documents ?? []) {
+      if (!latestStatusByType.has(document.document_type)) latestStatusByType.set(document.document_type, document.verification_status);
+    }
     const requiredDocuments = ["business_registration", "owner_identity", "address_proof"];
-    const missingOrUnapproved = requiredDocuments.filter(type => !documents?.some(doc => doc.document_type === type && doc.verification_status === "approved"));
+    const missingOrUnapproved = requiredDocuments.filter(type => latestStatusByType.get(type) !== "approved");
     if (missingOrUnapproved.length) {
       redirect("/admin/hotels/" + hotelId + "?error=" + encodeURIComponent("Approve all required KYC documents before activating: " + missingOrUnapproved.join(", ")));
     }
