@@ -20,6 +20,8 @@ export async function createBookingHold(formData: FormData) {
   const checkIn = indiaDateTime(field(formData, "check_in"));
   const guestName = field(formData, "guest_name");
   const guestPhone = field(formData, "guest_phone");
+  const requestedReturn = field(formData, "return_to");
+  const returnTo = requestedReturn.startsWith("/hotels/") && !requestedReturn.startsWith("//") ? requestedReturn : "/search";
 
   if (!hotelId || !roomId || !ratePlanId || !checkIn || guestName.length < 2 || !/^[6-9]\d{9}$/.test(guestPhone)) {
     redirect("/search?error=Please%20enter%20valid%20booking%20details");
@@ -39,7 +41,7 @@ export async function createBookingHold(formData: FormData) {
   });
 
   if (error || !data?.[0]?.booking_id) {
-    redirect("/search?error=" + encodeURIComponent(error?.message ?? "Could not create booking hold. Search again."));
+    redirect(returnTo + (returnTo.includes("?") ? "&" : "?") + "error=" + encodeURIComponent("Could not create booking hold. Please check availability and try again."));
   }
   redirect("/account/bookings/" + data[0].booking_id);
 }
