@@ -178,7 +178,7 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Supabase security audit flagged `public_search_available_rooms` because it is intentionally callable by anonymous customers and uses SECURITY DEFINER to read availability across booking/inventory tables.
 - Reviewed the live function: it returns only approved hotels, active/ready rooms, active categories/rates, and excludes overlapping confirmed/check-in bookings, live holds and inventory blocks. It has an empty search_path and no write operations. Public execution is required for the unauthenticated customer search page, so the grant was retained rather than breaking search.
 - Added a strict destination length range (2–80 characters) and a maximum of 100 returned room options to bound anonymous enumeration.
-- Applied migration `20270101111500_bound_public_room_availability_search` live. Verified the deployed function retains SECURITY DEFINER with empty search_path and the intended anon/authenticated execute grants.
+- Applied migration `20270101111610_bound_public_room_availability_search` live. Verified the deployed function retains SECURITY DEFINER with empty search_path and the intended anon/authenticated execute grants.
 - Added regression assertions to `tests/public-search-contract.test.mjs`. GitHub Actions run #729 passed on commit `483e872a150aaaf58a12cd46d2c207092ea20fae`, including lint, Deno checks, payment/payout security tests, TypeScript, production build, and all portal smoke tests.
 - Run: https://github.com/Sujal161723/fixmystay/actions/runs/53130790462
 - Supabase security audit also reports leaked-password protection disabled. The connected Supabase tools do not expose the Auth password-security project setting, so this remains a dashboard-level action and has not been claimed as enabled.
@@ -189,3 +189,12 @@ A green CI build is necessary but is not production launch approval. Keep public
 - The advisor reports 15 RLS-enabled tables with no policies. Verified all 15 have no effective SELECT, INSERT or UPDATE grants for either `anon` or `authenticated`; these are intentionally closed internal finance, webhook, recovery and inventory tables, not public-data exposure.
 - The advisor reports 90 authenticated-callable SECURITY DEFINER functions. Live definition audit found 83 with a direct `auth.uid()` check, 10 also delegate partner ownership/staff checks to `private.is_hotel_partner`, and no other function lacking either guard. The one separate public search RPC is intentionally public and read-only.
 - Leaked-password protection remains disabled and requires the Supabase Auth dashboard setting to be enabled by an authorized project administrator.
+
+
+### Live launch-state snapshot — 1 January 2027
+- Supabase project status is `ACTIVE_HEALTHY` in Mumbai (`ap-south-1`).
+- Verified live migration ledger version `20270101111610` for the bounded public availability search. Renamed the repository migration file and updated its regression-test reference to match the live ledger exactly.
+- Verified nine deployed Edge Functions are ACTIVE, including Razorpay payments, RazorpayX beneficiary, payout webhook, payout transfer and reconciliation, partner commission invoice/credit note, and notification email dispatch.
+- Live business data remains empty: 0 hotels, 0 rooms, 0 bookings, 0 payment attempts and 0 hotel payouts. This is why real booking/payment/refund/payout E2E cannot be claimed as passed.
+- The booking-hold expiry cron is active and runs every minute. The notification email outbox currently has 0 pending, 0 failed and 0 sent rows; no successful delivery is evidenced by this empty queue.
+- CI #730 is running for the preceding advisor documentation commit; the migration filename alignment and this snapshot will trigger a subsequent run.
