@@ -30,6 +30,9 @@ export async function createBookingHold(formData: FormData) {
   const supabase = await createClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) redirect("/login?next=%2Fsearch");
+  const customerId = claims.claims.sub;
+  const { data: accountFlag, error: flagError } = await supabase.from("customer_account_flags").select("blocked").eq("user_id", customerId).maybeSingle();
+  if (flagError || accountFlag?.blocked) redirect("/account?error=Your%20account%20is%20restricted.%20Please%20contact%20FIXMYSTAY%20support.");
 
   const { data, error } = await supabase.rpc("customer_create_booking_hold", {
     p_hotel_id: hotelId,
