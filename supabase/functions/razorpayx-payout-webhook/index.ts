@@ -44,13 +44,27 @@ Deno.serve(async (req: Request) => {
     return reply({ error: "Malformed webhook JSON." }, 400);
   }
   if (!isRecord(payload) || typeof payload.event !== "string") return reply({ error: "Invalid payout event payload." }, 400);
+  const outer = isRecord(payload.payload) ? payload.payload : {};
+  const payout = isRecord(outer.payout) ? outer.payout : {};
+  const entity = isRecord(payout.entity) ? payout.entity : {};
+  const details = isRecord(entity.status_details) ? entity.status_details : {};
+  const safeEntity: Record<string, unknown> = {};
+  for (const key of ["id", "reference_id", "status", "utr"] as const) {
+    if (typeof entity[key] === "string") safeEntity[key] = entity[key];
+  }
+  const safeDetails: Record<string, unknown> = {};
+  for (const key of ["code", "reason", "description"] as const) {
+    if (typeof details[key] === "string") safeDetails[key] = details[key];
+  }
+  if (Object.keys(safeDetails).length) safeEntity.status_details = safeDetails;
+  const safePayload = { event: payload.event, payload: { payout: { entity: safeEntity } } };
   const supabase = createClient(supabaseUrl, serviceRoleKey, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
   const { data, error } = await supabase.rpc("razorpayx_process_payout_webhook", {
     p_event_id: eventId,
     p_event_name: payload.event,
-    p_payload: payload,
+    p_payload: safePayload,
   });
   if (error) {
     console.error("RazorpayX payout webhook persistence failed:", error.message);
