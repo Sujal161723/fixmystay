@@ -48,7 +48,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
       {checkIn && !searchError && <p className="search-result-count">{rooms.length} available room option(s) found for {city}.</p>}
       <div className="search-results">
         {rooms.map((room) => <article className="search-result-card" key={room.room_id + room.rate_plan_id}>
-          <div><span className="status-pill approved">Available to request</span><h2>{room.hotel_name}</h2><p>{room.locality ? room.locality + ", " : ""}{room.city}</p><h3>{room.room_category_name}</h3><p>Up to {room.max_guests} guests · {room.rate_label} · {room.duration_minutes / 60} hours</p></div>
+          <div><span className="status-pill approved">Available to request</span><h2><Link href={`/hotels/${room.hotel_id}?check_in=${encodeURIComponent(checkInInput)}&duration=${duration}`}>{room.hotel_name}</Link></h2><p>{room.locality ? room.locality + ", " : ""}{room.city}</p><h3>{room.room_category_name}</h3><p>Up to {room.max_guests} guests · {room.rate_label} · {room.duration_minutes / 60} hours</p></div>
           <div className="search-price"><strong>{money(room.price_paise)}</strong><small>Stay total</small>
             {signedIn ? <form action={createBookingHold} className="hold-form">
               <input type="hidden" name="hotel_id" value={room.hotel_id}/><input type="hidden" name="room_id" value={room.room_id}/><input type="hidden" name="rate_plan_id" value={room.rate_plan_id}/><input type="hidden" name="check_in" value={checkInInput}/>
