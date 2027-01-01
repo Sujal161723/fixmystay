@@ -1,0 +1,81 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/app/actions/auth";
+import { prepareCancellationRefund } from "@/app/actions/admin-finance";
+
+const money = (n: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(n / 100);
+
+export default async function AdminCancellations({ searchParams }: { searchParams: Promise<{ error?: string; prepared?: string }> }) {
+  const params = await searchParams;
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles").select("user_id")
+    .eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
+
+  const [{ data: requests, error: requestError }, { data: operations, error: operationError }] = await Promise.all([
+    supabase.from("booking_cancellation_requests")
+      .select("id,booking_id,hotel_id,reason,status,partner_note,created_at")
+      .in("status", ["requested", "under_review", "approved_pending_refund", "rejected", "completed"])
+      .order("created_at", { ascending: false }).limit(100),
+    supabase.rpc("admin_list_refund_operations"),
+  ]);
+
+  const bookingIds = [...new Set((requests ?? []).map(r => r.booking_id))];
+  const hotelIds = [...new Set((requests ?? []).map(r => r.hotel_id))];
+  const [{ data: bookings }, { data: hotels }] = await Promise.all([
+    bookingIds.length ? supabase.from("bookings").select("id,booking_code,guest_name,status,total_amount_paise").in("id", bookingIds) : Promise.resolve({ data: [] }),
+    hotelIds.length ? supabase.from("hotels").select("id,name").in("id", hotelIds) : Promise.resolve({ data: [] }),
+  ]);
+
+  return <main className="partner-shell">
+    <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">CANCELLATION CONTROL</span><Link className="partner-signout" href="/admin/finance">Finance</Link><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
+    <div className="partner-content">
+      <div className="partner-heading"><div><p className="auth-kicker">SUPER ADMIN · CUSTOMER CANCELLATIONS</p><h1>Cancellation & refund desk</h1><p>Review partner decisions and prepare eligible captured-payment refunds.</p></div><Link className="text-link" href="/admin/control-center">← Control center</Link></div>
+      {params.error && <p className="auth-error">{params.error}</p>}
+      {params.prepared && <p className="auth-success">Refund operation prepared. Provider refund dispatch is a separate step; verify the operation status below.</p>}
+      {requestError && <p className="auth-error">Cancellation requests could not be loaded.</p>}
+      <section className="partner-panel">
+        <div className="panel-heading"><div><h2>Cancellation requests ({requests?.length ?? 0})</h2><p>Only partner-reviewed requests can be prepared for a refund. This action does not itself send a refund to Razorpay.</p></div></div>
+        <div className="partner-list">
+          {(requests ?? []).map(r => {
+            const booking = (bookings ?? []).find(b => b.id === r.booking_id);
+            const hotel = (hotels ?? []).find(h => h.id === r.hotel_id);
+            return <article className="partner-list-row" key={r.id}>
+              <div><strong>{booking?.booking_code ?? "Booking reference unavailable"} · {hotel?.name ?? "Hotel"}</strong>
+                <small>{booking?.guest_name ?? "Guest"} · Booking: {booking?.status ?? "unknown"}</small>
+                <small>Reason: {r.reason}</small>
+                {r.partner_note && <small>Partner note: {r.partner_note}</small>}
+                <small>Received: {new Date(r.created_at).toLocaleString("en-IN")}</small>
+              </div>
+              <div className="booking-ops">
+                <span className={"booking-status booking-" + r.status}>{r.status.replace(/_/g, " ")}</span>
+                {r.status === "under_review" && <form action={prepareCancellationRefund}>
+                  <input type="hidden" name="request_id" value={r.id}/>
+                  <button type="submit">Approve & prepare refund</button>
+                </form>}
+              </div>
+            </article>;
+          })}
+          {!requests?.length && <p className="empty-note">No cancellation requests found.</p>}
+        </div>
+      </section>
+      <section className="partner-panel" style={{ marginTop: 16 }}>
+        <div className="panel-heading"><div><h2>Refund operations ({operations?.length ?? 0})</h2><p>Provider payment and refund references. Partial or failed refunds require manual reconciliation.</p></div></div>
+        {operationError && <p className="auth-error">Refund operations could not be loaded.</p>}
+        <div className="partner-list">
+          {(operations ?? []).map((op: {id:string;booking_code:string;hotel_name:string;provider_payment_id:string;provider_refund_id:string|null;amount_paise:number;currency:string;status:string;cancellation_status:string;cancellation_reason:string}) =>
+            <article className="partner-list-row" key={op.id}>
+              <div><strong>{op.booking_code} · {op.hotel_name}</strong><small>Payment: {op.provider_payment_id}</small><small>Refund: {op.provider_refund_id ?? "Not confirmed by provider"}</small><small>Request: {op.cancellation_status.replace(/_/g, " ")} · {op.cancellation_reason}</small></div>
+              <div className="booking-ops"><span className="booking-status booking-hold">{op.status.replace(/_/g, " ")}</span><strong>{money(Number(op.amount_paise))}</strong></div>
+            </article>
+          )}
+          {!operations?.length && !operationError && <p className="empty-note">No refund operations have been prepared.</p>}
+        </div>
+      </section>
+    </div>
+  </main>;
+}
