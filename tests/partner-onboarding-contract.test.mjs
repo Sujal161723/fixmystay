@@ -31,6 +31,11 @@ test("admin KYC decisions use the atomic audited review RPC", () => {
   assert.doesNotMatch(adminAction, /admin_audit_logs/);
 });
 
+test("admin approval preflight checks latest KYC versions rather than any older approved upload", () => {
+  assert.match(adminStatusAction, /order\("created_at", \{ ascending: false \}\)/);
+  assert.match(adminStatusAction, /latestStatusByType\.get\(type\) !== "approved"/);
+});
+
 test("admin hotel status changes use an atomic Super Admin RPC with an audit record", () => {
   assert.match(adminStatusAction, /rpc\("admin_update_hotel_status"/);
   assert.doesNotMatch(adminStatusAction, /\.from\("hotels"\)\.update\(update\)/);
