@@ -232,3 +232,20 @@ export async function attachRefundRecoveryToPayout(formData: FormData) {
   revalidatePath("/admin/finance");
   redirect("/admin/finance?recoveryAttached=1");
 }
+
+export async function prepareRazorpayXHotelPayoutTransfer(formData: FormData) {
+ const payoutId=String(formData.get("payout_id")??"").trim();
+ if(!/^[0-9a-f-]{36}$/i.test(payoutId)) redirect("/admin/finance?error=Invalid%20payout%20ID");
+ const supabase=await createClient();
+ const {data:claims,error:authError}=await supabase.auth.getClaims();
+ const userId=claims?.claims?.sub;
+ if(authError||!userId) redirect("/admin/login");
+ const {data:role}=await supabase.from("user_roles").select("user_id").eq("user_id",userId).eq("role","super_admin").is("hotel_id",null).maybeSingle();
+ if(!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
+ const {data,error}=await supabase.rpc("admin_prepare_hotel_payout_transfer",{p_payout_id:payoutId});
+ if(error) redirect("/admin/finance?error="+encodeURIComponent(error.message));
+ const op=Array.isArray(data)?data[0]:data;
+ if(!op?.operation_id) redirect("/admin/finance?error=Transfer%20preparation%20returned%20no%20operation");
+ revalidatePath("/admin/finance");
+ redirect("/admin/finance?transferPrepared=1");
+}
