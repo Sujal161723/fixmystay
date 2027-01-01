@@ -11,6 +11,15 @@ const latestKycGoLiveMigration = await readFile(new URL("../supabase/migrations/
 const atomicHotelStatusMigration = await readFile(new URL("../supabase/migrations/20270103143000_atomic_admin_hotel_status_and_audit.sql", import.meta.url), "utf8");
 
 
+test("partner KYC upload and submission fail closed when property ownership is ambiguous", () => {
+  assert.match(action, /\.limit\(2\)/);
+  assert.match(action, /Multiple%20properties%20found/);
+  assert.match(action, /Multiple%20property%20assignments%20found/);
+  assert.match(action, /hotelStatus==="approved"/);
+  assert.match(page, /\.limit\(2\)/);
+  assert.match(page, /Multiple%20properties%20found/);
+});
+
 test("property review submission requires latest approved versions of all three mandatory KYC documents", () => {
   assert.match(action, /const required=\["business_registration","owner_identity","address_proof"\]/);
   assert.match(action, /docs\?\.find\(doc=>doc\.document_type===type\)/);
