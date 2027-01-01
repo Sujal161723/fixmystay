@@ -27,8 +27,8 @@ export async function submitPayoutBankProfile(formData: FormData) {
 
 export async function createRazorpayXBeneficiary(formData: FormData) {
  const accountNumber = String(formData.get("account_number") ?? "").trim();
- const contactPhone = String(formData.get("contact_phone") ?? "").replace(/\\D/g, "");
- if (!/^[A-Za-z0-9]{5,35}$/.test(accountNumber) || !/^\\d{10}$/.test(contactPhone)) {
+ const contactPhone = String(formData.get("contact_phone") ?? "").replace(/\D/g, "");
+ if (!/^[A-Za-z0-9]{5,35}$/.test(accountNumber) || !/^\d{10}$/.test(contactPhone)) {
   redirect("/partner/payout-settings?error=Enter%20a%20valid%20account%20number%20and%2010-digit%20phone");
  }
  const supabase = await createClient();
