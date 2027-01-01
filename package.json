@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test:smoke": "node --test tests/public-portals.test.mjs",
+    "test:smoke": "node --test tests/public-portals.test.mjs tests/public-search-contract.test.mjs",
     "test:razorpay-concurrency": "node --test tests/razorpay-concurrency.integration.mjs"
   },
   "dependencies": {
