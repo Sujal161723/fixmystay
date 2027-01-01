@@ -65,3 +65,26 @@ export async function generatePayoutDrafts(formData: FormData) {
   revalidatePath("/admin/finance");
   redirect("/admin/finance?generated="+encodeURIComponent(String(data??0)));
 }
+
+export async function prepareCancellationRefund(formData: FormData) {
+  const requestId = String(formData.get("request_id") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(requestId)) {
+    redirect("/admin/cancellations?error=Invalid%20cancellation%20request");
+  }
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles")
+    .select("user_id").eq("user_id", userId).eq("role", "super_admin")
+    .is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
+
+  const { error } = await supabase.rpc("admin_prepare_cancellation_refund", {
+    p_cancellation_request_id: requestId,
+  });
+  if (error) redirect("/admin/cancellations?error=" + encodeURIComponent(error.message));
+  revalidatePath("/admin/cancellations");
+  revalidatePath("/admin/finance");
+  redirect("/admin/cancellations?prepared=1");
+}
