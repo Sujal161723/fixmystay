@@ -1,0 +1,19 @@
+create or replace function public.admin_get_partner_tax_compliance_overview()
+returns table(hotel_id uuid,hotel_name text,city text,legal_business_name text,gstin text,registration_type text,profile_status text,pan_document_status text,gst_document_status text,compliance_status text,missing_items text[],last_profile_update timestamptz,days_since_update integer,reminder_due boolean)
+language plpgsql stable security definer set search_path=''
+as $$
+begin
+ if auth.uid() is null or not exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role='super_admin' and ur.hotel_id is null) then raise exception 'Super Admin access required' using errcode='42501';end if;
+ return query
+ with docs as (select d.hotel_id,(array_agg(d.verification_status order by d.created_at desc) filter(where d.document_type='pan_card'))[1] pan_status,(array_agg(d.verification_status order by d.created_at desc) filter(where d.document_type='gst_certificate'))[1] gst_status from public.hotel_partner_tax_documents d group by d.hotel_id),
+ base as (select h.id,h.name,h.city,tp.legal_business_name,tp.gstin,tp.tax_registration_type,tp.verification_status,tp.updated_at,d.pan_status,d.gst_status,(tp.id is not null) has_profile from public.hotels h left join public.hotel_partner_tax_profiles tp on tp.hotel_id=h.id left join docs d on d.hotel_id=h.id)
+ select b.id,b.name,b.city,b.legal_business_name,b.gstin,b.tax_registration_type,coalesce(b.verification_status,'not_submitted'),coalesce(b.pan_status,'missing'),case when b.tax_registration_type in ('registered','composition') then coalesce(b.gst_status,'missing') else coalesce(b.gst_status,'not_required') end,
+ case when not b.has_profile then 'not_submitted' when b.verification_status='rejected' or b.pan_status='rejected' or (b.tax_registration_type in ('registered','composition') and b.gst_status='rejected') then 'rejected' when b.verification_status='on_hold' or b.pan_status='on_hold' or (b.tax_registration_type in ('registered','composition') and b.gst_status='on_hold') then 'on_hold' when b.verification_status='approved' and b.pan_status='approved' and (b.tax_registration_type='unregistered' or b.gst_status='approved') then 'compliant' else 'pending' end,
+ array_remove(array[case when not b.has_profile then 'Tax profile not submitted' end,case when b.has_profile and b.verification_status<>'approved' then 'Tax profile approval pending' end,case when b.pan_status is distinct from 'approved' then 'Approved PAN proof missing' end,case when b.tax_registration_type in ('registered','composition') and b.gst_status is distinct from 'approved' then 'Approved GST certificate missing' end],null),
+ b.updated_at,case when b.updated_at is null then null else greatest(0,(current_date-b.updated_at::date)) end,
+ (not b.has_profile or b.verification_status<>'approved' or b.pan_status is distinct from 'approved' or (b.tax_registration_type in ('registered','composition') and b.gst_status is distinct from 'approved')) and (b.updated_at is null or b.updated_at<now()-interval '7 days')
+ from base b where b.id is not null and exists(select 1 from public.hotels h where h.id=b.id and h.status in ('approved','pending_review','draft'))
+ order by case when not b.has_profile then 0 when b.verification_status='rejected' then 1 when b.pan_status='rejected' or b.gst_status='rejected' then 2 when b.verification_status='on_hold' then 3 else 4 end,b.updated_at asc nulls first,b.name;
+end $$;
+revoke all on function public.admin_get_partner_tax_compliance_overview() from public,anon;
+grant execute on function public.admin_get_partner_tax_compliance_overview() to authenticated;
