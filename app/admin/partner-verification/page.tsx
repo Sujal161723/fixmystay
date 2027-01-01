@@ -72,7 +72,7 @@ export default async function PartnerVerificationDashboard() {
               <td><strong>{s.score}%</strong><small>{s.approved}/3 approved</small><div style={{height:6,background:"#e8edf3",borderRadius:8,marginTop:7,overflow:"hidden"}}><div style={{height:"100%",width:s.score+"%",background:s.score===100?"#16a34a":"#d97706",borderRadius:8}}/></div></td>
               <td>{s.missing.length ? s.missing.map(label).join(", ") : "None"}</td>
               <td><strong>{s.pending} pending</strong><small>{s.rejected} rejected · {s.held} on hold</small></td>
-              <td><div style={{display:"grid",gap:6}}><Link className="text-link" href={"/admin/kyc?hotel_id="+s.hotel.id}>Review documents ↗</Link><Link className="text-link" href={"/admin/hotels/"+s.hotel.id}>Manage property ↗</Link></div></td>
+              <td><div style={{display:"grid",gap:6}}><Link className="text-link" href="/admin/kyc">Review documents ↗</Link><Link className="text-link" href={"/admin/hotels/"+s.hotel.id}>Manage property ↗</Link></div></td>
             </tr>)}
           </tbody></table></div> : <p className="admin-empty">No properties found yet.</p>}
         </section>
