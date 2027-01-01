@@ -1,0 +1,15 @@
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+import { signOut } from "@/app/actions/auth";
+import { sendAdminNotification } from "@/app/actions/admin-notifications";
+
+export default async function AdminNotifications({searchParams}:{searchParams:Promise<{error?:string;sent?:string}>}) {
+ const params=await searchParams; const supabase=await createClient();
+ const {data:claims}=await supabase.auth.getClaims(); const uid=claims?.claims?.sub;
+ if(!uid) redirect("/admin/login");
+ const {data:role}=await supabase.from("user_roles").select("user_id").eq("user_id",uid).eq("role","super_admin").is("hotel_id",null).maybeSingle();
+ if(!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
+ const {data:campaigns,error}=await supabase.from("admin_notification_campaigns").select("id,title,body,audience,sent_count,created_at").order("created_at",{ascending:false}).limit(100);
+ return <main className="partner-shell"><header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">ADMIN NOTIFICATIONS</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header><div className="partner-content"><Link className="text-link" href="/admin/control-center">← Control center</Link><div className="partner-heading"><div><p className="auth-kicker">PLATFORM COMMUNICATIONS</p><h1>Notification center</h1><p>Send in-app announcements to customers, hotel partners, or both.</p></div></div>{params.error&&<p className="auth-error">{params.error}</p>}{params.sent&&<p className="auth-success">Announcement created for {params.sent} eligible recipients.</p>}<section className="partner-panel"><div className="panel-heading"><h2>Compose announcement</h2><p>Recipients with in-app notifications disabled are excluded. Only users already present in booking or hotel-owner records are targeted.</p></div><form action={sendAdminNotification} className="partner-form"><label>Audience<select name="audience" required><option value="customers">Customers with booking records</option><option value="partners">Hotel owners</option><option value="all">Customers and hotel owners</option></select></label><label>Title<input name="title" required maxLength={160}/></label><label>Message<textarea name="body" required maxLength={2000} rows={5}/></label><button type="submit">Send in-app announcement</button></form></section><section className="partner-panel" style={{marginTop:16}}><div className="panel-heading"><h2>Campaign history</h2><p>Latest 100 campaigns. Counts reflect successful in-app inserts.</p></div>{error&&<p className="auth-error">{error.message}</p>}<div className="partner-list">{(campaigns??[]).map(c=><article className="partner-list-row" key={c.id}><div><strong>{c.title}</strong><small>{c.audience} · {c.sent_count} recipients · {new Date(c.created_at).toLocaleString("en-IN")}</small><p>{c.body}</p></div></article>)}{!campaigns?.length&&<p className="empty-note">No announcements sent yet.</p>}</div></section></div></main>;
+}
