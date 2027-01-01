@@ -4,6 +4,9 @@ import test from "node:test";
 
 const action = await readFile(new URL("../app/actions/partner-kyc.ts", import.meta.url), "utf8");
 const page = await readFile(new URL("../app/partner/kyc/page.tsx", import.meta.url), "utf8");
+const adminAction = await readFile(new URL("../app/actions/admin-kyc.ts", import.meta.url), "utf8");
+const kycReviewMigration = await readFile(new URL("../supabase/migrations/20270103123000_atomic_hotel_kyc_review_and_restrict_direct_updates.sql", import.meta.url), "utf8");
+
 
 test("property review submission requires latest approved versions of all three mandatory KYC documents", () => {
   assert.match(action, /const required=\["business_registration","owner_identity","address_proof"\]/);
@@ -16,4 +19,21 @@ test("partner KYC page explains that upload does not equal approval or publicati
   assert.match(page, /Document approval and property activation are separate checks/);
   assert.match(page, /listing review/);
   assert.match(page, /Submit property for admin review/);
+});
+
+
+test("admin KYC decisions use the atomic audited review RPC", () => {
+  assert.match(adminAction, /rpc\("admin_review_hotel_kyc_document"/);
+  assert.doesNotMatch(adminAction, /\.from\("hotel_kyc_documents"\)\s*\.update/);
+  assert.doesNotMatch(adminAction, /admin_audit_logs/);
+});
+
+test("KYC review RPC enforces Super Admin, pending-only decisions and atomic audit logging", () => {
+  assert.match(kycReviewMigration, /security definer/i);
+  assert.match(kycReviewMigration, /set search_path\s*=\s*''/i);
+  assert.match(kycReviewMigration, /role::text\s*=\s*'super_admin'/i);
+  assert.match(kycReviewMigration, /verification_status\s*<>\s*'pending'/i);
+  assert.match(kycReviewMigration, /insert into public\.admin_audit_logs/i);
+  assert.match(kycReviewMigration, /revoke update on table public\.hotel_kyc_documents from anon, authenticated/i);
+  assert.match(kycReviewMigration, /grant execute[\s\S]*to authenticated/i);
 });
