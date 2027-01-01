@@ -41,3 +41,24 @@ export async function updatePayoutStatus(formData: FormData) {
   revalidatePath("/admin/control-center");
   redirect("/admin/finance?updated=1");
 }
+
+export async function generatePayoutDrafts(formData: FormData) {
+  const periodStart = String(formData.get("period_start") ?? "").trim();
+  const periodEnd = String(formData.get("period_end") ?? "").trim();
+  const validDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(Date.parse(value + "T00:00:00Z"));
+  if (!validDate(periodStart) || !validDate(periodEnd) || periodEnd < periodStart) {
+    redirect("/admin/finance?error=Select%20a%20valid%20payout%20period");
+  }
+  const days = (Date.parse(periodEnd + "T00:00:00Z") - Date.parse(periodStart + "T00:00:00Z")) / 86400000;
+  if (days > 93) redirect("/admin/finance?error=Payout%20period%20cannot%20exceed%2094%20days");
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (!userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles").select("user_id").eq("user_id",userId).eq("role","super_admin").is("hotel_id",null).maybeSingle();
+  if (!role) redirect("/admin/login?error=Only%20Super%20Admin%20can%20generate%20payout%20drafts");
+  const { data, error } = await supabase.rpc("admin_generate_hotel_payouts",{p_period_start:periodStart,p_period_end:periodEnd});
+  if (error) redirect("/admin/finance?error="+encodeURIComponent(error.message));
+  revalidatePath("/admin/finance");
+  redirect("/admin/finance?generated="+encodeURIComponent(String(data??0)));
+}
