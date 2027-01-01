@@ -1,0 +1,25 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const searchPage = await readFile(new URL("../app/search/page.tsx", import.meta.url), "utf8");
+const migration = await readFile(
+  new URL("../supabase/migrations/20270102001000_add_read_only_public_room_availability_search.sql", import.meta.url),
+  "utf8",
+);
+
+test("public search uses the anonymous-safe availability RPC", () => {
+  assert.match(searchPage, /rpc\(["']public_search_available_rooms["']/);
+  assert.doesNotMatch(searchPage, /rpc\(["']customer_search_available_rooms["']/);
+});
+
+test("public availability RPC is read-only and exposes only approved available inventory", () => {
+  assert.match(migration, /security definer/i);
+  assert.match(migration, /set search_path\s*=\s*''/i);
+  assert.match(migration, /grant execute[\s\S]*to anon, authenticated, service_role/i);
+  assert.match(migration, /h\.status\s*=\s*'approved'/i);
+  assert.match(migration, /r\.operational_status in \('ready', 'available'\)/i);
+  assert.match(migration, /not exists\s*\([\s\S]*public\.bookings/i);
+  assert.match(migration, /not exists\s*\([\s\S]*public\.room_inventory_blocks/i);
+  assert.doesNotMatch(migration, /\b(insert|update|delete|truncate)\s+public\./i);
+});
