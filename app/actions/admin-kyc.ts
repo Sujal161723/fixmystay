@@ -38,6 +38,14 @@ export async function reviewKycDocument(formData: FormData) {
     })
     .eq("id", id);
   if (error) redirect("/admin/kyc?error=" + encodeURIComponent(error.message));
+  const { error: auditError } = await supabase.from("admin_audit_logs").insert({
+    actor_user_id: userId,
+    action: "hotel_kyc_reviewed",
+    entity_type: "hotel_kyc_document",
+    entity_id: id,
+    details: { status, review_note: note || null },
+  });
+  if (auditError) redirect("/admin/kyc?error=KYC%20saved%20but%20audit%20logging%20failed%3B%20contact%20support");
   revalidatePath("/admin/kyc");
   revalidatePath("/admin/control-center");
   redirect("/admin/kyc?updated=1");
