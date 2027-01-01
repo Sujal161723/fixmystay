@@ -55,8 +55,7 @@ export default async function SearchPage({ searchParams }: { searchParams: Promi
           <div className="search-price"><strong>{money(room.price_paise)}</strong><small>Stay total</small>
             {signedIn ? <form action={createBookingHold} className="hold-form">
               <input type="hidden" name="hotel_id" value={room.hotel_id}/><input type="hidden" name="room_id" value={room.room_id}/><input type="hidden" name="rate_plan_id" value={room.rate_plan_id}/><input type="hidden" name="check_in" value={checkInInput}/>
-              <label>Guest name<input name="guest_name" required minLength={2}/></label>
-              <label>Mobile number<input name="guest_phone" inputMode="numeric" pattern="[6-9][0-9]{9}" maxLength={10} required/></label>
+              <SavedGuestFields guests={savedGuests ?? []}/>
               <button type="submit">Hold this room for 10 minutes</button>
             </form> : <div className="search-auth-cta"><p>Sign in to reserve this room. A temporary hold is created only after you submit guest details.</p><Link className="search-button" href={`/login?next=${encodeURIComponent("/search?" + searchQuery)}`}>Sign in to book</Link><Link href="/signup">Create account</Link></div>}
           </div>
