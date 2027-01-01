@@ -32,7 +32,7 @@ export default async function CustomerAccount() {
     <section className="auth-card account-card">
       <p className="auth-kicker">YOUR FIXMYSTAY ACCOUNT</p>
       <h1>Hello{profile?.display_name ? `, ${profile.display_name.split(" ")[0]}` : ""}.</h1>
-      <p>Your bookings and digital Stay Passports are available below.</p><p><Link href="/account/profile">Edit personal details →</Link> · <Link href="/account/notifications">View booking notifications →</Link></p>
+      <p>Your bookings and digital Stay Passports are available below.</p><p><Link href="/account/profile">Edit personal details →</Link> · <Link href="/account/notifications">View booking notifications →</Link> · <Link href="/account/support">Booking help & support →</Link></p>
       <div className="dashboard-stat"><strong>{userData.user?.email}</strong><span>Email</span></div>
       <div className="dashboard-stat"><strong>{profile?.phone ?? "Not added"}</strong><span>Mobile</span></div>
       <h2 className="account-section-title">My bookings</h2><p><Link href="/account/bookings">View all bookings & payment status →</Link></p>
