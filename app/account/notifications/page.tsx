@@ -15,6 +15,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
     <p className="auth-kicker">FIXMYSTAY INBOX</p><h1>Notifications</h1><p>Booking updates for your FIXMYSTAY account. {unread} unread.</p>
     {params.error && <p className="auth-error">{params.error}</p>}{params.read && <p className="auth-success">Unread notifications marked as read.</p>}{listError && <p className="auth-error">{listError.message}</p>}
     {unread > 0 && <form action={markNotificationsRead}><button type="submit">Mark all as read</button></form>}
+    <Link className="back-link" href="/account/notifications/settings">Notification preferences →</Link>
     <div className="account-bookings">{(items ?? []).map((item) => <article className="account-booking" key={item.id}>
       <div><strong>{item.title}</strong><span className={"booking-status " + (item.read_at ? "booking-checked_out" : "booking-confirmed")}>{item.read_at ? "Read" : "Unread"}</span></div>
       <p>{item.body}</p><p>{new Date(item.created_at).toLocaleString("en-IN")}</p>
