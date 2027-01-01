@@ -54,7 +54,7 @@ export default async function RazorpayOrderClaimRecoveryPage() {
         <div className="admin-alert">Safety rule: a claim is never released until a fresh Razorpay receipt lookup returns no matching order. Provider errors, mismatched metadata and multiple matches always leave the claim untouched.</div>
         {error && <div className="admin-alert">Could not load claim queue: {error.message}</div>}
         <section className="admin-kpis">
-          <article className="admin-kpi kpi-rose"><div><span>Stuck claims ≥ 5 min</span><b>⌁</b></div><strong>{rows.length}</strong><small>Claims retained beyond recovery window</small></article>
+          <article className="admin-kpi kpi-rose"><div><span>Stuck claims ≥ 10 min</span><b>⌁</b></div><strong>{rows.length}</strong><small>Claims retained beyond recovery window</small></article>
           <article className="admin-kpi kpi-orange"><div><span>Booking hold expired</span><b>◷</b></div><strong>{expired}</strong><small>Needs manual review if provider order exists</small></article>
           <article className="admin-kpi kpi-blue"><div><span>Manual review flags</span><b>!</b></div><strong>{recent}</strong><small>Latest recovery event requires attention</small></article>
           <article className="admin-kpi kpi-green"><div><span>Provider verified</span><b>✓</b></div><strong>On demand</strong><small>No claim is changed by page load</small></article>
@@ -69,7 +69,7 @@ export default async function RazorpayOrderClaimRecoveryPage() {
               {row.latest_action && <p className="claim-last-event">Last action: {row.latest_action.replace(/_/g, " ")} · {date(row.latest_action_at)} {row.latest_provider_order_id ? `· ${row.latest_provider_order_id}` : ""}</p>}
             </div>
             <ClaimActions bookingId={row.booking_id}/>
-          </article>) : !error ? <p className="admin-empty">No stuck Razorpay order claims. Claims younger than five minutes are intentionally hidden.</p> : null}
+          </article>) : !error ? <p className="admin-empty">No stuck Razorpay order claims. Claims younger than ten minutes are intentionally hidden.</p> : null}
         </section>
         <p className="admin-footnote">This recovery tool does not create Razorpay orders, initiate refunds, or trust customer screenshots. It only attaches a provider order after matching booking ID, customer ID, receipt, amount and currency. Releasing a claim requires a second fresh provider lookup and an explicit admin action.</p>
       </div>
