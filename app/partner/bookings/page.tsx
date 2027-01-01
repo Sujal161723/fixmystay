@@ -44,8 +44,8 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
         .eq("hotel_id", hotel.id).order("check_in", { ascending: false });
       if (filter !== "all") q = q.eq("status", filter);
       if (search) q = q.or("booking_code.ilike.%"+search+"%,guest_name.ilike.%"+search+"%,guest_phone.ilike.%"+search+"%");
-      if (from) q = q.gte("check_in", from + "T00:00:00");
-      if (to) q = q.lte("check_in", to + "T23:59:59.999");
+      if (dateRangeValid && from) q = q.gte("check_in", from + "T00:00:00");
+      if (dateRangeValid && to) q = q.lte("check_in", to + "T23:59:59.999");
       return q.range((requestedPage - 1) * pageSize, requestedPage * pageSize - 1);
     })(),
     supabase.from("rooms").select("id,room_code,room_category_id,operational_status,active")
