@@ -98,7 +98,7 @@ begin
   end if;
 
   update public.rooms
-  set operational_status = p_next_status::public.room_operational_status
+  set operational_status = p_next_status::public.room_status
   where id = p_room_id;
 
   insert into public.admin_audit_logs(actor_user_id,action,entity_type,entity_id,details)
