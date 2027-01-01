@@ -22,6 +22,13 @@ export async function updatePayoutStatus(formData: FormData) {
   if (!roles?.length) redirect("/admin/login?error=Finance%20access%20required");
 
   if (["approved","processing"].includes(status) && !roles.some(r => r.role === "super_admin")) redirect("/admin/login?error=Super%20Admin%20approval%20required");
+  if (status === "approved") {
+    const { error: approvalError } = await supabase.rpc("admin_approve_hotel_payout", { p_payout_id: payoutId });
+    if (approvalError) redirect("/admin/finance?error=" + encodeURIComponent(approvalError.message));
+    revalidatePath("/admin/finance");
+    revalidatePath("/admin/control-center");
+    redirect("/admin/finance?updated=1");
+  }
 
   const { data: payout, error: lookupError } = await supabase
     .from("hotel_payouts")
