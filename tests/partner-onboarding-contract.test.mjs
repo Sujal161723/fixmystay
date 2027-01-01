@@ -58,7 +58,7 @@ test("partner property review uses an owner-checked atomic RPC with latest KYC v
 });
 
 test("new partner applications stay in draft until onboarding is complete", () => {
-  assert.match(partnerReviewSubmissionMigration, /'draft','marketplace'/i);
+  assert.match(partnerReviewSubmissionMigration, /'draft'\s*,\s*'marketplace'/i);
   assert.match(partnerReviewSubmissionMigration, /partner_submit_hotel_application/i);
 });
 
