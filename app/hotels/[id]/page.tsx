@@ -29,7 +29,9 @@ export default async function HotelDetailPage({ params, searchParams }: { params
 
   const checkIn = query.check_in ?? "";
   const checkInIso = indiaIso(checkIn);
-  const activeRates = rates ?? [];
+  const requestedDuration = query.duration ? Number(query.duration) : null;
+  const validDuration = requestedDuration === null || (Number.isInteger(requestedDuration) && requestedDuration >= 60 && requestedDuration <= 4320);
+  const activeRates = (rates ?? []).filter((rate) => requestedDuration === null || !validDuration || rate.duration_minutes === requestedDuration);
   const availabilityResults = await Promise.all(activeRates.map(async (rate) => {
     if (!checkInIso) return [rate.id, new Set<string>()] as const;
     const { data, error } = await supabase.rpc("customer_search_available_rooms", {
@@ -65,6 +67,8 @@ export default async function HotelDetailPage({ params, searchParams }: { params
       {photoUrls.filter(p => p.url).length > 0 ? <div className="hotel-detail-gallery">{photoUrls.filter(p => p.url).map(photo => <figure key={photo.id}><img src={photo.url!} alt={photo.caption || hotel.name + " property photo"} /><figcaption>{photo.caption || (photo.is_primary ? "Property" : "Hotel gallery")}</figcaption></figure>)}</div> : <div className="empty-listing"><h3>Property photos coming soon</h3><p>The hotel has not uploaded public photos yet.</p></div>}
       {hotel.description && <section className="partner-panel"><h2>About this property</h2><p>{hotel.description}</p></section>}
       <section className="partner-panel"><h2>Room categories & published rates</h2>
+        {query.duration && !validDuration && <p className="auth-error" role="alert">Invalid stay duration. Please return to search and choose a supported duration.</p>}
+        {query.duration && validDuration && !activeRates.length && <p className="empty-note">No active rates match the selected stay duration. Try another duration from search.</p>}
         {(categories ?? []).map(category => {
           const categoryRates = activeRates.filter(rate => rate.room_category_id === category.id);
           return <article className="hotel-detail-room" key={category.id}>
