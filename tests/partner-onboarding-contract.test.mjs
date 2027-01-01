@@ -12,6 +12,8 @@ const atomicHotelStatusMigration = await readFile(new URL("../supabase/migration
 const privateKycStorageMigration = await readFile(new URL("../supabase/migrations/20270103153000_fix_private_hotel_kyc_storage_path_policies.sql", import.meta.url), "utf8");
 const kycOrphanCleanupMigration = await readFile(new URL("../supabase/migrations/20270103163000_allow_cleanup_of_unreferenced_kyc_uploads.sql", import.meta.url), "utf8");
 const partnerReviewSubmissionMigration = await readFile(new URL("../supabase/migrations/20270103173000_secure_partner_property_review_submission.sql", import.meta.url), "utf8");
+const partnerProfileUpdateMigration = await readFile(new URL("../supabase/migrations/20270103183000_secure_partner_approved_hotel_profile_updates.sql", import.meta.url), "utf8");
+const partnerPropertyAction = await readFile(new URL("../app/actions/partner-property.ts", import.meta.url), "utf8");
 
 
 test("private KYC storage policies bind the object folder to the hotel UUID", () => {
@@ -64,6 +66,18 @@ test("partner KYC page explains that upload does not equal approval or publicati
   assert.match(page, /Submit property for admin review/);
 });
 
+
+test("approved partner property profile updates use an audited owner-scoped RPC", () => {
+  assert.match(partnerPropertyAction, /rpc\("partner_update_approved_hotel_profile"/);
+  assert.doesNotMatch(partnerPropertyAction, /\.from\("hotels"\)\.update/);
+  assert.match(partnerProfileUpdateMigration, /security definer/i);
+  assert.match(partnerProfileUpdateMigration, /set search_path\s*=\s*''/i);
+  assert.match(partnerProfileUpdateMigration, /h\.owner_user_id\s*=\s*v_user/i);
+  assert.match(partnerProfileUpdateMigration, /h\.status\s*=\s*'approved'/i);
+  assert.match(partnerProfileUpdateMigration, /insert into public\.admin_audit_logs/i);
+  assert.match(partnerProfileUpdateMigration, /revoke all on function public\.partner_update_approved_hotel_profile/i);
+  assert.match(partnerProfileUpdateMigration, /grant execute[\s\S]*to authenticated/i);
+});
 
 test("admin KYC decisions use the atomic audited review RPC", () => {
   assert.match(adminAction, /rpc\("admin_review_hotel_kyc_document"/);
