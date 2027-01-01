@@ -16,22 +16,23 @@ export default async function SuperadminControlCenter(){
  const {data:roles}=await supabase.from("user_roles").select("role,hotel_id").eq("user_id",userId).eq("role","super_admin").is("hotel_id",null).limit(1);
  if(!roles?.length) redirect("/admin/login?error=Super%20Admin%20access%20required");
  const start=new Date();start.setHours(0,0,0,0);
- const [hotelR,bookingR,kycR,payoutR,ticketR]=await Promise.all([
+ const [hotelR,bookingR,todayR,kycR,payoutR,ticketR]=await Promise.all([
   supabase.from("hotels").select("id,name,city,status").order("created_at",{ascending:false}),
   supabase.from("bookings").select("id,booking_code,total_amount_paise,status,hotel_id,created_at").order("created_at",{ascending:false}).limit(12),
+  supabase.from("bookings").select("id,total_amount_paise,status,created_at").gte("created_at",start.toISOString()).limit(1000),
   supabase.from("hotel_kyc_documents").select("id",{count:"exact",head:true}).eq("verification_status","pending"),
   supabase.from("hotel_payouts").select("id,net_payable_paise,commission_paise,status").in("status",["draft","approved","processing","on_hold"]).limit(500),
   supabase.from("support_tickets").select("id,ticket_code,subject,priority,status,created_at").in("status",["open","in_progress","waiting_customer"]).order("created_at",{ascending:false}).limit(6)
  ]);
  const hotels=(hotelR.data??[]) as HotelRow[],bookings=(bookingR.data??[]) as BookingRow[],payouts=payoutR.data??[],tickets=ticketR.data??[];
- const today=bookings.filter(b=>new Date(b.created_at)>=start);
+ const today=todayR.data??[];
  const confirmed=today.filter(b=>["confirmed","checked_in","checked_out"].includes(b.status));
  const gmv=confirmed.reduce((s,b)=>s+Number(b.total_amount_paise),0);
  const pendingHotels=hotels.filter(h=>["draft","pending_review"].includes(h.status)).length;
  const activeHotels=hotels.filter(h=>h.status==="approved").length;
  const pendingPayout=payouts.reduce((s,p)=>s+Number(p.net_payable_paise),0);
  const commission=payouts.reduce((s,p)=>s+Number(p.commission_paise),0);
- const errors=[hotelR.error,bookingR.error,kycR.error,payoutR.error,ticketR.error].filter(Boolean);
+ const errors=[hotelR.error,bookingR.error,todayR.error,kycR.error,payoutR.error,ticketR.error].filter(Boolean);
  const hotelName=(id:string)=>hotels.find(h=>h.id===id)?.name??"Property";
  const modules=[
   {name:"Hotels & properties",desc:"Listings, profile, inventory and pricing",href:"/admin/hotels",icon:"⌂",count:String(hotels.length),tone:"violet"},
