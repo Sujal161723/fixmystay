@@ -22,7 +22,7 @@ test("hotel directory remains Super Admin protected and uses live hotel records"
 });
 
 test("booking operations uses the shared shell and retains booking actions", () => {
-  assert.match(bookings, /AdminWorkspaceShell active="\\/admin\\/bookings"/);
+  assert.ok(bookings.includes('AdminWorkspaceShell active="/admin/bookings"'));
   assert.match(bookings, /adminReassignBookingRoom/);
   assert.match(bookings, /approveCancellationAndIssueRefund/);
 });
