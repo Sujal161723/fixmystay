@@ -16,6 +16,9 @@ test("dashboard uses live Supabase records for bookings, room status and arrival
   assert.match(page, /from\("bookings"\)/);
   assert.match(page, /operational_status/);
   assert.match(page, /check_in/);
+  assert.match(page, /occupancyRate/);
+  assert.match(page, /departuresR/);
+  assert.match(page, /arrivals \& departures/);
   assert.match(page, /No fabricated bookings/);
 });
 
