@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createBookingHold } from "@/app/actions/booking";
+import { SavedGuestFields } from "@/app/components/saved-guest-fields";
 
 type Params = { id: string };
 type Query = { check_in?: string; duration?: string; error?: string };
@@ -20,6 +21,10 @@ export default async function HotelDetailPage({ params, searchParams }: { params
     .select("id,name,city,address,locality,description,check_in_notes,cancellation_policy,status")
     .eq("id", id).eq("status", "approved").maybeSingle();
   if (!hotel) notFound();
+
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  const { data: savedGuests } = userId ? await supabase.from("customer_saved_guests").select("id,full_name,phone").eq("customer_user_id", userId).order("created_at", { ascending: false }) : { data: [] };
 
   const [{ data: categories }, { data: rates }, { data: photos }] = await Promise.all([
     supabase.from("room_categories").select("id,name,description,max_guests,amenities").eq("hotel_id", id).eq("active", true).order("created_at"),
