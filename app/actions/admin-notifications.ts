@@ -31,9 +31,9 @@ export async function sendAdminNotification(formData:FormData) {
  const userIds=[...ids];
  for(let i=0;i<userIds.length;i+=200) {
   const chunk=userIds.slice(i,i+200);
-  const {data:prefs,error:pErr}=await supabase.from("user_notification_preferences").select("user_id,in_app_enabled").in("user_id",chunk);
+  const {data:prefs,error:pErr}=await supabase.from("user_notification_preferences").select("user_id,in_app_enabled,promotional_updates_enabled").in("user_id",chunk);
   if(pErr){failed+=chunk.length;continue;}
-  const disabled=new Set((prefs??[]).filter(p=>!p.in_app_enabled).map(p=>p.user_id));
+  const disabled=new Set((prefs??[]).filter(p=>!p.in_app_enabled||!p.promotional_updates_enabled).map(p=>p.user_id));
   const rows=chunk.filter(id=>!disabled.has(id)).map(id=>({user_id:id,notification_type:"admin_announcement",title,body,campaign_id:campaign.id}));
   if(rows.length) {
    const {error:insertError}=await supabase.from("user_notifications").insert(rows);
