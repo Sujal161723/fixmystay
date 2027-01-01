@@ -56,9 +56,13 @@ export default async function HotelDetailPage({ params, searchParams }: { params
     ? await supabase.from("rooms").select("id,room_code,room_category_id").eq("hotel_id", id).eq("active", true).in("id", availableRoomIds).order("room_code")
     : { data: [] as { id: string; room_code: string; room_category_id: string }[] };
 
-  const { data: reviews } = await supabase.from("hotel_reviews").select("id,rating,review_text,created_at").eq("hotel_id", id).eq("moderation_status", "approved").order("created_at", { ascending: false }).limit(50);
-  const reviewCount = reviews?.length ?? 0;
-  const averageRating = reviewCount ? (reviews ?? []).reduce((sum, review) => sum + review.rating, 0) / reviewCount : 0;
+  const [{ data: reviews }, ...ratingCounts] = await Promise.all([
+    supabase.from("hotel_reviews").select("id,rating,review_text,created_at").eq("hotel_id", id).eq("moderation_status", "approved").order("created_at", { ascending: false }).limit(50),
+    ...[1, 2, 3, 4, 5].map(rating => supabase.from("hotel_reviews").select("id", { count: "exact", head: true }).eq("hotel_id", id).eq("moderation_status", "approved").eq("rating", rating))
+  ]);
+  const ratingDistribution = ratingCounts.map((result, index) => ({ rating: index + 1, count: result.count ?? 0 }));
+  const reviewCount = ratingDistribution.reduce((sum, item) => sum + item.count, 0);
+  const averageRating = reviewCount ? ratingDistribution.reduce((sum, item) => sum + item.rating * item.count, 0) / reviewCount : 0;
   const photoUrls = await Promise.all((photos ?? []).map(async (photo) => {
     const { data } = await supabase.storage.from("hotel-photos").createSignedUrl(photo.storage_path, 3600);
     return { ...photo, url: data?.signedUrl ?? null };
@@ -74,7 +78,8 @@ export default async function HotelDetailPage({ params, searchParams }: { params
       {query.error && <p className="auth-error" role="alert">{query.error}</p>}
       {photoUrls.filter(p => p.url).length > 0 ? <div className="hotel-detail-gallery">{photoUrls.filter(p => p.url).map(photo => <figure key={photo.id}><img src={photo.url!} alt={photo.caption || hotel.name + " property photo"} /><figcaption>{photo.caption || (photo.is_primary ? "Property" : "Hotel gallery")}</figcaption></figure>)}</div> : <div className="empty-listing"><h3>Property photos coming soon</h3><p>The hotel has not uploaded public photos yet.</p></div>}
       {hotel.description && <section className="partner-panel"><h2>About this property</h2><p>{hotel.description}</p></section>}
-      <section className="partner-panel"><h2>Guest reviews</h2>{reviewCount > 0 && <p><strong>{averageRating.toFixed(1)} / 5</strong> · {reviewCount} verified review(s)</p>}{(reviews ?? []).map(review => <article className="partner-list-row" key={review.id}><div><strong>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</strong><small>Verified guest · {new Date(review.created_at).toLocaleDateString("en-IN")}</small><p>{review.review_text || "Rating only"}</p></div></article>)}{!reviewCount && <p className="empty-note">No approved guest reviews yet.</p>}</section>
+      <section className="partner-panel"><h2>Guest reviews</h2>{reviewCount > 0 && <p><strong>{averageRating.toFixed(1)} / 5</strong> · {reviewCount} verified review(s) · Latest 50 shown</p>}{ratingDistribution.map(item => <p key={item.rating} className="empty-note">{item.rating} star{"★"} · {item.count} review(s)</p>)}
+      {(reviews ?? []).map(review => <article className="partner-list-row" key={review.id}><div><strong>{"★".repeat(review.rating)}{"☆".repeat(5-review.rating)}</strong><small>Verified guest · {new Date(review.created_at).toLocaleDateString("en-IN")}</small><p>{review.review_text || "Rating only"}</p></div></article>)}{!reviewCount && <p className="empty-note">No approved guest reviews yet.</p>}</section>
       <section className="partner-panel"><h2>Room categories & published rates</h2>
         {query.duration && !validDuration && <p className="auth-error" role="alert">Invalid stay duration. Please return to search and choose a supported duration.</p>}
         {query.duration && validDuration && !activeRates.length && <p className="empty-note">No active rates match the selected stay duration. Try another duration from search.</p>}
