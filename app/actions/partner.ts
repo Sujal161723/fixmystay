@@ -120,18 +120,17 @@ export async function updateRoomOperationalStatus(formData: FormData) {
   // usable room even though the booking's inventory lock remains active.
   if (nextStatus === "maintenance") {
     const now = new Date().toISOString();
-    const { data: activeBookings, error: bookingCheckError } = await supabase.from("bookings")
-      .select("id,status,check_in,check_out,hold_expires_at")
-      .eq("room_id", roomId)
-      .in("status", ["hold", "confirmed", "checked_in"])
-      .gt("check_out", now)
-      .limit(1);
+    const [{ data: checkedInBookings, error: checkedInError }, { data: upcomingBookings, error: upcomingError }] = await Promise.all([
+      supabase.from("bookings").select("id").eq("room_id", roomId).eq("status", "checked_in").limit(1),
+      supabase.from("bookings").select("id,status,hold_expires_at")
+        .eq("room_id", roomId).in("status", ["hold", "confirmed"]).gt("check_out", now),
+    ]);
 
-    if (bookingCheckError) {
+    if (checkedInError || upcomingError) {
       redirect("/partner/dashboard?error=Could%20not%20verify%20room%20reservations.%20Please%20try%20again");
     }
-    const blockingBooking = (activeBookings ?? []).some((booking) =>
-      booking.status !== "hold" ||
+    const blockingBooking = Boolean(checkedInBookings?.length) || (upcomingBookings ?? []).some((booking) =>
+      booking.status === "confirmed" ||
       (booking.hold_expires_at && new Date(booking.hold_expires_at).getTime() > Date.now())
     );
     if (blockingBooking) {
