@@ -11,6 +11,7 @@ const lateRefundMigration = await readFile(new URL("../supabase/migrations/20261
 test("customer booking hold is authenticated, account-gated and server-priced", () => {
   assert.match(bookingAction, /auth\.getClaims\(\)/);
   assert.match(bookingAction, /customer_account_flags/);
+  assert.match(bookingAction, /if \(flagError \|\| accountFlag\?\.blocked\)/);
   assert.match(bookingAction, /rpc\("customer_create_booking_hold"/);
   assert.doesNotMatch(bookingAction, /total_amount_paise\s*:/);
   assert.match(holdMigration, /security definer/i);
