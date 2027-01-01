@@ -41,7 +41,7 @@ export async function partnerLogin(formData: FormData) {
 }
 
 export async function adminLogin(formData: FormData) {
-  await signInAndCheckRole(formData, ["super_admin"], "/admin/dashboard", "/admin/login");
+  await signInAndCheckRole(formData, ["super_admin"], "/admin/control-center", "/admin/login");
 }
 
 export async function customerLogin(formData: FormData) {
