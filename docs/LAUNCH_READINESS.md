@@ -91,3 +91,15 @@ This section supersedes older CI/run references above where they conflict.
 5. Verify GST invoice/credit-note PDF contents and private access, and deliver emails to controlled inboxes.
 6. Link the intended Vercel project to this repository, configure environment variables and domain/auth redirects, and verify production deployment and operational controls.
 7. Obtain finance, support and business sign-off before enabling public paid bookings.
+
+
+### Additional checks completed after the previous snapshot
+
+- Confirmed live Supabase Edge Functions include `razorpay-payments`, `razorpayx-beneficiary`, `razorpayx-payout-webhook`, `razorpayx-payout-reconcile`, `partner-commission-invoice`, `partner-commission-credit-note` and `notification-email-dispatch`.
+- Confirmed `razorpayx-payout-transfer` is still absent from the deployed function list. An attempt to deploy it was blocked by the deployment tool; no deployment is claimed.
+- Confirmed private `partner-invoices` storage bucket exists.
+- Confirmed platform GST invoice settings are disabled and supplier legal name/GSTIN are unset. Invoices must stay disabled until the legal supplier details, GSTIN, state/place-of-supply details and SAC/tax configuration are provided and approved.
+- Confirmed pg_cron is enabled and the booking-hold expiry job runs every minute. No email-dispatch cron job is configured; the email dispatcher requires its secret and an approved schedule/internal trigger.
+- Confirmed the connected Vercel team denied project creation permission (403). No Vercel project or production deployment was created. Domain-project lookup is also denied for the connected Vercel account.
+- Added `tests/booking-hold-concurrency.integration.mjs` and the `test:booking-concurrency` script. It is staging-only, leaves one winning hold to expire naturally, and is not a green result until run with the documented disposable test credentials.
+- Added contract tests for booking holds, Razorpay payment/refund reconciliation, partner inventory write restrictions and audited amenities updates. Latest GitHub Actions run #706 is queued; green status is not yet verified.
