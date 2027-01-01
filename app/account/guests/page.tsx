@@ -19,6 +19,6 @@ export default async function SavedGuests({searchParams}:{searchParams:Promise<{
   </section>
   <h2 className="account-section-title">Saved guest details</h2>
   <div className="account-bookings">{(guests??[]).map(g=><article className="account-booking" key={g.id}><div><strong>{g.full_name}</strong><span>{g.phone}</span></div><small>Added {new Date(g.created_at).toLocaleDateString("en-IN")}</small><form action={deleteSavedGuest}><input type="hidden" name="guest_id" value={g.id}/><button type="submit" className="secondary-button">Remove</button></form></article>)}{!guests?.length&&<p className="empty-note">No saved guests yet.</p>}</div>
-  <p className="empty-note">Saved guests are stored securely but are not yet automatically inserted into the booking form. You can use these details when entering guest information.</p>
+  <p className="empty-note">Select a saved guest during booking to automatically fill their name and mobile number. You can edit the details before submitting.</p>
  </section></main>;
 }
