@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const root = new URL("../", import.meta.url);
+const finance = await readFile(new URL("app/actions/admin-finance.ts", root), "utf8");
+const customerCancel = await readFile(new URL("supabase/migrations/20270102220000_atomic_customer_booking_cancellation_request.sql", root), "utf8");
+const partnerReview = await readFile(new URL("supabase/migrations/20270102210000_atomic_partner_cancellation_request_review.sql", root), "utf8");
+const refundOps = await readFile(new URL("supabase/migrations/202612310031_cancellation_refund_operations.sql", root), "utf8");
+const refundFailure = await readFile(new URL("supabase/migrations/202612310032_refund_failed_webhook_reconciliation.sql", root), "utf8");
+
+test("customer cancellation request is authenticated, owner-scoped, status-limited and duplicate-safe", () => {
+  assert.match(customerCancel, /auth\.uid\(\)/);
+  assert.match(customerCancel, /customer_user_id = v_user_id/);
+  assert.match(customerCancel, /status::text not in \('hold', 'confirmed'\)/);
+  assert.match(customerCancel, /active cancellation request already exists/i);
+  assert.match(customerCancel, /booking_events/);
+  assert.match(customerCancel, /revoke all on function public\.customer_request_booking_cancellation/);
+});
+
+test("partner cancellation review requires approved property ownership and prevents late rejection", () => {
+  assert.match(partnerReview, /v_hotel\.status::text <> 'approved'/);
+  assert.match(partnerReview, /hotel_owner.*hotel_staff/s);
+  assert.match(partnerReview, /refund processing has already started/i);
+  assert.match(partnerReview, /for update/i);
+  assert.match(partnerReview, /booking_events/);
+});
+
+test("refund preparation is Super Admin-only, captured-payment-only and idempotent", () => {
+  assert.match(refundOps, /role::text = 'super_admin'/);
+  assert.match(refundOps, /v_request\.status <> 'under_review'/);
+  assert.match(refundOps, /status = 'captured'/);
+  assert.match(refundOps, /unique/);
+  assert.match(refundOps, /'cancel_' \|\| replace/);
+  assert.match(refundOps, /status = 'refund_required'/);
+});
+
+test("refund webhook handles duplicate, full and partial refunds without false completion", () => {
+  assert.match(refundOps, /on conflict\(provider_event_id\) do nothing/i);
+  assert.match(refundOps, /partial_refund_manual_review/);
+  assert.match(refundOps, /status='processed'/);
+  assert.match(refundOps, /status='completed'/);
+  assert.match(refundOps, /grant execute on function public\.webhook_mark_razorpay_refund_processed.*service_role/s);
+});
+
+test("failed refunds remain manual-review cases and do not mark bookings refunded", () => {
+  assert.match(refundFailure, /status = 'failed'/);
+  assert.match(refundFailure, /manual review is required/i);
+  assert.match(refundFailure, /booking remains active/i);
+  assert.doesNotMatch(refundFailure, /set status\s*=\s*'refunded'/i);
+});
+
+test("admin cancellation refund actions require Super Admin and surface provider errors", () => {
+  assert.match(finance, /prepareCancellationRefund/);
+  assert.match(finance, /dispatchCancellationRefund/);
+  assert.match(finance, /reconcileCancellationRefund/);
+  assert.match(finance, /prepareFailedRefundRetry/);
+  assert.match(finance, /role", "super_admin"/);
+  assert.match(finance, /razorpay-payments\/refund/);
+  assert.match(finance, /razorpay-payments\/reconcile-refund/);
+  assert.match(finance, /data\?\.error/);
+});
