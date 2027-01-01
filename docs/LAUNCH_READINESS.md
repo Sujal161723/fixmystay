@@ -232,3 +232,10 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Partner Verification already used the newer Admin console structure and was left unchanged.
 - Expanded `tests/admin-workspace-contract.test.mjs` to cover shared shell navigation, booking actions, finance operations, customer flags and support actions.
 - CI is pending for the latest migration/test changes. No Vercel deployment is claimed; the known project permission 403 remains an external blocker.
+
+
+### Further Admin module migration — 1 January 2027
+- Migrated Cancellations & Refund Operations, Reviews & Moderation, and Staff & Access Management to the shared Super Admin workspace shell.
+- Preserved existing server actions for refund preparation/dispatch/reconciliation/retry, review moderation, and staff role assignment/revocation.
+- Extended `tests/admin-workspace-contract.test.mjs` to assert the shared shell integration and retained action handlers for all three modules.
+- CI verification for these latest changes is pending. Live Vercel deployment and real-account workflow validation remain outstanding.
