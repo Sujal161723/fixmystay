@@ -9,7 +9,7 @@ export default async function PartnerApply({ searchParams }: { searchParams: Pro
   const { data, error: authError } = await supabase.auth.getClaims();
   if (authError || !data?.claims?.sub) redirect("/partner/login");
   const userId = data.claims.sub;
-  const { data: existing } = await supabase.from("hotels").select("id,status,name").eq("owner_user_id", userId).limit(1);
+  const { data: existing } = await supabase.from("hotels").select("id,status,name").eq("owner_user_id", userId).in("status", ["draft","pending_review","approved","suspended"]).limit(1);
   if (existing && existing.length > 0) redirect("/partner/dashboard");
 
   return <main className="auth-page"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><section className="auth-card apply-card"><p className="auth-kicker">PROPERTY ONBOARDING · NAGPUR LAUNCH</p><h1>Tell us about your hotel.</h1><p>Submit your property for review. Your listing will not be public until FIXMYSTAY approves it.</p>
