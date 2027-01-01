@@ -30,13 +30,14 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
 
   const approved = hotel.status === "approved";
   const canManage = hotel.owner_user_id === userId || (roleRows ?? []).some((r) => r.hotel_id === hotel.id && r.role === "hotel_owner");
-  const [{ data: categories }, { data: rooms }, { data: rates }, { data: bookings }, { data: cancellationRequests }, { data: photos }] = approved ? await Promise.all([
+  const [{ data: categories }, { data: rooms }, { data: rates }, { data: bookings }, { data: cancellationRequests }, { data: photos }] = await Promise.all([
     supabase.from("room_categories").select("id,name,max_guests,amenities").eq("hotel_id", hotel.id).order("created_at"),
     supabase.from("rooms").select("id,room_code,operational_status,room_category_id,active").eq("hotel_id", hotel.id).order("room_code"),
     supabase.from("rate_plans").select("id,label,duration_minutes,price_paise,room_category_id,active").eq("hotel_id", hotel.id).order("duration_minutes"),
     supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at,guest_id_verified_at").eq("hotel_id", hotel.id).order("check_in", { ascending: false }).limit(8),
     supabase.from("booking_cancellation_requests").select("id,booking_id,reason,status,created_at").eq("hotel_id", hotel.id).in("status", ["requested","under_review","approved_pending_refund"]).order("created_at", { ascending: false }).limit(20),
-  ]) : [{ data: [] },{ data: [] },{ data: [] },{ data: [] },{ data: [] }];
+    supabase.from("hotel_photos").select("id,storage_path,caption,room_category_id,is_primary").eq("hotel_id", hotel.id).order("is_primary", { ascending: false }).order("created_at", { ascending: false }),
+  ]);
 
   const photoUrls = await Promise.all((photos ?? []).map(async (p) => { const { data } = await supabase.storage.from("hotel-photos").createSignedUrl(p.storage_path, 3600); return { ...p, url: data?.signedUrl ?? null }; }));
   const status = hotel.status === "pending_review" ? "Pending review" : hotel.status === "rejected" ? "Needs changes / rejected" : hotel.status;
