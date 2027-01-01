@@ -246,3 +246,10 @@ A green CI build is necessary but is not production launch approval. Keep public
 - Preserved GST export components, partner compliance reminder queueing, tax profile/document review actions, notification send/retry actions, and platform setting/commercial terms/featured-slot actions.
 - Expanded `tests/admin-workspace-contract.test.mjs` to cover all six modules and their action handlers.
 - This is a consistent UI shell migration, not a claim that the underlying modules are fully live-tested. Production deployment and real-data validation remain outstanding.
+
+
+### Partner workspace dashboard design — 1 January 2027
+- Added a dedicated partner workspace shell using the same navy-sidebar, light-content and green-accent design language as Super Admin, with property-specific navigation and a property identity/status panel.
+- Migrated the main partner dashboard into the shared shell. It receives the signed-in user's resolved property name and approval status and retains existing property-scoped Supabase queries and operational server actions.
+- Partner navigation is focused on property profile/KYC/tax, bookings/calendar/cancellations, reports/payouts/bank details, invoices and notifications. No Super Admin navigation is exposed in the partner shell.
+- Added partner workspace contract tests to the smoke-test suite. CI and deployment verification are pending.
