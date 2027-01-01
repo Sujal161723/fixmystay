@@ -61,7 +61,8 @@ export async function adminUpdateCategory(fd: FormData) {
   const {data:category}=await supabase.from("room_categories").select("id").eq("id",categoryId).eq("hotel_id",hotelId).maybeSingle();
   if(!category) redirect("/admin/hotels/"+hotelId+"?error=Category%20not%20found");
   if(!active){
-    const {count}=await supabase.from("rooms").select("id",{count:"exact",head:true}).eq("room_category_id",categoryId).eq("active",true);
+    const {count,error:roomCountError}=await supabase.from("rooms").select("id",{count:"exact",head:true}).eq("room_category_id",categoryId).eq("hotel_id",hotelId).eq("active",true);
+    if(roomCountError) redirect("/admin/hotels/"+hotelId+"?error=Could%20not%20verify%20active%20rooms.%20Try%20again");
     if((count??0)>0) redirect("/admin/hotels/"+hotelId+"?error=Deactivate%20or%20move%20active%20rooms%20before%20deactivating%20this%20category");
   }
   const {error}=await supabase.from("room_categories").update({name,description:description||null,max_guests:guests,active}).eq("id",categoryId).eq("hotel_id",hotelId);
