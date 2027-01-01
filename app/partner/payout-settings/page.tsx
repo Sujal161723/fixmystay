@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { submitPayoutBankProfile } from "@/app/actions/partner-payout-settings";
+import { submitPayoutBankProfile, createRazorpayXBeneficiary } from "@/app/actions/partner-payout-settings";
 
 type BankProfile = { account_holder_name: string; bank_name: string; ifsc_code: string; account_last4: string; beneficiary_reference: string | null; verification_status: string; review_note: string | null; updated_at: string };
 
-export default async function PartnerPayoutSettings({ searchParams }: { searchParams: Promise<{ error?: string; submitted?: string }> }) {
+export default async function PartnerPayoutSettings({ searchParams }: { searchParams: Promise<{ error?: string; submitted?: string; beneficiary?: string }> }) {
  const params = await searchParams;
  const supabase = await createClient();
  const { data: claims, error: authError } = await supabase.auth.getClaims();
@@ -19,7 +19,7 @@ export default async function PartnerPayoutSettings({ searchParams }: { searchPa
   <div className="partner-content">
    <div className="partner-heading"><div><p className="auth-kicker">PARTNER FINANCE</p><h1>Payout bank settings</h1><p>{hotel?.name ?? "Your property"} · {hotel?.city ?? "Hotel partner"}</p></div></div>
    <section className="partner-panel"><div className="panel-heading"><h2>Bank account verification</h2><p>Submit beneficiary details for admin review. Do not enter your full bank account number here.</p></div>
-    {params.error && <p className="auth-error">{params.error}</p>}{params.submitted && <p className="auth-success">Bank profile submitted for Super Admin review.</p>}{error && <p className="auth-error">{error.message}</p>}
+    {params.error && <p className="auth-error">{params.error}</p>}{params.submitted && <p className="auth-success">Bank profile submitted for Super Admin review.</p>}{params.beneficiary && <p className="auth-success">RazorpayX beneficiary reference created successfully.</p>}{error && <p className="auth-error">{error.message}</p>}
     {profile && <div className="partner-list-row"><div><strong>{profile.bank_name} · •••• {profile.account_last4}</strong><small>{profile.account_holder_name} · IFSC {profile.ifsc_code}</small>{profile.beneficiary_reference && <small>Provider beneficiary reference: {profile.beneficiary_reference}</small>}{profile.review_note && <small>Admin note: {profile.review_note}</small>}<small>Updated {new Date(profile.updated_at).toLocaleString("en-IN")}</small></div><span className="status-pill">{profile.verification_status.replace(/_/g," ")}</span></div>}
     <form action={submitPayoutBankProfile} className="partner-form">
      <label>Account holder name<input name="account_holder_name" required minLength={2} maxLength={120} defaultValue={profile?.account_holder_name ?? ""}/></label>
