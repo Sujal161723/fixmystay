@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
+import { AdminWorkspaceShell } from "@/components/admin/admin-workspace-shell";
 import { setCustomerAccountFlag } from "@/app/actions/admin-customers";
 
 type Booking = { customer_user_id: string; guest_name: string; guest_phone: string; booking_code: string; status: string; created_at: string };
@@ -38,9 +38,8 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
   const all = [...customerMap.values()];
   const rows = all.filter(c => (!query || [c.name,c.phone,c.latestCode].some(v => v.toLowerCase().includes(query))) && (status === "all" || (status === "blocked" ? flagById.get(c.id)?.blocked : !flagById.get(c.id)?.blocked)));
   const errors = [bookingError, profileError, flagError].filter(Boolean);
-  return <main className="partner-shell">
-    <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">CUSTOMER OPERATIONS</span><form action={signOut}><button className="partner-signout">Sign out</button></form></div></header>
-    <div className="partner-content">
+  return <AdminWorkspaceShell active="/admin/customers">
+
       <Link className="text-link" href="/admin/control-center">← Control center</Link>
       <div className="partner-heading"><div><p className="auth-kicker">SUPER ADMIN · LIVE RECORDS</p><h1>Customer management</h1><p>Customer accounts discovered from booking activity. Account restrictions are audited.</p></div></div>
       {params.error && <p className="auth-error">{params.error}</p>}
@@ -53,6 +52,6 @@ export default async function AdminCustomers({ searchParams }: { searchParams: P
         {!rows.length && <p className="empty-note">No matching customers found in booking records.</p>}</div>
       </section>
       <p className="partner-footnote">Important: this module records an account restriction flag. It does not yet revoke Supabase Auth sessions or prevent sign-in at the authentication layer; that enforcement must be wired into login and booking authorization before this is treated as a hard account suspension.</p>
-    </div>
-  </main>;
+    
+  </AdminWorkspaceShell>;
 }
