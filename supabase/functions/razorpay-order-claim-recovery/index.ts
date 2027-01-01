@@ -68,7 +68,7 @@ Deno.serve(async (req) => {
     .maybeSingle();
   if (claimError || !claim) return json({ error: "Claim was already resolved or is unavailable" }, 404);
   const ageMs = Date.now() - new Date(claim.created_at).getTime();
-  if (!Number.isFinite(ageMs) || ageMs < 5 * 60 * 1000) return json({ error: "Claim must be at least five minutes old before recovery" }, 409);
+  if (!Number.isFinite(ageMs) || ageMs < 10 * 60 * 1000) return json({ error: "Claim must be at least ten minutes old before recovery" }, 409);
 
   const { data: booking, error: bookingError } = await admin
     .from("bookings")
@@ -99,14 +99,41 @@ Deno.serve(async (req) => {
     return json({ error: String(record(providerPayload.error).description ?? "Razorpay order lookup failed. Claim was not changed.") }, 502);
   }
 
-  const receiptMatches = (providerPayload.items as unknown[]).map(record)
+  let receiptMatches = (providerPayload.items as unknown[]).map(record)
     .filter((order) => order.receipt === booking.booking_code);
-  const exactMatches = receiptMatches.filter((order) =>
+  let exactMatches = receiptMatches.filter((order) =>
     order.amount === Number(booking.total_amount_paise) &&
     String(order.currency).toUpperCase() === String(booking.currency).toUpperCase() &&
     record(order.notes).booking_id === booking.id &&
     record(order.notes).customer_user_id === claim.customer_user_id
   );
+
+  // Releasing is stricter than inspection: wait briefly and perform a second
+  // independent provider read so a transiently stale first response cannot clear the claim.
+  if (action === "release_if_absent" && receiptMatches.length === 0) {
+    await new Promise((resolve) => setTimeout(resolve, 1500));
+    providerUrl.searchParams.set("to", String(Math.floor(Date.now() / 1000)));
+    let secondResponse: Response;
+    try {
+      secondResponse = await fetch(providerUrl, {
+        headers: { Authorization: "Basic " + btoa(keyId + ":" + keySecret), Accept: "application/json" },
+      });
+    } catch {
+      return json({ error: "Second Razorpay verification failed. Claim was not changed." }, 502);
+    }
+    const secondPayload = record(await secondResponse.json().catch(() => ({})));
+    if (!secondResponse.ok || !Array.isArray(secondPayload.items)) {
+      return json({ error: "Second Razorpay verification failed. Claim was not changed." }, 502);
+    }
+    receiptMatches = (secondPayload.items as unknown[]).map(record)
+      .filter((order) => order.receipt === booking.booking_code);
+    exactMatches = receiptMatches.filter((order) =>
+      order.amount === Number(booking.total_amount_paise) &&
+      String(order.currency).toUpperCase() === String(booking.currency).toUpperCase() &&
+      record(order.notes).booking_id === booking.id &&
+      record(order.notes).customer_user_id === claim.customer_user_id
+    );
+  }
 
   if (receiptMatches.length > 1 || (receiptMatches.length > 0 && exactMatches.length !== 1)) {
     await audit({ action: "manual_review_required", provider_match_count: receiptMatches.length,
