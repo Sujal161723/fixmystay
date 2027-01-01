@@ -31,7 +31,7 @@ export default async function HotelDetailPage({ params, searchParams }: { params
   const checkInIso = indiaIso(checkIn);
   const requestedDuration = query.duration ? Number(query.duration) : null;
   const validDuration = requestedDuration === null || (Number.isInteger(requestedDuration) && requestedDuration >= 60 && requestedDuration <= 4320);
-  const activeRates = (rates ?? []).filter((rate) => requestedDuration === null || !validDuration || rate.duration_minutes === requestedDuration);
+  const activeRates = (rates ?? []).filter((rate) => requestedDuration === null || (validDuration && rate.duration_minutes === requestedDuration));
   const availabilityResults = await Promise.all(activeRates.map(async (rate) => {
     if (!checkInIso) return [rate.id, new Set<string>()] as const;
     const { data, error } = await supabase.rpc("customer_search_available_rooms", {
