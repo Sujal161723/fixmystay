@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { PartnerWorkspaceShell } from "@/components/partner/partner-workspace-shell";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { submitPayoutBankProfile, createRazorpayXBeneficiary } from "@/app/actions/partner-payout-settings";
@@ -15,9 +15,8 @@ export default async function PartnerPayoutSettings({ searchParams }: { searchPa
  const [{ data, error }, { data: history, error: historyError }, { data: beneficiaryData }] = await Promise.all([supabase.rpc("partner_get_payout_bank_profile"), supabase.rpc("partner_list_payout_bank_profile_history"), supabase.rpc("partner_get_razorpayx_beneficiary_status")]);
  const beneficiary = beneficiaryData?.[0] ?? null;
  const profile = (data?.[0] ?? null) as BankProfile | null;
- return <main className="partner-shell">
-  <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><Link className="partner-signout" href="/partner/dashboard">Partner dashboard</Link><Link className="partner-signout" href="/partner/tax-profile">GST & tax profile</Link></header>
-  <div className="partner-content">
+ return <PartnerWorkspaceShell active="/partner/payout-settings" hotelName={hotel?.name ?? hotel?.name ?? "Your property"} hotelStatus={hotel?.status}>
+  
    <div className="partner-heading"><div><p className="auth-kicker">PARTNER FINANCE</p><h1>Payout bank settings</h1><p>{hotel?.name ?? "Your property"} · {hotel?.city ?? "Hotel partner"}</p></div></div>
    <section className="partner-panel"><div className="panel-heading"><h2>Bank account verification</h2><p>Submit beneficiary details for admin review. Do not enter your full bank account number here.</p></div>
     {params.error && <p className="auth-error">{params.error}</p>}{params.submitted && <p className="auth-success">Bank profile submitted for Super Admin review.</p>}{params.beneficiary && <p className="auth-success">RazorpayX beneficiary reference created successfully.</p>}{error && <p className="auth-error">{error.message}</p>}
@@ -34,6 +33,6 @@ export default async function PartnerPayoutSettings({ searchParams }: { searchPa
     {beneficiary && <p className="partner-footnote">RazorpayX beneficiary: {beneficiary.beneficiary_status.replace(/_/g," ")}{beneficiary.razorpayx_fund_account_id ? ` · Reference ${beneficiary.razorpayx_fund_account_id}` : ""}</p>}{profile?.verification_status === "approved" && beneficiary?.beneficiary_status !== "created" && <div className="partner-panel" style={{marginTop:20}}><div className="panel-heading"><h2>Register RazorpayX beneficiary</h2><p>Full account number is sent to RazorpayX for beneficiary creation and is not saved in FIXMYSTAY. Use only the account matching the approved profile.</p></div><form action={createRazorpayXBeneficiary} className="partner-form"><label>Full bank account number<input name="account_number" required minLength={5} maxLength={35} autoComplete="off" /></label><label>Partner contact phone (10 digits)<input name="contact_phone" required inputMode="numeric" pattern="[0-9]{10}" maxLength={10} /></label><p className="partner-footnote">By submitting, you authorize FIXMYSTAY to send these bank details to RazorpayX to create a payout beneficiary. Do not submit OTP, PIN or banking passwords.</p><button type="submit">Create RazorpayX beneficiary</button></form></div>}
    </section>
    <section className="partner-panel"><div className="panel-heading"><h2>Bank profile change history</h2><p>Previous details and admin decisions are retained for audit. Account numbers are never shown beyond the last four digits.</p></div>{historyError && <p className="auth-error">{historyError.message}</p>}<div className="partner-list">{(history ?? []).map((entry: {event_type:string;previous_snapshot:Record<string,string>|null;current_snapshot:Record<string,string>;created_at:string},i:number)=><article className="partner-list-row" key={i}><div><strong>{entry.event_type.replace(/_/g," ")}</strong><small>{new Date(entry.created_at).toLocaleString("en-IN")}</small><small>{entry.current_snapshot.bank_name} · {entry.current_snapshot.account_holder_name} · •••• {entry.current_snapshot.account_last4} · {entry.current_snapshot.ifsc_code}</small><small>Status: {entry.current_snapshot.verification_status}</small>{entry.current_snapshot.review_note && <small>Review note: {entry.current_snapshot.review_note}</small>}</div></article>)}{!history?.length && <p className="empty-note">No change history yet.</p>}</div></section>
-  </div>
- </main>;
+  
+ </PartnerWorkspaceShell>;;
 }
