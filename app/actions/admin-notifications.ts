@@ -46,3 +46,17 @@ export async function sendAdminNotification(formData:FormData) {
  revalidatePath("/admin/notifications");revalidatePath("/account/notifications");revalidatePath("/partner/notifications");
  redirect("/admin/notifications?sent="+sent+"&failed="+failed);
 }
+
+
+export async function retryFailedNotificationEmails() {
+ const supabase=await createClient();
+ const {data:claims,error:authError}=await supabase.auth.getClaims();
+ const userId=claims?.claims?.sub;
+ if(authError||!userId) redirect("/admin/login");
+ const {data:role}=await supabase.from("user_roles").select("user_id").eq("user_id",userId).eq("role","super_admin").is("hotel_id",null).maybeSingle();
+ if(!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
+ const {data,error}=await supabase.rpc("admin_retry_failed_notification_emails");
+ if(error) redirect("/admin/notifications?error="+encodeURIComponent(error.message));
+ revalidatePath("/admin/notifications");
+ redirect("/admin/notifications?retried="+Number(data??0));
+}
