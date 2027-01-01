@@ -16,6 +16,8 @@ const partnerProfileUpdateMigration = await readFile(new URL("../supabase/migrat
 const partnerPropertyAction = await readFile(new URL("../app/actions/partner-property.ts", import.meta.url), "utf8");
 const latestAdminKycMigration = await readFile(new URL("../supabase/migrations/20270103193000_latest_kyc_admin_pipeline_and_review.sql", import.meta.url), "utf8");
 const adminKycPage = await readFile(new URL("../app/admin/kyc/page.tsx", import.meta.url), "utf8");
+const partnerInventoryAction = await readFile(new URL("../app/actions/partner.ts", import.meta.url), "utf8");
+const hotelScopedCategoryMigration = await readFile(new URL("../supabase/migrations/20270103203000_enforce_hotel_scoped_room_category_links.sql", import.meta.url), "utf8");
 
 
 test("private KYC storage policies bind the object folder to the hotel UUID", () => {
@@ -87,6 +89,16 @@ test("admin pipeline and review actions evaluate only the latest KYC upload", ()
   assert.match(latestAdminKycMigration, /newer\.created_at,newer\.id\)\s*>\s*\(v_document\.created_at,v_document\.id\)/i);
   assert.match(latestAdminKycMigration, /superseded\. Review the latest upload instead/i);
   assert.match(latestAdminKycMigration, /for update/i);
+});
+
+test("partner inventory fails closed on ambiguous ownership and database enforces same-hotel categories", () => {
+  assert.match(partnerInventoryAction, /\.limit\(2\)/);
+  assert.match(partnerInventoryAction, /if \(ownedError \|\| assignmentError\)/);
+  assert.match(partnerInventoryAction, /Multiple%20approved%20properties%20found/);
+  assert.match(hotelScopedCategoryMigration, /foreign key\s*\(hotel_id, room_category_id\)/i);
+  assert.match(hotelScopedCategoryMigration, /references public\.room_categories\s*\(hotel_id, id\)/i);
+  assert.match(hotelScopedCategoryMigration, /rate_plans_hotel_category_fkey/i);
+  assert.match(hotelScopedCategoryMigration, /rooms_hotel_category_fkey/i);
 });
 
 test("admin KYC queue marks superseded uploads and hides their review actions", () => {
