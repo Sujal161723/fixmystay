@@ -9,6 +9,7 @@ const webhook = await readFile(new URL("supabase/migrations/20270103054000_handl
 const hardened = await readFile(new URL("supabase/migrations/20270104020000_harden_razorpayx_payout_result_reconciliation.sql", root), "utf8");
 const edge = await readFile(new URL("supabase/functions/razorpayx-payout-transfer/index.ts", root), "utf8");
 const bank = await readFile(new URL("supabase/migrations/20270103010000_add_partner_payout_bank_profile_review.sql", root), "utf8");
+const retry = await readFile(new URL("supabase/migrations/20270104030000_add_explicit_failed_payout_transfer_retry.sql", root), "utf8");
 
 test("payout approval requires an approved bank profile and created RazorpayX fund account", () => {
   assert.match(payoutGuard, /verification_status='approved'/);
@@ -59,4 +60,14 @@ test("partner bank profile submission stores only account last four digits and v
   assert.match(bank, /account_last4 text not null/);
   assert.match(bank, /\^\[A-Z\]\{4\}0\[A-Z0-9\]\{6\}\$/);
   assert.doesNotMatch(bank, /account_number text/i);
+});
+
+test("failed payout retry requires explicit Super Admin action and creates a fresh idempotency operation", () => {
+  assert.match(retry, /admin_retry_hotel_payout_transfer/);
+  assert.match(retry, /v_p\.status<>'failed'/);
+  assert.match(retry, /v_previous\.status not in \('failed','reversed'\)/);
+  assert.match(retry, /gen_random_uuid\(\)::text/);
+  assert.match(retry, /hotel_payout_transfer_retry_prepared/);
+  assert.match(edge, /body\.retry_failed===true/);
+  assert.match(edge, /admin_retry_hotel_payout_transfer/);
 });
