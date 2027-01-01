@@ -65,5 +65,5 @@ jobs:
           exit 1
       - name: Public customer, partner and admin portal smoke tests
         run: npm run test:smoke
-      - name: Validate Razorpay concurrency integration test syntax
-        run: node --check tests/razorpay-concurrency.integration.mjs
+      - name: Validate booking and Razorpay concurrency integration test syntax
+        run: node --check tests/booking-hold-concurrency.integration.mjs && node --check tests/razorpay-concurrency.integration.mjs
