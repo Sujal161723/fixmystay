@@ -31,7 +31,9 @@ export default async function PartnerPayoutReceipt({params}:{params:Promise<{id:
  const {data:items,error:itemsError}=await supabase.rpc("partner_list_own_payout_items",{p_payout_ids:[id]});
  if(itemsError) throw new Error("Unable to load payout line items.");
  const lines=(items??[]) as Item[];
- const {data:invoiceData}=await supabase.from("hotel_payouts").select("settlement_invoice_number").eq("id",id).maybeSingle();\n const invoiceNumber=invoiceData?.settlement_invoice_number??"Reference pending";\n const utr=receipt.utr_reference??receipt.transfer_utr;
+ const {data:invoiceData}=await supabase.from("hotel_payouts").select("settlement_invoice_number").eq("id",id).maybeSingle();
+ const invoiceNumber=invoiceData?.settlement_invoice_number??"Reference pending";
+ const utr=receipt.utr_reference??receipt.transfer_utr;
  return <main className="partner-shell receipt-shell">
   <header className="partner-header"><Link className="brand" href="/">FIXMY<span>STAY</span></Link><div><span className="partner-chip">PAID SETTLEMENT</span><Link className="partner-signout" href="/partner/payouts">← Payout history</Link></div></header>
   <div className="partner-content">
