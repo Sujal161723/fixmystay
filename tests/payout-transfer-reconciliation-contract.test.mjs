@@ -1,0 +1,62 @@
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+import test from "node:test";
+
+const root = new URL("../", import.meta.url);
+const payoutGuard = await readFile(new URL("supabase/migrations/20270103030000_admin_payout_beneficiary_eligibility_gate.sql", root), "utf8");
+const transfer = await readFile(new URL("supabase/migrations/20270103043000_snapshot_fund_account_on_payout_transfer_preparation.sql", root), "utf8");
+const webhook = await readFile(new URL("supabase/migrations/20270103054000_handle_reversal_from_any_nonterminal_payout_state.sql", root), "utf8");
+const hardened = await readFile(new URL("supabase/migrations/20270104020000_harden_razorpayx_payout_result_reconciliation.sql", root), "utf8");
+const edge = await readFile(new URL("supabase/functions/razorpayx-payout-transfer/index.ts", root), "utf8");
+const bank = await readFile(new URL("supabase/migrations/20270103010000_add_partner_payout_bank_profile_review.sql", root), "utf8");
+
+test("payout approval requires an approved bank profile and created RazorpayX fund account", () => {
+  assert.match(payoutGuard, /verification_status='approved'/);
+  assert.match(payoutGuard, /beneficiary_status='created'/);
+  assert.match(payoutGuard, /razorpayx_fund_account_id is not null/);
+  assert.match(payoutGuard, /admin_audit_logs/);
+});
+
+test("transfer preparation snapshots the verified fund account and stable reference", () => {
+  assert.match(transfer, /fund_account_id/);
+  assert.match(transfer, /reference_id/);
+  assert.match(transfer, /v_b\.razorpayx_fund_account_id/);
+  assert.match(transfer, /gen_random_uuid\(\)::text/);
+  assert.match(transfer, /separately authorized retry workflow is required/i);
+});
+
+test("transfer dispatch requires Super Admin and uses database amount plus idempotency key", () => {
+  assert.match(edge, /supabase\.auth\.getUser\(token\)/);
+  assert.match(edge, /role","super_admin"/);
+  assert.match(edge, /admin_prepare_hotel_payout_transfer/);
+  assert.match(edge, /X-Payout-Idempotency/);
+  assert.match(edge, /queue_if_low_balance:false/);
+  assert.doesNotMatch(edge, /amount\s*:\s*Number\(body\./);
+});
+
+test("processed provider result without UTR remains processing, not paid", () => {
+  assert.match(hardened, /if coalesce\(v_final_utr,v_op\.utr\) is not null then/);
+  assert.match(hardened, /set status='paid'/);
+  assert.match(hardened, /set status='processing'/);
+  assert.match(hardened, /paid_by=v_op\.created_by/);
+});
+
+test("payout reconciliation rejects provider ID mismatch and ignores stale terminal updates", () => {
+  assert.match(hardened, /provider payout ID mismatch/i);
+  assert.match(hardened, /v_op\.status='reversed'/);
+  assert.match(hardened, /v_op\.status='failed'/);
+  assert.match(hardened, /v_op\.status='processed'/);
+  assert.match(webhook, /v_op_status='reversed'/);
+});
+
+test("beneficiary gate applies at draft approval, not after provider transfer is underway", () => {
+  assert.match(hardened, /old\.status='draft' and new\.status='approved'/);
+  assert.match(hardened, /before update of status on public\.hotel_payouts/);
+  assert.doesNotMatch(hardened, /new\.status in \('approved','processing','paid'\)/);
+});
+
+test("partner bank profile submission stores only account last four digits and validates IFSC", () => {
+  assert.match(bank, /account_last4 text not null/);
+  assert.match(bank, /\^\[A-Z\]\{4\}0\[A-Z0-9\]\{6\}\$/);
+  assert.doesNotMatch(bank, /account_number text/i);
+});
