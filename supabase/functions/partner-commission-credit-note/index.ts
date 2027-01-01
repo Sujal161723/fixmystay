@@ -38,6 +38,14 @@ Deno.serve(async(req:Request)=>{
   if(uploadError)return Response.json({error:"PDF storage failed: "+uploadError.message},{status:500,headers:cors});
   const {error:updateError}=await admin.from("partner_commission_credit_notes").update({pdf_storage_path:path,status:"pdf_ready"}).eq("id",id);
   if(updateError)return Response.json({error:"Credit note status update failed"},{status:500,headers:cors});
+  const {data:hotelRef}=await admin.from("partner_commission_credit_notes").select("hotel_id").eq("id",id).single();
+  const {data:hotel}=await admin.from("hotels").select("owner_user_id,name").eq("id",hotelRef?.hotel_id??"").maybeSingle();
+  if(hotel?.owner_user_id){
+   const {data:notice}=await admin.from("user_notifications").insert({user_id:hotel.owner_user_id,notification_type:"payment_invoice",title:"FIXMYSTAY GST credit note is ready",body:"Credit note "+note.credit_note_number+" for "+hotel.name+" is ready. Open your Partner portal: "+(Deno.env.get("SITE_URL")??"https://fixmystay.in")+"/partner/credit-notes/"+id}).select("id").single();
+   const {data:queued}=notice?.id?await admin.from("notification_email_outbox").select("id").eq("notification_id",notice.id).maybeSingle():{data:null};
+   const secret=Deno.env.get("EMAIL_DISPATCH_SECRET");
+   if(queued?.id&&secret){try{await fetch(url+"/functions/v1/notification-email-dispatch",{method:"POST",headers:{"Content-Type":"application/json","x-dispatch-secret":secret},body:"{}",signal:AbortSignal.timeout(20000)});}catch(_err){/* email remains queued for retry */}}
+  }
  }
  const {data:signed,error:signedError}=await admin.storage.from("partner-invoices").createSignedUrl(path,300);
  if(signedError||!signed?.signedUrl)return Response.json({error:"PDF link unavailable"},{status:500,headers:cors});
