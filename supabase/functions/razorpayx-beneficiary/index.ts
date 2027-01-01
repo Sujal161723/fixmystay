@@ -64,19 +64,25 @@ Deno.serve(async (req: Request) => {
   if (hotelError || !hotel) return reply({ error: "Approved hotel owner access required." }, 403);
 
   const { data: profile, error: profileError } = await admin.from("hotel_payout_bank_profiles")
-    .select("id,hotel_id,account_holder_name,bank_name,ifsc_code,account_last4,verification_status,beneficiary_status,razorpayx_contact_id,razorpayx_fund_account_id")
+    .select("id,hotel_id,account_holder_name,bank_name,ifsc_code,account_last4,verification_status,beneficiary_status,razorpayx_contact_id,razorpayx_fund_account_id,updated_at")
     .eq("hotel_id", hotel.id).maybeSingle();
   if (profileError || !profile) return reply({ error: "Submit bank details for review first." }, 404);
   if (profile.verification_status !== "approved") return reply({ error: "Bank profile must be approved before beneficiary creation." }, 409);
   if (accountNumber.slice(-4) !== profile.account_last4) return reply({ error: "Account number does not match the approved last four digits." }, 400);
   if (profile.razorpayx_fund_account_id) return reply({ created: true, already_exists: true, beneficiary_status: "created" });
-  if (profile.beneficiary_status === "creating") return reply({ error: "Beneficiary creation is already in progress. Retry after a short wait." }, 409);
-
-  const { data: claimed, error: claimError } = await admin.from("hotel_payout_bank_profiles")
+  const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+  if (profile.beneficiary_status === "creating" && profile.updated_at > staleBefore) {
+    return reply({ error: "Beneficiary creation is already in progress. Retry after a short wait." }, 409);
+  }
+  let claimQuery = admin.from("hotel_payout_bank_profiles")
     .update({ beneficiary_status: "creating", beneficiary_last_error_code: null })
-    .eq("id", profile.id).eq("verification_status", "approved")
-    .in("beneficiary_status", ["not_created", "failed"])
-    .select("id").maybeSingle();
+    .eq("id", profile.id).eq("verification_status", "approved");
+  if (profile.beneficiary_status === "creating") {
+    claimQuery = claimQuery.eq("beneficiary_status", "creating").lt("updated_at", staleBefore);
+  } else {
+    claimQuery = claimQuery.in("beneficiary_status", ["not_created", "failed"]);
+  }
+  const { data: claimed, error: claimError } = await claimQuery.select("id").maybeSingle();
   if (claimError || !claimed) return reply({ error: "Beneficiary creation could not be started; refresh and check status." }, 409);
 
   const headers = {
