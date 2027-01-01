@@ -1,4 +1,4 @@
-"import Link from "next/link";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createBookingHold } from "@/app/actions/booking";
@@ -26,7 +26,7 @@ export default async function HotelDetailPage({ params, searchParams }: { params
     return { ...photo, url: data?.signedUrl ?? null };
   }));
   const checkIn = query.check_in ?? "";
-    const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
+  const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 
   return <main className="search-page">
     <header className="partner-header"><Link className="brand" href="/"><span className="brand-mark">F</span> FIXMY<span>STAY</span></Link><Link href="/search?city=" className="partner-signout">Search hotels</Link></header>
