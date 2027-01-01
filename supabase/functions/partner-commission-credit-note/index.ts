@@ -37,7 +37,7 @@ Deno.serve(async(req:Request)=>{
   const {error:uploadError}=await admin.storage.from("partner-invoices").upload(path,bytes,{contentType:"application/pdf",upsert:true});
   if(uploadError)return Response.json({error:"PDF storage failed: "+uploadError.message},{status:500,headers:cors});
   const {error:updateError}=await admin.from("partner_commission_credit_notes").update({pdf_storage_path:path,status:"pdf_ready"}).eq("id",id);
-  if(updateError)return Response.json({error:"Credit note status update failed"},{status:500,headers:cors});
+  if(updateError){await admin.storage.from("partner-invoices").remove([path]);return Response.json({error:"Credit note status update failed"},{status:500,headers:cors});}
   const {data:hotelRef}=await admin.from("partner_commission_credit_notes").select("hotel_id").eq("id",id).single();
   const {data:hotel}=await admin.from("hotels").select("owner_user_id,name").eq("id",hotelRef?.hotel_id??"").maybeSingle();
   if(hotel?.owner_user_id){
