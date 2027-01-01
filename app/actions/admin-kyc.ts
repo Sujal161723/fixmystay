@@ -27,25 +27,12 @@ export async function reviewKycDocument(formData: FormData) {
     .maybeSingle();
   if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
 
-  const { error } = await supabase
-    .from("hotel_kyc_documents")
-    .update({
-      verification_status: status,
-      review_note: note || null,
-      reviewed_by: userId,
-      reviewed_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    })
-    .eq("id", id);
-  if (error) redirect("/admin/kyc?error=" + encodeURIComponent(error.message));
-  const { error: auditError } = await supabase.from("admin_audit_logs").insert({
-    actor_user_id: userId,
-    action: "hotel_kyc_reviewed",
-    entity_type: "hotel_kyc_document",
-    entity_id: id,
-    details: { status, review_note: note || null },
+  const { error } = await supabase.rpc("admin_review_hotel_kyc_document", {
+    p_document_id: id,
+    p_status: status,
+    p_review_note: note || null,
   });
-  if (auditError) redirect("/admin/kyc?error=KYC%20saved%20but%20audit%20logging%20failed%3B%20contact%20support");
+  if (error) redirect("/admin/kyc?error=" + encodeURIComponent(error.message));
   revalidatePath("/admin/kyc");
   revalidatePath("/admin/control-center");
   redirect("/admin/kyc?updated=1");
