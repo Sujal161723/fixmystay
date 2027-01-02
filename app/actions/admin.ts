@@ -46,7 +46,7 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
   const status = field(formData, "status");
   const reviewNote = field(formData, "review_note").slice(0, 1000);
   if (status === "rejected" && reviewNote.length < 5) redirect("/admin/hotels/" + hotelId + "?error=Add%20a%20clear%20rejection%20reason%20for%20the%20partner");
-  if (!/^[0-9a-f-]{36}$/i.test(hotelId) || !["draft", "pending_review", "approved", "rejected", "suspended"].includes(status)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(hotelId) || !["draft", "pending_review", "approved", "rejected", "suspended"].includes(status)) {
     redirect("/admin/dashboard?error=Invalid%20hotel%20status");
   }
   const { supabase } = await requireSuperAdmin();
@@ -106,7 +106,7 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
 export async function transferHotelOwnerByAdmin(formData: FormData) {
   const hotelId = field(formData, "hotel_id");
   const phone = field(formData, "partner_phone");
-  if (!hotelId || !/^[6-9][0-9]{9}$/.test(phone)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(hotelId) || !/^[6-9][0-9]{9}$/.test(phone)) {
     redirect("/admin/hotels/" + hotelId + "?error=Enter%20a%20valid%20partner%20mobile%20number");
   }
   const { supabase } = await requireSuperAdmin();
