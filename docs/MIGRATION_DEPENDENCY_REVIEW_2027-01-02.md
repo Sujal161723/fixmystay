@@ -87,3 +87,42 @@ Before any migration replay or production push:
 4. Replay only the confirmed unapplied migrations in a disposable staging project with a known baseline.
 
 No production DDL, migration repair, or Edge Function deployment was performed during this check.
+
+
+## File-to-ledger reconciliation — second pass
+
+Compared the current migration basenames with the 170 production ledger names.
+
+- **134** current migration files have an exact basename match in production history.
+- **16** additional current files have clear legacy-name/prefix differences and need explicit alias mapping (for example, current `support_ticket_messages` vs applied ledger name `support_ticket_messages_and_notes`; several 2026-12-31 files also retain a date token in the ledger name).
+- **17** current files dated after the latest applied production version `20270102080327` are candidate unapplied migrations. This is a candidate classification, not permission to push them.
+- **20** production ledger names have no same-name SQL file in the current migration directory:
+
+```text
+add_customer_and_partner_onboarding
+realtime_publish_hotel_photos
+create_private_hotel_kyc_storage_bucket
+add_safe_failed_refund_retry_history
+add_admin_refund_attempt_history_view
+calculate_payout_commission_after_full_refunds
+add_processed_refund_payout_reconciliation_queue
+add_refund_carry_forward_to_future_hotel_payout
+add_partial_refund_ledger_and_payout_sync
+restrict_partial_refund_recovery_and_expose_ledger
+fix_refund_ledger_admin_list_join
+expose_refund_operation_status_in_finance_lists
+disable_legacy_refund_webhook_rpc
+settle_and_reassign_refund_recovery_adjustments
+add_razorpayx_beneficiary_references
+invalidate_razorpayx_beneficiary_on_bank_change
+partner_read_razorpayx_beneficiary_status
+enforce_beneficiary_readiness_on_payout_status
+secure_payout_beneficiary_gate_trigger
+fix_partner_amenities_array_aliases
+```
+
+These 20 names are **unresolved historical source gaps**, not proof of missing live schema objects: some may have been renamed, folded into later migrations, or removed after application. Exact-path GitHub history lookups for the queried historical basenames did not locate those source files. They must be recovered from Git history/backup or mapped to equivalent current SQL before we can safely reconstruct a clean replay.
+
+### Decision
+
+Do not run `supabase db push`, do not mark versions as applied, and do not create no-op placeholder migrations to silence the mismatch. First recover/verify the 20 historical definitions and build a signed-off file → ledger → schema-object mapping. The current main-branch CI run for commit `3d690b8823d8e307fc72f0a0ab254947b6ce1712` completed its validation job successfully.
