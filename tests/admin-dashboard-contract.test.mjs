@@ -3,11 +3,12 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const page = await readFile(new URL("../app/admin/control-center/page.tsx", import.meta.url), "utf8");
+const shell = await readFile(new URL("../components/admin/admin-workspace-shell.tsx", import.meta.url), "utf8");
 const css = await readFile(new URL("../app/globals.css", import.meta.url), "utf8");
 
 test("super admin dashboard includes the requested hotel operations modules", () => {
   for (const label of ["Bookings", "Rooms & inventory", "Guests & customers", "Rates & occupancy", "Housekeeping", "Analytics & reports", "Reviews & feedback", "Payments & reconciliation", "GST & invoices"]) {
-    assert.ok(page.includes(label), "missing dashboard navigation: " + label);
+    assert.ok(shell.includes(label), "missing dashboard navigation: " + label);
   }
 });
 
