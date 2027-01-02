@@ -5,6 +5,8 @@ import test from "node:test";
 const root = new URL("../", import.meta.url);
 const migration = await readFile(new URL("supabase/migrations/20270104100000_atomic_notification_email_claims.sql", root), "utf8");
 const edge = await readFile(new URL("supabase/functions/notification-email-dispatch/index.ts", root), "utf8");
+const adminPage = await readFile(new URL("app/admin/notifications/page.tsx", root), "utf8");
+const adminActions = await readFile(new URL("app/actions/admin-notifications.ts", root), "utf8");
 
 test("email batch claims are atomic and skip rows leased by other workers", () => {
   assert.match(migration, /for update skip locked/i);
@@ -39,4 +41,22 @@ test("dispatcher allows five claimed attempts before terminal failure", () => {
 
 test("retry backoff is based on the already-incremented attempt count", () => {
   assert.match(edge, /2 \*\* Math\.max\(0, job\.attempts - 1\)/);
+});
+
+
+test("Super Admin email queue view shows bounded delivery status and failed-job context", () => {
+  assert.match(adminPage, /from\("notification_email_outbox"\)/);
+  assert.match(adminPage, /order\("updated_at",\{ascending:false\}\)\.limit\(100\)/);
+  assert.match(adminPage, /emailCounts\.queued/);
+  assert.match(adminPage, /emailCounts\.sending/);
+  assert.match(adminPage, /emailCounts\.sent/);
+  assert.match(adminPage, /emailCounts\.failed/);
+  assert.match(adminPage, /j\.last_error/);
+  assert.match(adminPage, /emailError&&/);
+});
+
+test("failed email recovery remains restricted to a verified Super Admin", () => {
+  assert.match(adminActions, /retryFailedNotificationEmails/);
+  assert.match(adminActions, /eq\("role","super_admin"\)/);
+  assert.match(adminActions, /rpc\("admin_retry_failed_notification_emails"\)/);
 });
