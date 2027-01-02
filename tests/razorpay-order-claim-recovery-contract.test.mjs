@@ -36,19 +36,19 @@ test("provider recovery validates identity, amount, currency and booking metadat
   assert.match(edge, /auth\.getUser\(token\)/);
   assert.match(edge, /admin_list_stuck_razorpay_order_claims/);
   assert.match(edge, /order\.amount === Number\(booking\.total_amount_paise\)/);
-  assert.match(edge, /order\.currency\).*booking\.currency/);
-  assert.match(edge, /booking_id: booking\.id/);
-  assert.match(edge, /customer_user_id: claim\.customer_user_id/);
+  assert.match(edge, /String\(order\.currency\).*String\(booking\.currency\)/);
+  assert.match(edge, /record\(order\.notes\)\.booking_id === booking\.id/);
+  assert.match(edge, /record\(order\.notes\)\.customer_user_id === claim\.customer_user_id/);
   assert.match(edge, /receiptMatches\.length > 1/);
 });
 
-test("claim release requires a second provider lookup and records an atomic audit event", () => {
+test("claim release requires a second provider lookup and records an audit event", () => {
   assert.match(edge, /second independent provider read/);
   assert.match(edge, /service_release_razorpay_order_claim/);
   assert.match(edge, /Fresh Razorpay receipt lookup/);
-  assert.match(migration, /where c\.created_at <= now\(\) - interval '10 minutes'/);
-  assert.match(migration, /service_release_razorpay_order_claim/);
-  assert.match(migration, /'claim_released'/);
+  assert.match(cooldownMigration, /where c\.created_at <= now\(\) - interval '10 minutes'/);
+  assert.match(recoveryMigration, /service_release_razorpay_order_claim/);
+  assert.match(recoveryMigration, /'claim_released'/);
 });
 
 test("paid provider orders require a matching captured payment before reconciliation", () => {
