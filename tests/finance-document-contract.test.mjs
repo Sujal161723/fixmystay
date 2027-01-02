@@ -42,8 +42,10 @@ test("credit-note email notification can recover after PDF generation has alread
   assert.ok(hotelLookup > 0, "hotel owner lookup should be available for notification recovery");
   assert.ok(notificationLookup > hotelLookup, "notification recovery must run after PDF generation, including when the PDF already exists");
   assert.ok(signedUrl > notificationLookup, "notification recovery should run before returning the signed PDF URL");
-  assert.match(creditNote, /eq\("user_id",hotel\.owner_user_id\).*eq\("notification_type","payment_invoice"\).*eq\("title",title\).*eq\("body",message\)/);
-  assert.match(creditNote, /const notice=existingNotice\?\?createdNotice/);
+  assert.match(creditNote, /user_id:hotel\.owner_user_id/);
+  assert.match(creditNote, /onConflict:"user_id,dedupe_key",ignoreDuplicates:true/);
+  assert.match(creditNote, /eq\("user_id",hotel\.owner_user_id\).*eq\("dedupe_key",dedupeKey\)/);
+  assert.match(creditNote, /const notice=createdNotice\?\?existingNotice/);
   assert.match(creditNote, /notification_email_outbox/);
   assert.match(creditNote, /EMAIL_DISPATCH_SECRET/);
 });
