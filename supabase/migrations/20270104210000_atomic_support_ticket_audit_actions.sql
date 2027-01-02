@@ -125,6 +125,26 @@ begin
 end;
 $$;
 
+
+-- Force staff mutations through the audited RPCs. Direct table writes would
+-- otherwise remain an unaudited bypass even though the application uses RPCs.
+drop policy if exists "support agents update tickets" on public.support_tickets;
+drop policy if exists "super admins manage tickets" on public.support_tickets;
+create policy "super admins read all support tickets"
+  on public.support_tickets
+  for select
+  to authenticated
+  using (
+    exists (
+      select 1 from public.user_roles ur
+      where ur.user_id = (select auth.uid())
+        and ur.role::text = 'super_admin'
+        and ur.hotel_id is null
+    )
+  );
+
+drop policy if exists "support staff add ticket messages" on public.support_ticket_messages;
+
 alter function public.admin_update_support_ticket_with_audit(uuid,text,text,uuid) owner to postgres;
 alter function public.admin_add_support_ticket_message_with_audit(uuid,text,text) owner to postgres;
 
