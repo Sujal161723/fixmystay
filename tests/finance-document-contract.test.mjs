@@ -47,3 +47,16 @@ test("credit-note email notification can recover after PDF generation has alread
   assert.match(creditNote, /notification_email_outbox/);
   assert.match(creditNote, /EMAIL_DISPATCH_SECRET/);
 });
+
+test("credit-note notifications use a database-enforced per-user idempotency key", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20270102120000_add_notification_dedupe_key.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /add column if not exists dedupe_key text/i);
+  assert.match(migration, /unique index if not exists user_notifications_user_dedupe_key/i);
+  assert.match(migration, /\(user_id, dedupe_key\)/i);
+  assert.match(creditNote, /dedupeKey="commission-credit-note:"\+id\+":ready"/);
+  assert.match(creditNote, /onConflict:"user_id,dedupe_key",ignoreDuplicates:true/);
+  assert.match(creditNote, /eq\("dedupe_key",dedupeKey\)/);
+});
