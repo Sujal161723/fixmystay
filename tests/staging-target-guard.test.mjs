@@ -56,3 +56,21 @@ test("rejects a URL that points to a different Supabase project", () => {
     /does not match the explicitly configured staging project/,
   );
 });
+
+test("rejects Supabase URLs with paths or query parameters", () => {
+  assert.throws(
+    () => assertStagingTarget({ ...validEnv, SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co/rest/v1" }),
+    /without a path/,
+  );
+  assert.throws(
+    () => assertStagingTarget({ ...validEnv, SUPABASE_URL: "https://abcdefghijklmnopqrst.supabase.co?apikey=secret" }),
+    /must not contain query parameters/,
+  );
+});
+
+test("rejects Supabase URLs with embedded credentials", () => {
+  assert.throws(
+    () => assertStagingTarget({ ...validEnv, SUPABASE_URL: "https://user:pass@abcdefghijklmnopqrst.supabase.co" }),
+    /embedded credentials/,
+  );
+});
