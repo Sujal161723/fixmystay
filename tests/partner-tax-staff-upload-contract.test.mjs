@@ -10,6 +10,7 @@ test("assigned hotel staff can upload and read private partner tax documents", (
   assert.match(action, /Multiple%20property%20assignments/);
   assert.match(migration, /Hotel owners read own private KYC files/);
   assert.match(migration, /Hotel owners upload private KYC files/);
+  assert.equal((migration.match(/storage\\.objects\\.name/g) ?? []).length, 2);
   assert.match(migration, /ur\.role in \('hotel_owner','hotel_staff'\)/);
   assert.match(migration, /where ur\.user_id=auth\.uid\(\) and ur\.role in \('hotel_owner','hotel_staff'\)/);
   assert.match(migration, /private\.is_hotel_partner\(v_hotel_id\)/);
