@@ -103,7 +103,7 @@ export default async function SuperadminControlCenter() {
     <aside className="admin-sidebar">
       <Link href="/admin/control-center" className="admin-brand"><span className="admin-brand-mark">F</span><span>FIXMY<strong>STAY</strong><small>SUPER ADMIN</small></span></Link>
       <nav aria-label="Admin navigation" className="admin-side-nav">
-        {navGroups.map(group => <section key={group.label}><div className="admin-nav-label">{group.label}</div>{group.items.map(item => <Link key={item.label} className={"admin-nav" + (item.label === "Dashboard" ? " active" : "")} href={item.href}><span>{item.icon}</span>{item.label}{item.label === "Bookings" && bookingCountR.count ? <i>{bookingCountR.count}</i> : null}</Link>)}</section>)}
+        {navGroups.map(group => <section key={group.label}><div className="admin-nav-label">{group.label}</div>{group.items.map(item => <Link key={item.label} className={"admin-nav" + (item.label === "Dashboard" ? " active" : "")} href={item.href}><span>{item.icon}</span>{item.label}{item.label === "Bookings" && metrics.booking_count ? <i>{metrics.booking_count}</i> : null}</Link>)}</section>)}
       </nav>
       <div className="admin-sidebar-bottom"><span className="admin-online-dot" /> Supabase connected<small>Restricted Super Admin workspace</small></div>
     </aside>
