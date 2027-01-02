@@ -96,3 +96,10 @@ test("atomic support audit RPCs are owned by postgres", () => {
   assert.match(atomicSupportAuditMigration, /alter function public\.admin_update_support_ticket_with_audit\(uuid,text,text,uuid\) owner to postgres/i);
   assert.match(atomicSupportAuditMigration, /alter function public\.admin_add_support_ticket_message_with_audit\(uuid,text,text\) owner to postgres/i);
 });
+
+test("staff cannot bypass transactional audit RPCs with direct table writes", () => {
+  assert.match(atomicSupportAuditMigration, /drop policy if exists "support agents update tickets"/);
+  assert.match(atomicSupportAuditMigration, /drop policy if exists "super admins manage tickets"/);
+  assert.match(atomicSupportAuditMigration, /create policy "super admins read all support tickets"/);
+  assert.match(atomicSupportAuditMigration, /drop policy if exists "support staff add ticket messages"/);
+});
