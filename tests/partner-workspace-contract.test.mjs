@@ -148,3 +148,17 @@ test("commission invoice only records email queued when an outbox job exists and
  assert.match(invoiceFunction,/if\(saveErr\)\{await admin\.storage\.from\("partner-invoices"\)\.remove\(\[path\]\)/);
  assert.doesNotMatch(invoiceFunction,/status:queued\?\.id\?"email_queued":"pdf_ready",email_queued_at/);
 });
+
+test("primary property photo selection is atomic, owner-scoped and audited", async () => {
+ const action = await readFile(new URL("../app/actions/partner-property.ts", import.meta.url), "utf8");
+ const migration = await readFile(new URL("../supabase/migrations/20270104050000_partner_primary_hotel_photo_atomic.sql", import.meta.url), "utf8");
+ assert.match(action,/rpc\("partner_set_primary_hotel_photo"/);
+ assert.doesNotMatch(action,/update\(\{is_primary:false\}\)/);
+ assert.doesNotMatch(action,/update\(\{is_primary:true\}\)/);
+ assert.match(migration,/create unique index if not exists hotel_photos_one_primary_per_hotel_idx/);
+ assert.match(migration,/for update of h/);
+ assert.match(migration,/h\.owner_user_id = v_user/);
+ assert.match(migration,/ur\.role = 'hotel_owner'/);
+ assert.match(migration,/partner_primary_hotel_photo_changed/);
+ assert.match(migration,/revoke all on function public\.partner_set_primary_hotel_photo\(uuid\) from public, anon/);
+});
