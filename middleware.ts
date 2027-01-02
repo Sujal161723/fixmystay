@@ -6,22 +6,23 @@ const PARTNER_HOSTS = new Set(["partner.fixmystay.in"]);
 
 function portalPath(host: string, pathname: string): string | null {
   if (ADMIN_HOSTS.has(host)) {
-    if (pathname === "/") return "/admin/login";
-    if (pathname === "/login") return "/admin/login";
+    if (pathname === "/" || pathname === "/login") return "/admin/login";
     if (pathname === "/dashboard") return "/admin/dashboard";
     if (pathname.startsWith("/hotels/")) return `/admin${pathname}`;
     if (pathname === "/admin" || pathname.startsWith("/admin/")) return pathname;
-    return pathname;
+    // An admin origin must never expose customer or partner route families.
+    return "/admin/login";
   }
 
   if (PARTNER_HOSTS.has(host)) {
-    if (pathname === "/") return "/partner/login";
-    if (pathname === "/login") return "/partner/login";
+    if (pathname === "/" || pathname === "/login") return "/partner/login";
     if (pathname === "/signup") return "/partner/signup";
     if (pathname === "/apply") return "/partner/apply";
     if (pathname === "/dashboard") return "/partner/dashboard";
+    if (pathname === "/auth/confirm" || pathname === "/auth/check-email") return pathname;
     if (pathname === "/partner" || pathname.startsWith("/partner/")) return pathname;
-    return pathname;
+    // A partner origin must never expose customer or admin route families.
+    return "/partner/login";
   }
 
   return null;
