@@ -17,6 +17,11 @@ export function assertStagingTarget(env = process.env) {
 
   const url = new URL(env.SUPABASE_URL ?? "");
   assert.equal(url.protocol, "https:", "Staging Supabase URL must use HTTPS");
-  assert.equal(url.hostname, `${stagingRef}.supabase.co`,
-    "Refusing integration test: SUPABASE_URL does not match the explicitly configured staging project");
+  assert.equal(url.origin, `https://${stagingRef}.supabase.co`,
+    "Refusing integration test: SUPABASE_URL origin does not match the explicitly configured staging project");
+  assert.equal(url.pathname, "/", "SUPABASE_URL must be a project base URL without a path");
+  assert.equal(url.search, "", "SUPABASE_URL must not contain query parameters");
+  assert.equal(url.hash, "", "SUPABASE_URL must not contain a fragment");
+  assert.equal(url.username, "", "SUPABASE_URL must not contain embedded credentials");
+  assert.equal(url.password, "", "SUPABASE_URL must not contain embedded credentials");
 }
