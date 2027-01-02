@@ -58,3 +58,18 @@ The Supabase issue scan currently reports:
 ## Safety
 
 No production migrations were applied and no deployment was attempted. The current production database remains unchanged by this audit.
+
+
+## Follow-up source-history review
+
+A follow-up review recovered the GitHub source for all six repository-side historical candidates:
+
+- Four older migrations from commit `2cb024bf02219cf9bc2d5440fbb1d0410b8ce622` have semantically similar production ledger names, but the production SQL bodies were not available to compare. They remain unverified candidates.
+- Two migration files were renamed in the repository from version suffix `...13000` / `...12000` to `...13001` / `...12001`. Their Git blob SHA values are unchanged across the rename:
+  - support ticket messages: `9a48caa29d146aa516b70aacc65f0d9697c0f835`
+  - admin hotel payout generation: `b7dce974eeb65802abb44c7affa7557d1b75f84f`
+  This proves only that the repository rename did not change the file content. It does not prove equivalence to the differently named production ledger entries.
+- The production migration ledger exposes version/name metadata in the inspected result, not the SQL bodies or checksums. Exact production SQL equivalence therefore remains unverified.
+- Exact commit-message searches did not recover source commits for the remaining production-only migration names. This is not proof that the SQL never existed in Git history; it means the current source recovery method did not locate it.
+
+The detailed evidence is recorded in `docs/production-migration-name-candidates-2027-01-02.json`. No production migration was applied, reverted, or marked as applied.
