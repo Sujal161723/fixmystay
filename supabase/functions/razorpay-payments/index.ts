@@ -127,6 +127,48 @@ Deno.serve(async (req) => {
     return json({ accepted: true, pending: refund.status !== "processed", refund_status: refund.status ?? "pending" }, 202);
   }
 
+  if (url.pathname.endsWith("/refund-late-payment")) {
+    if (!keyId || !keySecret) return json({ error: "Razorpay is not configured" }, 503);
+    const authHeader = req.headers.get("authorization") ?? "";
+    const token = authHeader.replace(/^Bearer\\s+/i, "");
+    if (!token) return json({ error: "Sign in required" }, 401);
+    const userClient = createClient(supabaseUrl, anonKey, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: { headers: { Authorization: "Bearer " + token } },
+    });
+    const { data: userData, error: userError } = await userClient.auth.getUser(token);
+    if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
+    let body: Record<string, unknown>;
+    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    const attemptId = String(body.payment_attempt_id ?? "");
+    if (!/^[0-9a-f-]{36}$/i.test(attemptId)) return json({ error: "Invalid payment attempt" }, 400);
+    const { data: prepared, error: prepareError } = await userClient.rpc("admin_prepare_late_payment_refund", {
+      p_payment_attempt_id: attemptId,
+    });
+    const operation = Array.isArray(prepared) ? prepared[0] : prepared;
+    if (prepareError || !operation) return json({ error: prepareError?.message ?? "Late payment refund approval was not accepted" }, 403);
+    const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
+    const refundResponse = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(operation.provider_payment_id)}/refund`, {
+      method: "POST",
+      headers: {
+        "Authorization": "Basic " + btoa(`${keyId}:${keySecret}`),
+        "Content-Type": "application/json",
+        "X-Refund-Idempotency": operation.idempotency_key,
+      },
+      body: JSON.stringify({ amount: operation.amount_paise, receipt: operation.idempotency_key, notes: { payment_attempt_id: attemptId, recovery_type: "late_capture" } }),
+    });
+    const refund = await refundResponse.json().catch(() => ({}));
+    if (!refundResponse.ok) {
+      if (refundResponse.status === 409) return json({ accepted: true, pending: true, message: "Refund request is already processing. Retry safely using the same request." }, 202);
+      return json({ error: refund.error?.description ?? "Razorpay could not initiate the refund. The same request can be retried safely." }, 502);
+    }
+    if (refund.id) {
+      const { error: saveError } = await admin.from("refund_operations").update({ provider_refund_id: refund.id, updated_at: new Date().toISOString() }).eq("id", operation.refund_operation_id);
+      if (saveError) return json({ accepted: true, pending: true, message: "Razorpay accepted the refund; local reference sync is pending." }, 202);
+    }
+    return json({ accepted: true, pending: refund.status !== "processed", refund_status: refund.status ?? "pending" }, 202);
+  }
+
   if (url.pathname.endsWith("/verify")) {
     if (!keyId || !keySecret) return json({ error: "Razorpay is not configured" }, 503);
     const authHeader = req.headers.get("authorization") ?? "";
