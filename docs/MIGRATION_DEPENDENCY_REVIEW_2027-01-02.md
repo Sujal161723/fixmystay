@@ -179,3 +179,35 @@ Do not fabricate replacement migration files or mark old versions as applied bas
 4. genuinely absent/unsafe.
 
 No DDL, migration, function deployment, or data mutation was performed in this catalog pass.
+
+
+## Exact live-definition comparison — critical discrepancies
+
+The next read-only pass retrieved live function bodies with `pg_get_functiondef` and compared distinctive logic against current repository migrations. This found material differences; these are not merely historical filename aliases.
+
+| Area | Live production definition | Current repository correction | Assessment |
+|---|---|---|---|
+| Payout calculation | `admin_generate_hotel_payouts(date,date)` subtracts only payment attempts whose status is `refunded`, and calculates payout line items from payment attempts rather than the refund ledger. | `20270104120000_calculate_payouts_from_actual_refund_ledger.sql` uses confirmed refund-ledger sums, handles partial refunds, and aggregates booking-level payout items. | **Critical unapplied correction.** Partial refunds can be omitted from production payout calculations. |
+| Refund failed webhook | Live `webhook_mark_razorpay_refund_failed(text,text,text,text)` selects a refund operation without latest-attempt ordering and does not check archived attempt history or stale provider refund IDs before marking it failed. | `20270102150001_guard_stale_failed_refund_webhooks.sql` and `20270102160000_ignore_late_webhooks_from_retried_refunds.sql` add latest-attempt locking and stale-event protection. | **Critical unapplied correction.** A late event can affect the active refund operation. |
+| Refund processed webhook | Live four-argument overload does not check archived attempt history; duplicate provider refund ID validation compares amount only. A separate legacy three-argument overload also remains in the catalog. | `20270102160000_ignore_late_webhooks_from_retried_refunds.sql` adds historical-attempt checks; `20270104160000_bind_duplicate_refund_ids_to_original_payment.sql` binds duplicate IDs to the same refund operation and payment attempt. | **Critical unapplied corrections.** Duplicate/stale refund events are not fully bound to the intended attempt. The legacy three-argument overload requires explicit ACL and caller review. |
+| Refund recovery reassignment | Live `admin_reassign_failed_refund_recovery(uuid,uuid)` restores the adjustment to the old failed payout before subtracting it from the new payout. | `20270104150000_reassign_refund_recovery_without_mutating_failed_payout.sql` leaves the failed payout unchanged and updates only the new draft. | **Critical unapplied correction.** Current production function mutates a failed historical payout. |
+| Refund recovery reversal | Live `sync_refund_recovery_on_payout_settlement()` only changes attached adjustments to collected when a payout becomes paid. It has no paid-to-failed reversal branch. | `20270104110000_reopen_refund_recovery_after_payout_reversal.sql` reopens collected adjustments when a paid payout is reversed to failed. | **Critical unapplied correction.** A reversal can leave a recovery marked collected. |
+| Partner amenities | Live `partner_update_room_category_amenities(uuid,uuid,text[])` matches the current repository implementation in the inspected body. | `20270101244000_atomic_partner_category_amenities_update.sql`. | Current implementation appears represented; historical alias still needs ledger/source mapping. |
+| Beneficiary gate | Live readiness trigger function and bank-change invalidation function exist, with matching trigger objects. | Current repository contains the beneficiary gate and bank-change invalidation migrations. | Object presence confirmed; full ACL/policy/column comparison remains open. |
+
+### Realtime publication comparison
+
+The live `supabase_realtime` publication currently includes 13 public tables. Of the operational tables specifically queried, the following are present: `booking_cancellation_requests`, `booking_events`, `bookings`, `hotel_payouts`, `hotel_photos`, `hotels`, `partner_commission_credit_notes`, `partner_commission_invoices`, `rate_plans`, `room_categories`, `rooms`, `support_ticket_messages`, and `support_tickets`.
+
+The queried `refund_operations`, `hotel_refund_payout_reconciliation`, and several finance ledger tables were not present in the publication. This may be intentional; compare with frontend subscriptions before treating it as a defect.
+
+### Release implication
+
+Do not deploy the finance migrations as an unreviewed batch. Before any application:
+1. Verify exact function signatures and all callers for both refund-processed overloads.
+2. Review grants for the legacy three-argument overload and confirm no deployed Edge Function still calls it.
+3. Replay the ordered pending migration set against a disposable staging project with the production schema baseline.
+4. Run refund retry, stale webhook, partial refund payout calculation, payout reversal and recovery reassignment tests.
+5. Require explicit approval before production DDL or Edge Function deployment.
+
+No production schema or data was changed during this comparison.
