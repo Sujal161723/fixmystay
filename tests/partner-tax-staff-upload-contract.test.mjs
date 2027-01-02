@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const action = await readFile(new URL("../app/actions/partner-tax-documents.ts", import.meta.url), "utf8");
-const migration = await readFile(new URL("../supabase/migrations/20270102210000_allow_partner_staff_tax_document_uploads.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20270102210001_allow_partner_staff_tax_document_uploads.sql", import.meta.url), "utf8");
 
 test("assigned hotel staff can upload and read private partner tax documents", () => {
   assert.match(action, /\.in\("role",\["hotel_owner","hotel_staff"\]\)/);
