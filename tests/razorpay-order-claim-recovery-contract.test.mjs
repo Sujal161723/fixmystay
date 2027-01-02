@@ -6,7 +6,8 @@ const page = await readFile(new URL("../app/admin/razorpay-order-claims/page.tsx
 const actions = await readFile(new URL("../app/admin/razorpay-order-claims/claim-actions.tsx", import.meta.url), "utf8");
 const serverAction = await readFile(new URL("../app/actions/admin-razorpay-order-claims.ts", import.meta.url), "utf8");
 const edge = await readFile(new URL("../supabase/functions/razorpay-order-claim-recovery/index.ts", import.meta.url), "utf8");
-const migration = await readFile(new URL("../supabase/migrations/20270101230000_increase_razorpay_claim_recovery_cooldown.sql", import.meta.url), "utf8");
+const recoveryMigration = await readFile(new URL("../supabase/migrations/20270101223000_atomic_razorpay_claim_recovery_actions.sql", import.meta.url), "utf8");
+const cooldownMigration = await readFile(new URL("../supabase/migrations/20270101230000_increase_razorpay_claim_recovery_cooldown.sql", import.meta.url), "utf8");
 
 test("claim recovery page is restricted to global Super Admin and uses live RPC data", () => {
   assert.match(page, /\.eq\("role", "super_admin"\)/);
@@ -42,7 +43,7 @@ test("provider recovery validates identity, amount, currency and booking metadat
 });
 
 test("claim release requires a second provider lookup and records an atomic audit event", () => {
-  assert.match(edge, /Second independent provider read/);
+  assert.match(edge, /second independent provider read/);
   assert.match(edge, /service_release_razorpay_order_claim/);
   assert.match(edge, /Fresh Razorpay receipt lookup/);
   assert.match(migration, /where c\.created_at <= now\(\) - interval '10 minutes'/);
