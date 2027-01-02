@@ -49,8 +49,15 @@ Deno.serve(async (req: Request) => {
   const entity = isRecord(payout.entity) ? payout.entity : {};
   const details = isRecord(entity.status_details) ? entity.status_details : {};
   const safeEntity: Record<string, unknown> = {};
-  for (const key of ["id", "reference_id", "status", "utr", "amount", "currency", "fund_account_id"] as const) {
+  for (const key of ["id", "reference_id", "status", "utr", "currency", "fund_account_id"] as const) {
     if (typeof entity[key] === "string") safeEntity[key] = entity[key];
+  }
+  // Razorpay sends payout amount as a JSON number; normalize it to a
+  // decimal string for strict bigint comparison in the database function.
+  if (typeof entity.amount === "number" && Number.isSafeInteger(entity.amount) && entity.amount > 0) {
+    safeEntity.amount = String(entity.amount);
+  } else if (typeof entity.amount === "string" && /^\d+$/.test(entity.amount)) {
+    safeEntity.amount = entity.amount;
   }
   const safeDetails: Record<string, unknown> = {};
   for (const key of ["code", "reason", "description"] as const) {
