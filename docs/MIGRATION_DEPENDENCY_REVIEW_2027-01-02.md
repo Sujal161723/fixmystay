@@ -126,3 +126,29 @@ These 20 names are **unresolved historical source gaps**, not proof of missing l
 ### Decision
 
 Do not run `supabase db push`, do not mark versions as applied, and do not create no-op placeholder migrations to silence the mismatch. First recover/verify the 20 historical definitions and build a signed-off file → ledger → schema-object mapping. The current main-branch CI run for commit `3d690b8823d8e307fc72f0a0ab254947b6ce1712` completed its validation job successfully.
+
+
+## Confirmed historical alias mappings
+
+The following current files were matched to production ledger entries using the applied ledger names and the corresponding migration-introduction/rename commits. These are aliases for already-applied migrations, not pending work:
+
+| Current repository file | Production ledger name |
+|---|---|
+| `202612310014_secure_single_super_admin.sql` | `secure_single_super_admin_bootstrap` |
+| `202612310018_super_admin_partner_profile_access.sql` | `super_admin_view_partner_profiles` |
+| `202612310020_validate_hotel_status_booking_hold.sql` | `validate_hotel_status_when_holding_booking` |
+| `202612310023_allow_razorpay_order_retry_after_failure.sql` | `allow_razorpay_order_retry_after_failed_payment` |
+| `202612310026_enable_customer_partner_admin_realtime.sql` | `202612310026_enable_customer_partner_admin_realtime` |
+| `202612310027_super_admin_booking_payment_visibility.sql` | `202612310027_super_admin_booking_payment_visibility` |
+| `202612310028_customer_cancellation_request_workflow.sql` | `202612310028_customer_cancellation_request_workflow` |
+| `202612310029_harden_cancellation_request_policy.sql` | `202612310029_harden_cancellation_request_policy` |
+| `202612310030_partner_cancellation_review_permissions.sql` | `202612310030_partner_cancellation_review_permissions` |
+| `202612310037_revoke_anon_admin_rpcs.sql` | `202612310037_revoke_anon_admin_rpcs` |
+| `202612310038_move_btree_gist_to_extensions.sql` | `202612310038_move_btree_gist_to_extensions` |
+| `202612310039_harden_admin_rpc_search_paths.sql` | `202612310039_harden_admin_rpc_search_paths` |
+| `20270101113001_support_ticket_messages.sql` | `support_ticket_messages_and_notes` |
+| `20270101120001_admin_generate_hotel_payouts.sql` | `admin_generate_hotel_payout_drafts` |
+| `20270101195000_atomic_razorpay_order_creation.sql` | `20270101195000_atomic_razorpay_order_creation` |
+| `20270101200001_revoke_legacy_razorpay_attach.sql` | `20270101200000_revoke_legacy_razorpay_attach` |
+
+The mapping is based on version history and the matching migration changes, not just similar words. The remaining 20 ledger names still need source recovery or a reviewed replacement-equivalence proof. Do not count these aliases as 16 missing database changes.
