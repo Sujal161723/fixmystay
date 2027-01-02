@@ -5,6 +5,7 @@ import test from "node:test";
 const action = await readFile(new URL("../app/actions/partner-kyc.ts", import.meta.url), "utf8");
 const page = await readFile(new URL("../app/partner/kyc/page.tsx", import.meta.url), "utf8");
 const adminAction = await readFile(new URL("../app/actions/admin-kyc.ts", import.meta.url), "utf8");
+const bookingAction = await readFile(new URL("../app/actions/booking.ts", import.meta.url), "utf8");
 const adminStatusAction = await readFile(new URL("../app/actions/admin.ts", import.meta.url), "utf8");
 const kycReviewMigration = await readFile(new URL("../supabase/migrations/20270103123000_atomic_hotel_kyc_review_and_restrict_direct_updates.sql", import.meta.url), "utf8");
 const latestKycGoLiveMigration = await readFile(new URL("../supabase/migrations/20270103133000_require_latest_approved_hotel_kyc_for_go_live.sql", import.meta.url), "utf8");
