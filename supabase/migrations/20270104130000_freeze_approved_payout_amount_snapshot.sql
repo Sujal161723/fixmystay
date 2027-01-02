@@ -229,3 +229,49 @@ end;
 $$;
 revoke all on function public.admin_retry_hotel_payout_transfer(uuid) from public,anon;
 grant execute on function public.admin_retry_hotel_payout_transfer(uuid) to authenticated;
+
+-- A frozen payout header is not enough if its booking lines remain editable.
+-- Serialize line-item writes with payout approval by locking the parent row.
+create or replace function public.guard_hotel_payout_item_mutations()
+returns trigger
+language plpgsql
+security definer
+set search_path=''
+as $$
+declare
+ v_old_payout_id uuid;
+ v_new_payout_id uuid;
+begin
+ if tg_op in ('UPDATE','DELETE') then
+  v_old_payout_id:=old.payout_id;
+  perform 1 from public.hotel_payouts
+   where id=v_old_payout_id and status='draft'
+   for update;
+  if not found then
+   raise exception 'Booking items of an approved or settled payout are immutable' using errcode='23514';
+  end if;
+ end if;
+
+ if tg_op in ('INSERT','UPDATE') then
+  v_new_payout_id:=new.payout_id;
+  if tg_op='UPDATE' and v_new_payout_id=v_old_payout_id then
+   return new;
+  end if;
+  perform 1 from public.hotel_payouts
+   where id=v_new_payout_id and status='draft'
+   for update;
+  if not found then
+   raise exception 'Booking items can only be added to a draft payout' using errcode='23514';
+  end if;
+  return new;
+ end if;
+
+ return old;
+end;
+$$;
+
+revoke all on function public.guard_hotel_payout_item_mutations() from public,anon,authenticated;
+drop trigger if exists guard_hotel_payout_item_mutations_trigger on public.hotel_payout_items;
+create trigger guard_hotel_payout_item_mutations_trigger
+before insert or update or delete on public.hotel_payout_items
+for each row execute function public.guard_hotel_payout_item_mutations();
