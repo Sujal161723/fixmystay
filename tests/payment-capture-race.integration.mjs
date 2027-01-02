@@ -111,5 +111,7 @@ test("two signed concurrent captures for one booking produce one confirmation an
   const bookings = await bookingResponse.json();
   assert.equal(bookings.length, 1);
   assert.equal(bookings[0].status, "confirmed", "booking must be confirmed exactly once, not double-confirmed");
+  const winningAttempt = after.find((row) => row.status === "captured");
   assert.ok(bookings[0].payment_reference, "booking must reference the winning payment");
+  assert.equal(bookings[0].payment_reference, winningAttempt.provider_payment_id, "booking payment reference must match the sole captured attempt");
 });
