@@ -205,3 +205,10 @@ test("partner category amenities update uses an owner-scoped audited RPC", () =>
   assert.match(partnerCategoryAmenitiesMigration, /insert into public\.admin_audit_logs/i);
   assert.match(partnerCategoryAmenitiesMigration, /revoke all on function public\.partner_update_room_category_amenities/i);
 });
+
+
+test("partner and admin KYC queues cap signed-link generation to recent uploads", () => {
+  assert.match(page, /\.limit\(100\)/);
+  assert.match(adminKycPage, /\.limit\(100\)/);
+  assert.match(adminKycPage, /up to 100 recent uploads/i);
+});
