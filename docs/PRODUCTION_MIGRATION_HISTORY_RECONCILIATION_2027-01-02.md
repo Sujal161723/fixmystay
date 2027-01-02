@@ -73,3 +73,21 @@ A follow-up review recovered the GitHub source for all six repository-side histo
 - Exact commit-message searches did not recover source commits for the remaining production-only migration names. This is not proof that the SQL never existed in Git history; it means the current source recovery method did not locate it.
 
 The detailed evidence is recorded in `docs/production-migration-name-candidates-2027-01-02.json`. No production migration was applied, reverted, or marked as applied.
+
+
+## Live SQL drift verification (read-only)
+
+The production function definitions were inspected directly with read-only catalog queries and compared against the four current repository migrations below. Production's latest migration-ledger version remains `20270102080327`; these repository migrations have `20270104...` versions and are not recorded in that ledger.
+
+| Function | Current production definition | Repository migration | Confirmed difference |
+|---|---|---|---|
+| `sync_refund_recovery_on_payout_settlement()` | Only marks attached recovery as collected when payout becomes paid | `20270104110000_reopen_refund_recovery_after_payout_reversal.sql` | Production does not reopen collected recovery when a paid payout is later reversed to failed. |
+| `admin_reassign_failed_refund_recovery(uuid,uuid)` | Adds the adjustment back to the failed old payout before deducting it from the new draft | `20270104150000_reassign_refund_recovery_without_mutating_failed_payout.sql` | Production mutates the failed payout's historical amount; repository migration removes that mutation and adds a positive-net guard. |
+| `razorpayx_process_payout_webhook(text,text,jsonb)` | Resolves by reference or provider ID and validates provider payout ID only | `20270104140000_validate_razorpayx_payout_webhook_identity.sql` | Production does not validate the provider amount, currency, merchant reference and fund-account identity against the transfer snapshot before state changes. |
+| `webhook_mark_razorpay_refund_processed(text,text,bigint,text)` | Duplicate refund ID is accepted when amount matches; does not bind it to same refund operation and payment attempt | `20270104160000_bind_duplicate_refund_ids_to_original_payment.sql` | Repository migration additionally checks the existing refund ledger row's refund_operation_id and payment_attempt_id. |
+
+Schema prerequisite check: production has `hotel_payout_transfer_operations.amount_paise`, `currency`, and `fund_account_id`; `hotel_payouts.net_payable_paise` and `adjustment_paise`; and refund-ledger operation/payment foreign-key columns. This confirms those referenced columns exist, but is not a substitute for testing each migration against a disposable staging database.
+
+### Release implication
+
+These are confirmed function-definition differences, not merely filename mismatches. The live production database still contains the older behaviors above. They should be treated as high-priority finance/payment integrity drift. Do not apply these migrations directly to production until migration history reconciliation, staging replay, regression tests, and explicit release approval are complete. No production data or schema was changed during this inspection.
