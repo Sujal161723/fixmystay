@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Building2 } from "lucide-react";
-import { partnerSignup } from "@/app/actions/auth";
+import { partnerSignup } from "@/app/actions/partner-signup";
 
 export default async function PartnerSignup({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
   const { error } = await searchParams;
