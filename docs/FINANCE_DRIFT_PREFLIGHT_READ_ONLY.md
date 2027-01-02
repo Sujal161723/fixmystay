@@ -19,3 +19,17 @@ The expected privilege pattern is service-role-only for the payout webhook and r
 - A PASS is not a substitute for actual staging regression scenarios.
 - The production migration ledger remains unreconciled. Do not run `supabase db push`, manually insert migration history rows, or deploy these migrations to production based on this preflight.
 - The query assumes the Supabase application roles `anon`, `authenticated`, and `service_role` exist.
+
+
+## Production baseline captured
+
+The query was run read-only against the connected production FixMyStay project on 2 January 2027. All four function definitions returned `FAIL: function missing or expected safeguard absent`:
+
+- `sync_refund_recovery_on_payout_settlement()`: missing the paid-to-failed recovery reopening branch.
+- `admin_reassign_failed_refund_recovery(uuid,uuid)`: still mutates the old failed payout and lacks the repository's positive-net guard.
+- `razorpayx_process_payout_webhook(text,text,jsonb)`: lacks the amount, currency, merchant-reference and strict beneficiary snapshot checks.
+- `webhook_mark_razorpay_refund_processed(text,text,bigint,text)`: duplicate refund IDs are not bound to the same refund operation and payment attempt.
+
+The privilege pattern for the two service-role webhook functions was correct in production during this check: the 4-argument refund function and payout webhook function were executable by `service_role`, but not by `anon` or `authenticated`. The reassignment RPC was executable by `authenticated` and not by `anon`; its function body is responsible for enforcing Super Admin identity.
+
+These four FAIL results are expected and confirm the previously recorded production drift. They are not evidence that the query itself failed. No production changes were made.
