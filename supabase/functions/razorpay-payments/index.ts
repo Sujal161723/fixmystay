@@ -48,7 +48,7 @@ Deno.serve(async (req) => {
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
     const operationId = String(body.refund_operation_id ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) return json({ error: "Invalid refund operation" }, 400);
     const { data: rows, error: lookupError } = await userClient.rpc("admin_get_refund_operation", { p_refund_operation_id: operationId });
@@ -98,7 +98,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
     const requestId = String(body.cancellation_request_id ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return json({ error: "Invalid cancellation request" }, 400);
     const { data: prepared, error: prepareError } = await userClient.rpc("admin_prepare_cancellation_refund", {
@@ -141,7 +141,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
     const attemptId = String(body.payment_attempt_id ?? "");
     if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId)) return json({ error: "Invalid payment attempt" }, 400);
     const { data: prepared, error: prepareError } = await userClient.rpc("admin_prepare_late_payment_refund", {
@@ -181,7 +181,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
     const orderId = String(body.razorpay_order_id ?? "");
     const paymentId = String(body.razorpay_payment_id ?? "");
     const signature = String(body.razorpay_signature ?? "");
@@ -267,7 +267,7 @@ Deno.serve(async (req) => {
   if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+  try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
   const bookingId = String(body.booking_id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return json({ error: "Invalid booking" }, 400);
 
