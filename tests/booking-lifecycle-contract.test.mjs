@@ -65,3 +65,41 @@ test("payment capture is serialized per attempt and per booking; late competing 
   assert.match(razorpayFunction, /if \(!safeEqual\(supplied, expected\)\)/);
   assert.match(razorpayFunction, /webhook_confirm_razorpay_payment/);
 });
+
+
+test("refund endpoints require canonical UUIDs for operation, cancellation and payment-attempt IDs", () => {
+  assert.match(razorpayFunction, /test\(operationId\)/);
+  assert.match(razorpayFunction, /test\(requestId\)/);
+  assert.match(razorpayFunction, /test\(attemptId\)/);
+  assert.equal((razorpayFunction.match(/\[1-8\]\[0-9a-f\]\{3\}/g) ?? []).length >= 3, true);
+});
+
+test("refund reconciliation validates provider refund identity and positive safe amount", () => {
+  assert.match(razorpayFunction, /\^rfnd_\[A-Za-z0-9\]\+\$/);
+  assert.match(razorpayFunction, /Number\.isSafeInteger\(operation\.amount_paise\)/);
+  assert.match(razorpayFunction, /providerRefund\.payment_id !== operation\.provider_payment_id/);
+});
+
+test("approved cancellation refund validates payment ID, idempotency key and amount before provider call", () => {
+  assert.match(razorpayFunction, /Approved refund details are invalid/);
+  assert.match(razorpayFunction, /\^pay_\[A-Za-z0-9\]\+\$/);
+  assert.match(razorpayFunction, /operation\.idempotency_key\.length < 8/);
+});
+
+test("approved late-capture refund validates payment ID, idempotency key and amount before provider call", () => {
+  assert.match(razorpayFunction, /Approved late refund details are invalid/);
+  assert.match(razorpayFunction, /recovery_type: "late_capture"/);
+});
+
+
+test("payment edge routes normalize JSON arrays and null bodies before accessing request fields", () => {
+  assert.equal((razorpayFunction.match(/body = asRecord\(await req\.json\(\)\)/g) ?? []).length, 5);
+  assert.match(razorpayFunction, /function asRecord\(value: unknown\)/);
+});
+
+test("payment verification keeps strict Razorpay order, payment and signature formats", () => {
+  assert.match(razorpayFunction, /\^order_\[A-Za-z0-9\]\+\$/);
+  assert.match(razorpayFunction, /\^pay_\[A-Za-z0-9\]\+\$/);
+  assert.match(razorpayFunction, /\^\[a-f0-9\]\{64\}\$/i);
+  assert.match(razorpayFunction, /customer_can_verify_razorpay_order/);
+});

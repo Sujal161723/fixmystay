@@ -48,13 +48,14 @@ Deno.serve(async (req) => {
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
     const operationId = String(body.refund_operation_id ?? "");
-    if (!/^[0-9a-f-]{36}$/i.test(operationId)) return json({ error: "Invalid refund operation" }, 400);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(operationId)) return json({ error: "Invalid refund operation" }, 400);
     const { data: rows, error: lookupError } = await userClient.rpc("admin_get_refund_operation", { p_refund_operation_id: operationId });
     const operation = Array.isArray(rows) ? rows[0] : null;
     if (lookupError || !operation) return json({ error: "Refund operation not found or access denied" }, 403);
     if (!operation.provider_refund_id) return json({ error: "Razorpay refund ID is not available yet. Wait for provider reference sync." }, 409);
+    if (typeof operation.provider_refund_id !== "string" || !/^rfnd_[A-Za-z0-9]+$/.test(operation.provider_refund_id) || !Number.isSafeInteger(operation.amount_paise) || operation.amount_paise <= 0) return json({ error: "Stored refund details are invalid. Manual investigation required." }, 409);
 
     const providerResponse = await fetch("https://api.razorpay.com/v1/refunds/" + encodeURIComponent(operation.provider_refund_id), {
       headers: { Authorization: "Basic " + btoa(keyId + ":" + keySecret) },
@@ -97,14 +98,15 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
     const requestId = String(body.cancellation_request_id ?? "");
-    if (!/^[0-9a-f-]{36}$/i.test(requestId)) return json({ error: "Invalid cancellation request" }, 400);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(requestId)) return json({ error: "Invalid cancellation request" }, 400);
     const { data: prepared, error: prepareError } = await userClient.rpc("admin_prepare_cancellation_refund", {
       p_cancellation_request_id: requestId,
     });
     const operation = Array.isArray(prepared) ? prepared[0] : prepared;
     if (prepareError || !operation) return json({ error: prepareError?.message ?? "Refund approval was not accepted" }, 403);
+    if (typeof operation.provider_payment_id !== "string" || !/^pay_[A-Za-z0-9]+$/.test(operation.provider_payment_id) || typeof operation.idempotency_key !== "string" || operation.idempotency_key.length < 8 || !Number.isSafeInteger(operation.amount_paise) || operation.amount_paise <= 0) return json({ error: "Approved refund details are invalid. Manual investigation required." }, 409);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const refundResponse = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(operation.provider_payment_id)}/refund`, {
       method: "POST",
@@ -139,14 +141,15 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
     const attemptId = String(body.payment_attempt_id ?? "");
-    if (!/^[0-9a-f-]{36}$/i.test(attemptId)) return json({ error: "Invalid payment attempt" }, 400);
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(attemptId)) return json({ error: "Invalid payment attempt" }, 400);
     const { data: prepared, error: prepareError } = await userClient.rpc("admin_prepare_late_payment_refund", {
       p_payment_attempt_id: attemptId,
     });
     const operation = Array.isArray(prepared) ? prepared[0] : prepared;
     if (prepareError || !operation) return json({ error: prepareError?.message ?? "Late payment refund approval was not accepted" }, 403);
+    if (typeof operation.provider_payment_id !== "string" || !/^pay_[A-Za-z0-9]+$/.test(operation.provider_payment_id) || typeof operation.idempotency_key !== "string" || operation.idempotency_key.length < 8 || !Number.isSafeInteger(operation.amount_paise) || operation.amount_paise <= 0) return json({ error: "Approved late refund details are invalid. Manual investigation required." }, 409);
     const admin = createClient(supabaseUrl, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const refundResponse = await fetch(`https://api.razorpay.com/v1/payments/${encodeURIComponent(operation.provider_payment_id)}/refund`, {
       method: "POST",
@@ -178,7 +181,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser(token);
     if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
     let body: Record<string, unknown>;
-    try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+    try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
     const orderId = String(body.razorpay_order_id ?? "");
     const paymentId = String(body.razorpay_payment_id ?? "");
     const signature = String(body.razorpay_signature ?? "");
@@ -264,7 +267,7 @@ Deno.serve(async (req) => {
   if (userError || !userData.user) return json({ error: "Invalid session" }, 401);
 
   let body: Record<string, unknown>;
-  try { body = await req.json(); } catch { return json({ error: "Invalid JSON" }, 400); }
+  try { body = asRecord(await req.json()); } catch { return json({ error: "Invalid JSON" }, 400); }
   const bookingId = String(body.booking_id ?? "");
   if (!/^[0-9a-f-]{36}$/i.test(bookingId)) return json({ error: "Invalid booking" }, 400);
 
