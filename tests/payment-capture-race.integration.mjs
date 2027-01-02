@@ -55,6 +55,7 @@ test("two signed concurrent captures for one booking produce one confirmation an
   assert.equal(before.length, 2, "fixture must contain exactly two payment attempts for this booking");
   assert.ok(before.every((row) => row.booking_id === bookingId && Number(row.amount_paise) === amount && row.currency === "INR"));
   assert.ok(before.every((row) => row.provider_payment_id === null), "fixture attempts must not already be linked to a payment");
+  assert.deepEqual(new Set(before.map((row) => row.status)), new Set(["created", "failed"]), "fixture must contain one created and one failed attempt to respect the one-created-attempt constraint");
   assert.deepEqual(new Set(before.map((row) => row.provider_order_id)), new Set([orderA, orderB]));
   const bookingBeforeResponse = await fetch(
     `${base}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}&select=id,status`,
