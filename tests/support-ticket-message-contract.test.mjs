@@ -20,3 +20,22 @@ test("admin support replies are explicitly staff replies and internal notes rema
   assert.match(adminPage, /Internal note/);
   assert.match(migration, /'internal_note'::text, 'customer_reply'::text, 'staff_reply'::text/);
 });
+
+const staffGuardMigration = await readFile(new URL("../supabase/migrations/20270104180000_restrict_support_agent_ticket_updates.sql", import.meta.url), "utf8");
+
+test("support agents cannot alter ticket identity or customer-submitted content", () => {
+  assert.match(staffGuardMigration, /guard_support_ticket_staff_updates/);
+  assert.match(staffGuardMigration, /new\.customer_user_id is distinct from old\.customer_user_id/);
+  assert.match(staffGuardMigration, /new\.hotel_id is distinct from old\.hotel_id/);
+  assert.match(staffGuardMigration, /new\.booking_id is distinct from old\.booking_id/);
+  assert.match(staffGuardMigration, /new\.description is distinct from old\.description/);
+  assert.match(staffGuardMigration, /new\.subject is distinct from old\.subject/);
+  assert.match(staffGuardMigration, /new\.created_by is distinct from old\.created_by/);
+});
+
+test("ticket creation records the authenticated actor and super-admin workflow remains available", () => {
+  assert.match(staffGuardMigration, /add column if not exists created_by uuid references auth\.users/);
+  assert.match(staffGuardMigration, /new\.created_by := \(select auth\.uid\(\)\)/);
+  assert.match(staffGuardMigration, /not v_is_super_admin/);
+  assert.match(staffGuardMigration, /before insert or update on public\.support_tickets/);
+});
