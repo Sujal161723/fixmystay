@@ -26,13 +26,12 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
     .order("created_at", { ascending: false }).limit(300);
   const bookingRows = (bookings ?? []) as Booking[];
   const hotelIds = [...new Set(bookingRows.map((booking) => booking.hotel_id).filter(Boolean))];
-  const roomIds = [...new Set(bookingRows.map((booking) => booking.room_id).filter(Boolean))];
   const bookingIds = bookingRows.map((booking) => booking.id);
   // Load only related records for the recent booking set, rather than every
   // hotel and every active room in the marketplace.
   const [{ data: hotels }, { data: rooms }, { data: cancellations }] = await Promise.all([
     hotelIds.length ? supabase.from("hotels").select("id,name").in("id", hotelIds) : Promise.resolve({ data: [] }),
-    roomIds.length ? supabase.from("rooms").select("id,hotel_id,room_code,operational_status,active").in("id", roomIds).eq("active", true).order("room_code") : Promise.resolve({ data: [] }),
+    hotelIds.length ? supabase.from("rooms").select("id,hotel_id,room_code,operational_status,active").in("hotel_id", hotelIds).eq("active", true).order("room_code") : Promise.resolve({ data: [] }),
     bookingIds.length ? supabase.from("booking_cancellation_requests").select("id,booking_id,reason,status,created_at").in("booking_id", bookingIds).in("status", ["requested", "under_review"]).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
   const allRows = bookingRows;
