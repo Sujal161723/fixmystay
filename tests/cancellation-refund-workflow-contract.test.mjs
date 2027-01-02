@@ -75,3 +75,17 @@ test("stale failed-refund webhooks cannot overwrite a newer or completed refund"
   assert.match(refundFailureGuard, /status = 'failed'/i);
   assert.doesNotMatch(refundFailureGuard, /update public\.payment_attempts[\s\S]*?status\s*=\s*'refunded'/i);
 });
+
+const refundRetryWebhookGuard = await readFile(
+  new URL("supabase/migrations/20270102160000_ignore_late_webhooks_from_retried_refunds.sql", root),
+  "utf8",
+);
+
+test("late refund webhooks from archived retry attempts cannot affect the active retry", () => {
+  assert.match(refundRetryWebhookGuard, /refund_operation_attempt_history h[\s\S]*?h\.provider_refund_id = p_refund_id/i);
+  assert.match(refundRetryWebhookGuard, /return 'stale_failed_event_ignored'/i);
+  assert.match(refundRetryWebhookGuard, /return 'stale_historical_refund_event'/i);
+  assert.match(refundRetryWebhookGuard, /v_operation\.provider_refund_id is not null and v_operation\.provider_refund_id<>p_refund_id/i);
+  assert.match(refundRetryWebhookGuard, /on conflict\(provider_event_id\) do nothing/i);
+  assert.match(refundRetryWebhookGuard, /Cumulative refunds exceed the approved refund amount/i);
+});
