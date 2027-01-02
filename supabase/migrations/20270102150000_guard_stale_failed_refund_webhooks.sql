@@ -28,25 +28,23 @@ begin
   order by created_at desc limit 1 for update;
   if v_operation.id is null then raise exception 'No cancellation refund operation exists for this payment'; end if;
 
-  -- A delayed failure for an older provider refund must never fail the current attempt.
-  if v_operation.provider_refund_id is not null and v_operation.provider_refund_id <> p_refund_id then
-    raise exception 'Failed refund ID does not match the active refund operation';
-  end if;
-  if v_operation.status = 'processed' then
-    raise exception 'A processed refund cannot be changed to failed';
-  end if;
-  if v_operation.status = 'partial_manual_review' then
-    raise exception 'A partial refund is already in manual review';
-  end if;
-  if v_operation.status = 'failed' and v_operation.provider_refund_id = p_refund_id then
-    return 'refund_failed_manual_review';
-  end if;
-
   insert into public.razorpay_webhook_events(provider_event_id,event_type)
   values(p_event_id,'refund.failed')
   on conflict(provider_event_id) do nothing
   returning provider_event_id into v_inserted;
   if v_inserted is null then return 'duplicate_event'; end if;
+
+  -- A delayed failure for an older provider refund must never fail the current attempt.
+  -- Acknowledge and record stale events so the provider does not retry them forever.
+  if v_operation.provider_refund_id is not null and v_operation.provider_refund_id <> p_refund_id then
+    return 'stale_failed_event_ignored';
+  end if;
+  if v_operation.status in ('processed','partial_manual_review') then
+    return 'stale_failed_event_ignored';
+  end if;
+  if v_operation.status = 'failed' and v_operation.provider_refund_id = p_refund_id then
+    return 'refund_failed_manual_review';
+  end if;
 
   update public.refund_operations set provider_refund_id = coalesce(provider_refund_id,p_refund_id),
     status = 'failed', updated_at = now() where id = v_operation.id;
