@@ -84,3 +84,17 @@ test("a reversed paid payout reopens its refund recovery for reassignment", () =
   assert.match(reversalRecovery, /where target_payout_id=new\.id and status='collected'/i);
   assert.match(reversalRecovery, /where target_payout_id=new\.id and status='attached'/i);
 });
+
+const payoutRefundLedger = await readFile(
+  new URL("supabase/migrations/20270104120000_calculate_payouts_from_actual_refund_ledger.sql", root),
+  "utf8",
+);
+
+test("payout calculation deducts actual refund-ledger amounts and aggregates payment attempts per booking", () => {
+  assert.match(payoutRefundLedger, /from public\.razorpay_refund_ledger rl[\s\S]*?sum\(rl\.amount_paise\)/i);
+  assert.match(payoutRefundLedger, /when coalesce\(pr\.refund_count,0\)>0 then pr\.refund_paise/i);
+  assert.match(payoutRefundLedger, /round\(greatest\(gross_paise-refund_paise,0\)::numeric\*v_commission_bps\/10000\)/i);
+  assert.match(payoutRefundLedger, /group by b\.id/i);
+  assert.match(payoutRefundLedger, /on conflict\(payout_id,booking_id\) do nothing/i);
+  assert.match(payoutRefundLedger, /refund_basis','razorpay_refund_ledger'/i);
+});
