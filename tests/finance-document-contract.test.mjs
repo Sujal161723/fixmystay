@@ -75,7 +75,7 @@ test("commission invoice notifications use owner-scoped database idempotency and
 
 test("commission GST is rounded once before splitting intra-state tax", async () => {
   const migration = await readFile(
-    new URL("../supabase/migrations/20270102130000_fix_commission_invoice_tax_rounding.sql", import.meta.url),
+    new URL("../supabase/migrations/20270102130001_fix_commission_invoice_tax_rounding.sql", import.meta.url),
     "utf8",
   );
   assert.match(migration, /v_tax:=round\(p\.commission_paise::numeric\*s\.gst_rate_bps\/10000\)::bigint/i);
