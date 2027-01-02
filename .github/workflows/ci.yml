@@ -76,4 +76,4 @@ jobs:
       - name: Public customer, partner and admin portal smoke tests
         run: npm run test:smoke
       - name: Validate staging-only booking and Razorpay concurrency harnesses
-        run: npm run test:booking-concurrency && npm run test:razorpay-concurrency
+        run: npm run test:booking-concurrency && npm run test:razorpay-concurrency && npm run test:payment-capture-race
