@@ -82,3 +82,12 @@ test("staff support messages and audit entries commit atomically", () => {
   assert.match(atomicSupportAuditMigration, /insert into public\.admin_audit_logs/);
   assert.match(adminSupportAction, /rpc\("admin_add_support_ticket_message_with_audit"/);
 });
+
+test("atomic support RPCs validate staff roles and restrict execution to authenticated users", () => {
+  assert.match(atomicSupportAuditMigration, /security definer/);
+  assert.match(atomicSupportAuditMigration, /select auth\.uid\(\)/);
+  assert.match(atomicSupportAuditMigration, /ur\.role::text in \('super_admin','support_agent'\)/);
+  assert.match(atomicSupportAuditMigration, /revoke all on function public\.admin_update_support_ticket_with_audit/);
+  assert.match(atomicSupportAuditMigration, /grant execute on function public\.admin_update_support_ticket_with_audit[^;]+to authenticated/);
+  assert.match(atomicSupportAuditMigration, /p_status is null or p_priority is null/);
+});
