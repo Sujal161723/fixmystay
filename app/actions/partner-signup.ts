@@ -36,8 +36,8 @@ export async function partnerSignup(formData: FormData) {
   if (
     name.length < 2 ||
     name.length > 80 ||
-    !/^[6-9]\\d{9}$/.test(phone) ||
-    !/^\\S+@\\S+\\.\\S+$/.test(email) ||
+    !/^[6-9]\d{9}$/.test(phone) ||
+    !/^\S+@\S+\.\S+$/.test(email) ||
     password.length < 8 ||
     password.length > 72
   ) {
