@@ -11,7 +11,7 @@ export default async function AdminNotifications({searchParams}:{searchParams:Pr
  const {data:role}=await supabase.from("user_roles").select("user_id").eq("user_id",uid).eq("role","super_admin").is("hotel_id",null).maybeSingle();
  if(!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
  const {data:campaigns,error}=await supabase.from("admin_notification_campaigns").select("id,title,body,audience,sent_count,failed_count,status,created_at").order("created_at",{ascending:false}).limit(100);
- const {data:emailJobs,emailError}=await supabase.from("notification_email_outbox").select("id,status,attempts,last_error,created_at,updated_at").order("updated_at",{ascending:false}).limit(100);
+ const {data:emailJobs,error:emailError}=await supabase.from("notification_email_outbox").select("id,status,attempts,last_error,created_at,updated_at").order("updated_at",{ascending:false}).limit(100);
  const emailCounts={queued:0,sending:0,sent:0,failed:0,skipped:0}; for(const job of emailJobs??[]) if(job.status in emailCounts) emailCounts[job.status as keyof typeof emailCounts]++;
  const campaignIds=(campaigns??[]).map(c=>c.id); const {data:deliveries}=campaignIds.length?await supabase.from("user_notifications").select("campaign_id,read_at").in("campaign_id",campaignIds).limit(10000):{data:[]};
  const readCounts=new Map<string,number>(); for(const d of deliveries??[]) if(d.read_at&&d.campaign_id) readCounts.set(d.campaign_id,(readCounts.get(d.campaign_id)??0)+1);
