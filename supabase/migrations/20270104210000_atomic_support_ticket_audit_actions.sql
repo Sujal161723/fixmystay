@@ -25,7 +25,8 @@ begin
     raise exception 'Support access required' using errcode = '42501';
   end if;
 
-  if p_status not in ('open','in_progress','waiting_customer','resolved','closed')
+  if p_status is null or p_priority is null
+    or p_status not in ('open','in_progress','waiting_customer','resolved','closed')
     or p_priority not in ('low','normal','high','urgent') then
     raise exception 'Invalid support ticket workflow values' using errcode = '22023';
   end if;
