@@ -39,8 +39,10 @@ jobs:
           deno-version: v2.x
       - name: Type-check Razorpay Edge Functions
         run: deno check --node-modules-dir=auto supabase/functions/razorpay-payments/index.ts supabase/functions/razorpay-order-claim-recovery/index.ts
-      - name: Type-check RazorpayX payout transfer and webhook functions
-        run: deno check --node-modules-dir=auto supabase/functions/razorpayx-payout-transfer/index.ts supabase/functions/razorpayx-payout-webhook/index.ts supabase/functions/razorpayx-payout-reconcile/index.ts
+      - name: Type-check RazorpayX payout transfer, webhook and beneficiary functions
+        run: deno check --node-modules-dir=auto supabase/functions/razorpayx-payout-transfer/index.ts supabase/functions/razorpayx-payout-webhook/index.ts supabase/functions/razorpayx-payout-reconcile/index.ts supabase/functions/razorpayx-beneficiary/index.ts
+      - name: Type-check notification email dispatcher
+        run: deno check --node-modules-dir=auto supabase/functions/notification-email-dispatch/index.ts
       - name: Type-check partner commission invoice and credit note Edge Functions
         run: deno check --node-modules-dir=auto supabase/functions/partner-commission-invoice/index.ts supabase/functions/partner-commission-credit-note/index.ts
       - name: Razorpay security tests
@@ -49,6 +51,8 @@ jobs:
         run: deno test --allow-read supabase/functions/razorpayx-payout-webhook/security_test.ts
       - name: RazorpayX payout transfer security tests
         run: deno test --allow-read supabase/functions/razorpayx-payout-transfer/security_test.ts
+      - name: Payout and email dispatch concurrency contract tests
+        run: node --test tests/payout-transfer-reconciliation-contract.test.mjs tests/razorpayx-beneficiary-recovery-contract.test.mjs tests/notification-email-dispatch-concurrency-contract.test.mjs
       - name: TypeScript validation
         run: npx tsc --noEmit
       - name: Production build
