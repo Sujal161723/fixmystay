@@ -104,7 +104,7 @@ export async function partnerSignup(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email, password,
-    options: { emailRedirectTo: `${origin}/auth/confirm?next=/partner/apply`, data: { display_name: name, phone } },
+    options: { emailRedirectTo: `${origin}/auth/confirm?next=/partner/dashboard`, data: { display_name: name, phone } },
   });
   if (error) redirect("/partner/signup?error=Could%20not%20create%20account.%20Check%20your%20details%20or%20try%20signing%20in.");
   redirect("/auth/check-email?type=partner");
