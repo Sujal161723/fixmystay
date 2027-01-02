@@ -58,13 +58,14 @@ test("two signed concurrent captures for one booking produce one confirmation an
   assert.deepEqual(new Set(before.map((row) => row.status)), new Set(["created", "failed"]), "fixture must contain one created and one failed attempt to respect the one-created-attempt constraint");
   assert.deepEqual(new Set(before.map((row) => row.provider_order_id)), new Set([orderA, orderB]));
   const bookingBeforeResponse = await fetch(
-    `${base}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}&select=id,status`,
+    `${base}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}&select=id,status,hold_expires_at`,
     { headers, signal: AbortSignal.timeout(15000) },
   );
   assert.equal(bookingBeforeResponse.status, 200);
   const bookingBefore = await bookingBeforeResponse.json();
   assert.equal(bookingBefore.length, 1);
   assert.equal(bookingBefore[0].status, "hold", "race fixture booking must still be an active hold");
+  assert.ok(Date.parse(bookingBefore[0].hold_expires_at) > Date.now(), "race fixture booking hold must not already be expired");
 
   const sendCapture = async (orderId, paymentId) => {
     const raw = JSON.stringify({
