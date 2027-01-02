@@ -15,7 +15,10 @@ test("dashboard uses live Supabase records for bookings, room status and arrival
   assert.match(page, /rpc\("admin_dashboard_metrics"/);
   assert.match(page, /room_total/);
   assert.match(page, /from\("bookings"\)/);
-  assert.match(page, /operational_status/);
+  assert.match(page, /room_ready/);
+  assert.match(page, /room_occupied/);
+  assert.match(page, /room_cleaning/);
+  assert.match(page, /room_maintenance/);
   assert.match(page, /check_in/);
   assert.match(page, /occupancyRate/);
   assert.match(page, /departuresR/);
