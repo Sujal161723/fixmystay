@@ -1,0 +1,1297 @@
+{
+  "generated_at": "2027-01-02",
+  "project_id": "qwdyrerqxcpekxweeopk",
+  "warning": "Candidate mapping by normalized migration name only. It does not prove SQL identity or deployment equivalence. Do not use for migration repair or db push.",
+  "counts": {
+    "repository_files": 167,
+    "production_history_rows": 170,
+    "candidate_name_matches": 144,
+    "repository_unmatched": 23,
+    "production_unmatched": 26
+  },
+  "candidate_matches": [
+    {
+      "repository_file": "202612310001_initial_fixmystay_booking_foundation.sql",
+      "repository_version": "202612310001",
+      "production_version": "20261231092312",
+      "production_name": "initial_fixmystay_booking_foundation",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310002_tighten_inventory_visibility_and_role_links.sql",
+      "repository_version": "202612310002",
+      "production_version": "20261231092320",
+      "production_name": "tighten_inventory_visibility_and_role_links",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310004_partner_operations_rls.sql",
+      "repository_version": "202612310004",
+      "production_version": "20261231092846",
+      "production_name": "partner_operations_rls",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310005_housekeeping_status_permissions.sql",
+      "repository_version": "202612310005",
+      "production_version": "20261231093127",
+      "production_name": "housekeeping_status_permissions",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310006_partner_booking_room_reassignment.sql",
+      "repository_version": "202612310006",
+      "production_version": "20261231093216",
+      "production_name": "partner_booking_room_reassignment",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310007_enforce_housekeeping_state_machine.sql",
+      "repository_version": "202612310007",
+      "production_version": "20261231093300",
+      "production_name": "enforce_housekeeping_state_machine",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310008_booking_checkin_checkout_lifecycle.sql",
+      "repository_version": "202612310008",
+      "production_version": "20261231093441",
+      "production_name": "booking_checkin_checkout_lifecycle",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310009_customer_stay_passport_read_access.sql",
+      "repository_version": "202612310009",
+      "production_version": "20261231093501",
+      "production_name": "customer_stay_passport_read_access",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310010_secure_qr_stay_passport_tokens.sql",
+      "repository_version": "202612310010",
+      "production_version": "20261231093627",
+      "production_name": "secure_qr_stay_passport_tokens",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310011_customer_search_and_booking_holds.sql",
+      "repository_version": "202612310011",
+      "production_version": "20261231093847",
+      "production_name": "customer_search_and_booking_holds",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310012_razorpay_payment_lifecycle.sql",
+      "repository_version": "202612310012",
+      "production_version": "20261231094114",
+      "production_name": "razorpay_payment_lifecycle",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310013_restrict_payment_order_attachment.sql",
+      "repository_version": "202612310013",
+      "production_version": "20261231094223",
+      "production_name": "restrict_payment_order_attachment",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310015_super_admin_inventory_rls.sql",
+      "repository_version": "202612310015",
+      "production_version": "20261231173539",
+      "production_name": "super_admin_inventory_rls",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310016_private_hotel_photo_storage.sql",
+      "repository_version": "202612310016",
+      "production_version": "20261231173613",
+      "production_name": "private_hotel_photo_storage",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310017_verified_hotel_partner_assignment.sql",
+      "repository_version": "202612310017",
+      "production_version": "20261231173731",
+      "production_name": "verified_hotel_partner_assignment",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310019_prevent_ambiguous_partner_assignment.sql",
+      "repository_version": "202612310019",
+      "production_version": "20261231173806",
+      "production_name": "prevent_ambiguous_partner_assignment",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310021_razorpay_failed_payment_reconciliation.sql",
+      "repository_version": "202612310021",
+      "production_version": "20261231174130",
+      "production_name": "razorpay_failed_payment_reconciliation",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310022_razorpay_refund_reconciliation.sql",
+      "repository_version": "202612310022",
+      "production_version": "20261231174153",
+      "production_name": "razorpay_refund_reconciliation",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310024_deduplicate_razorpay_failed_webhook_events.sql",
+      "repository_version": "202612310024",
+      "production_version": "20261231174626",
+      "production_name": "deduplicate_razorpay_failed_webhook_events",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310025_deduplicate_razorpay_refund_webhook_events.sql",
+      "repository_version": "202612310025",
+      "production_version": "20261231174721",
+      "production_name": "deduplicate_razorpay_refund_webhook_events",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310026_enable_customer_partner_admin_realtime.sql",
+      "repository_version": "202612310026",
+      "production_version": "20261231175100",
+      "production_name": "202612310026_enable_customer_partner_admin_realtime",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310027_super_admin_booking_payment_visibility.sql",
+      "repository_version": "202612310027",
+      "production_version": "20261231175209",
+      "production_name": "202612310027_super_admin_booking_payment_visibility",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310028_customer_cancellation_request_workflow.sql",
+      "repository_version": "202612310028",
+      "production_version": "20261231175322",
+      "production_name": "202612310028_customer_cancellation_request_workflow",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310029_harden_cancellation_request_policy.sql",
+      "repository_version": "202612310029",
+      "production_version": "20261231175329",
+      "production_name": "202612310029_harden_cancellation_request_policy",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310030_partner_cancellation_review_permissions.sql",
+      "repository_version": "202612310030",
+      "production_version": "20261231175451",
+      "production_name": "202612310030_partner_cancellation_review_permissions",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310031_cancellation_refund_operations.sql",
+      "repository_version": "202612310031",
+      "production_version": "20261231175831",
+      "production_name": "cancellation_refund_operations",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310032_refund_failed_webhook_reconciliation.sql",
+      "repository_version": "202612310032",
+      "production_version": "20261231180203",
+      "production_name": "refund_failed_webhook_reconciliation",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310033_admin_refund_reconciliation_view.sql",
+      "repository_version": "202612310033",
+      "production_version": "20261231180347",
+      "production_name": "admin_refund_reconciliation_view",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310034_admin_get_refund_for_reconciliation.sql",
+      "repository_version": "202612310034",
+      "production_version": "20261231180443",
+      "production_name": "admin_get_refund_for_reconciliation",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310035_remove_legacy_failed_payment_rpc.sql",
+      "repository_version": "202612310035",
+      "production_version": "20261231181327",
+      "production_name": "remove_legacy_failed_payment_rpc",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310036_automated_booking_hold_expiry.sql",
+      "repository_version": "202612310036",
+      "production_version": "20261231181638",
+      "production_name": "automated_booking_hold_expiry",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310037_revoke_anon_admin_rpcs.sql",
+      "repository_version": "202612310037",
+      "production_version": "20261231182403",
+      "production_name": "202612310037_revoke_anon_admin_rpcs",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310038_move_btree_gist_to_extensions.sql",
+      "repository_version": "202612310038",
+      "production_version": "20261231182459",
+      "production_name": "202612310038_move_btree_gist_to_extensions",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "202612310039_harden_admin_rpc_search_paths.sql",
+      "repository_version": "202612310039",
+      "production_version": "20261231182541",
+      "production_name": "202612310039_harden_admin_rpc_search_paths",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20261231183511_add_missing_foreign_key_indexes.sql",
+      "repository_version": "20261231183511",
+      "production_version": "20261231183511",
+      "production_name": "add_missing_foreign_key_indexes",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20261231190908_fix_rls_policy_recursion.sql",
+      "repository_version": "20261231190908",
+      "production_version": "20261231190908",
+      "production_name": "fix_rls_policy_recursion",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20261231191255_add_superadmin_staff_roles.sql",
+      "repository_version": "20261231191255",
+      "production_version": "20261231191255",
+      "production_name": "add_superadmin_staff_roles",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20261231191302_superadmin_control_plane_schema.sql",
+      "repository_version": "20261231191302",
+      "production_version": "20261231191302",
+      "production_name": "superadmin_control_plane_schema",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101000100_public_live_hotel_availability_search.sql",
+      "repository_version": "20270101000100",
+      "production_version": "20261231192932",
+      "production_name": "public_live_hotel_availability_search",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101090000_vendor_property_media_profile.sql",
+      "repository_version": "20270101090000",
+      "production_version": "20261231193312",
+      "production_name": "vendor_property_media_profile",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101090646_add_partner_commission_gst_invoices_and_tax_audit.sql",
+      "repository_version": "20270101090646",
+      "production_version": "20270101090646",
+      "production_name": "add_partner_commission_gst_invoices_and_tax_audit",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101090656_correct_commission_invoice_place_of_supply_state_code.sql",
+      "repository_version": "20270101090656",
+      "production_version": "20270101090656",
+      "production_name": "correct_commission_invoice_place_of_supply_state_code",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101090820_add_admin_tax_document_audit_timeline.sql",
+      "repository_version": "20270101090820",
+      "production_version": "20270101090820",
+      "production_name": "add_admin_tax_document_audit_timeline",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101090915_partner_private_commission_invoice_pdf_access.sql",
+      "repository_version": "20270101090915",
+      "production_version": "20270101091013",
+      "production_name": "partner_private_commission_invoice_pdf_access",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101090940_record_replacement_tax_document_audit_events.sql",
+      "repository_version": "20270101090940",
+      "production_version": "20270101091047",
+      "production_name": "record_replacement_tax_document_audit_events",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101090950_add_refund_linked_partner_commission_credit_notes.sql",
+      "repository_version": "20270101090950",
+      "production_version": "20270101091254",
+      "production_name": "add_refund_linked_partner_commission_credit_notes",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101091010_add_partner_private_credit_note_reader.sql",
+      "repository_version": "20270101091010",
+      "production_version": "20270101091330",
+      "production_name": "add_partner_private_credit_note_reader",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101091040_private_commission_credit_note_pdf_access.sql",
+      "repository_version": "20270101091040",
+      "production_version": "20270101091349",
+      "production_name": "private_commission_credit_note_pdf_access",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101103000_admin_atomic_booking_room_reassignment.sql",
+      "repository_version": "20270101103000",
+      "production_version": "20270101063216",
+      "production_name": "admin_atomic_booking_room_reassignment",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101110000_add_monthly_gst_reconciliation_reporting.sql",
+      "repository_version": "20270101110000",
+      "production_version": "20270101091639",
+      "production_name": "add_monthly_gst_reconciliation_reporting",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101110001_admin_staff_assign_by_email.sql",
+      "repository_version": "20270101110001",
+      "production_version": "20270101064327",
+      "production_name": "admin_staff_assign_by_email",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101111011_revoke_public_truncate_and_default_privileges.sql",
+      "repository_version": "20270101111011",
+      "production_version": "20270101111011",
+      "production_name": "revoke_public_truncate_and_default_privileges",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101111610_bound_public_room_availability_search.sql",
+      "repository_version": "20270101111610",
+      "production_version": "20270101111610",
+      "production_name": "bound_public_room_availability_search",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101113000_add_partner_wise_gst_reconciliation.sql",
+      "repository_version": "20270101113000",
+      "production_version": "20270101091900",
+      "production_name": "add_partner_wise_gst_reconciliation",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101120000_add_partner_tax_compliance_overview.sql",
+      "repository_version": "20270101120000",
+      "production_version": "20270101092044",
+      "production_name": "add_partner_tax_compliance_overview",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101121000_fix_partner_tax_compliance_overview_query.sql",
+      "repository_version": "20270101121000",
+      "production_version": "20270101092147",
+      "production_name": "fix_partner_tax_compliance_overview_query",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101130000_partner_property_review_feedback.sql",
+      "repository_version": "20270101130000",
+      "production_version": "20270101080227",
+      "production_name": "partner_property_review_feedback",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101140000_enforce_customer_account_flags_in_booking_rpc.sql",
+      "repository_version": "20270101140000",
+      "production_version": "20270101065414",
+      "production_name": "enforce_customer_account_flags_in_booking_rpc",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101141000_add_partner_onboarding_status_history_reader.sql",
+      "repository_version": "20270101141000",
+      "production_version": "20270101092755",
+      "production_name": "add_partner_onboarding_status_history_reader",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101150000_enforce_property_go_live_readiness.sql",
+      "repository_version": "20270101150000",
+      "production_version": "20270101092955",
+      "production_name": "enforce_property_go_live_readiness",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101153000_public_active_featured_property_slots.sql",
+      "repository_version": "20270101153000",
+      "production_version": "20270101065541",
+      "production_name": "public_active_featured_property_slots",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101160000_in_app_booking_notifications.sql",
+      "repository_version": "20270101160000",
+      "production_version": "20270101065644",
+      "production_name": "in_app_booking_notifications",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101170000_room_level_availability_and_maintenance_blocks.sql",
+      "repository_version": "20270101170000",
+      "production_version": "20270101093218",
+      "production_name": "room_level_availability_and_maintenance_blocks",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101170001_user_notification_preferences.sql",
+      "repository_version": "20270101170001",
+      "production_version": "20270101065826",
+      "production_name": "user_notification_preferences",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101170002_partner_onboarding_automation_and_status_notifications.sql",
+      "repository_version": "20270101170002",
+      "production_version": "20270101092654",
+      "production_name": "partner_onboarding_automation_and_status_notifications",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101173000_admin_notification_campaigns.sql",
+      "repository_version": "20270101173000",
+      "production_version": "20270101065924",
+      "production_name": "admin_notification_campaigns",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101174500_super_admin_platform_notifications_insert_policy.sql",
+      "repository_version": "20270101174500",
+      "production_version": "20270101065943",
+      "production_name": "super_admin_platform_notifications_insert_policy",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101180000_admin_payment_reconciliation_queue.sql",
+      "repository_version": "20270101180000",
+      "production_version": "20270101093449",
+      "production_name": "admin_payment_reconciliation_queue",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101180001_notification_campaign_delivery_tracking.sql",
+      "repository_version": "20270101180001",
+      "production_version": "20270101070024",
+      "production_name": "notification_campaign_delivery_tracking",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101183000_granular_notification_preferences.sql",
+      "repository_version": "20270101183000",
+      "production_version": "20270101070138",
+      "production_name": "granular_notification_preferences",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101190000_notification_email_outbox.sql",
+      "repository_version": "20270101190000",
+      "production_version": "20270101070249",
+      "production_name": "notification_email_outbox",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101190001_secure_customer_razorpay_order_verification.sql",
+      "repository_version": "20270101190001",
+      "production_version": "20270101093624",
+      "production_name": "secure_customer_razorpay_order_verification",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101193000_admin_email_outbox_read_access.sql",
+      "repository_version": "20270101193000",
+      "production_version": "20270101070404",
+      "production_name": "admin_email_outbox_read_access",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101195000_atomic_razorpay_order_creation.sql",
+      "repository_version": "20270101195000",
+      "production_version": "20270101093927",
+      "production_name": "20270101195000_atomic_razorpay_order_creation",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101200000_gate_email_queue_by_notification_category.sql",
+      "repository_version": "20270101200000",
+      "production_version": "20270101070527",
+      "production_name": "gate_email_queue_by_notification_category",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101200001_revoke_legacy_razorpay_attach.sql",
+      "repository_version": "20270101200001",
+      "production_version": "20270101093952",
+      "production_name": "20270101200000_revoke_legacy_razorpay_attach",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101200002_add_partner_tax_compliance_reminders.sql",
+      "repository_version": "20270101200002",
+      "production_version": "20270101092344",
+      "production_name": "add_partner_tax_compliance_reminders",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101203000_admin_retry_failed_notification_emails.sql",
+      "repository_version": "20270101203000",
+      "production_version": "20270101070730",
+      "production_name": "admin_retry_failed_notification_emails",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101210000_partner_view_booking_event_history.sql",
+      "repository_version": "20270101210000",
+      "production_version": "20270101071150",
+      "production_name": "partner_view_booking_event_history",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101210001_revoke_public_execute_from_trigger_functions.sql",
+      "repository_version": "20270101210001",
+      "production_version": "20270101094403",
+      "production_name": "revoke_public_execute_from_trigger_functions",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101220000_admin_razorpay_order_claim_recovery.sql",
+      "repository_version": "20270101220000",
+      "production_version": "20270101094906",
+      "production_name": "admin_razorpay_order_claim_recovery",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101223000_atomic_razorpay_claim_recovery_actions.sql",
+      "repository_version": "20270101223000",
+      "production_version": "20270101094957",
+      "production_name": "atomic_razorpay_claim_recovery_actions",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101230000_increase_razorpay_claim_recovery_cooldown.sql",
+      "repository_version": "20270101230000",
+      "production_version": "20270101095104",
+      "production_name": "increase_razorpay_claim_recovery_cooldown",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101235000_block_housekeeping_during_active_bookings.sql",
+      "repository_version": "20270101235000",
+      "production_version": "20270101104557",
+      "production_name": "block_housekeeping_during_active_bookings",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101240000_atomic_admin_inventory_mutations_and_audit.sql",
+      "repository_version": "20270101240000",
+      "production_version": "20270101104718",
+      "production_name": "atomic_admin_inventory_mutations_and_audit",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101241000_atomic_partner_inventory_and_block_audit.sql",
+      "repository_version": "20270101241000",
+      "production_version": "20270101104854",
+      "production_name": "atomic_partner_inventory_and_block_audit",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101242000_restrict_partner_direct_inventory_writes.sql",
+      "repository_version": "20270101242000",
+      "production_version": "20270101105451",
+      "production_name": "restrict_partner_direct_inventory_writes",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101243000_revoke_direct_inventory_dml.sql",
+      "repository_version": "20270101243000",
+      "production_version": "20270101105041",
+      "production_name": "revoke_direct_inventory_dml",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270101244000_atomic_partner_category_amenities_update.sql",
+      "repository_version": "20270101244000",
+      "production_version": "20270101105136",
+      "production_name": "atomic_partner_category_amenities_update",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102000000_restrict_room_search_rpc_to_authenticated_users.sql",
+      "repository_version": "20270102000000",
+      "production_version": "20270101095634",
+      "production_name": "restrict_room_search_rpc_to_authenticated_users",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102001000_add_read_only_public_room_availability_search.sql",
+      "repository_version": "20270102001000",
+      "production_version": "20270101095826",
+      "production_name": "add_read_only_public_room_availability_search",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102061627_partner_primary_hotel_photo_atomic.sql",
+      "repository_version": "20270102061627",
+      "production_version": "20270102061627",
+      "production_name": "partner_primary_hotel_photo_atomic",
+      "match_type": "same_version",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102063000_enforce_hotel_go_live_checks_in_status_rpc.sql",
+      "repository_version": "20270102063000",
+      "production_version": "20270102062212",
+      "production_name": "enforce_hotel_go_live_checks_in_status_rpc",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102073000_add_admin_dashboard_query_indexes.sql",
+      "repository_version": "20270102073000",
+      "production_version": "20270102073029",
+      "production_name": "add_admin_dashboard_query_indexes",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102074500_add_admin_dashboard_aggregate_metrics.sql",
+      "repository_version": "20270102074500",
+      "production_version": "20270102073437",
+      "production_name": "add_admin_dashboard_aggregate_metrics",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102090000_partner_read_own_payout_history.sql",
+      "repository_version": "20270102090000",
+      "production_version": "20270101071932",
+      "production_name": "partner_read_own_payout_history",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102100000_customer_read_own_payment_attempts.sql",
+      "repository_version": "20270102100000",
+      "production_version": "20270101072958",
+      "production_name": "customer_read_own_payment_attempts",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102113000_customer_support_ticket_access.sql",
+      "repository_version": "20270102113000",
+      "production_version": "20270101073607",
+      "production_name": "customer_support_ticket_access",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102130000_customer_saved_guest_profiles.sql",
+      "repository_version": "20270102130000",
+      "production_version": "20270101073740",
+      "production_name": "customer_saved_guest_profiles",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102150000_customer_verified_hotel_reviews.sql",
+      "repository_version": "20270102150000",
+      "production_version": "20270101074000",
+      "production_name": "customer_verified_hotel_reviews",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102153000_fix_review_booking_hotel_binding.sql",
+      "repository_version": "20270102153000",
+      "production_version": "20270101074016",
+      "production_name": "fix_review_booking_hotel_binding",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102170000_partner_private_hotel_kyc_uploads.sql",
+      "repository_version": "20270102170000",
+      "production_version": "20270101074340",
+      "production_name": "partner_private_hotel_kyc_uploads",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102180000_atomic_partner_booking_room_reassignment.sql",
+      "repository_version": "20270102180000",
+      "production_version": "20270101081611",
+      "production_name": "atomic_partner_booking_room_reassignment",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102190000_atomic_partner_room_housekeeping.sql",
+      "repository_version": "20270102190000",
+      "production_version": "20270101081711",
+      "production_name": "atomic_partner_room_housekeeping",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102200000_serialize_partner_checkin_with_housekeeping.sql",
+      "repository_version": "20270102200000",
+      "production_version": "20270101081734",
+      "production_name": "serialize_partner_checkin_with_housekeeping",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102210000_atomic_partner_cancellation_request_review.sql",
+      "repository_version": "20270102210000",
+      "production_version": "20270101081904",
+      "production_name": "atomic_partner_cancellation_request_review",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102220000_atomic_customer_booking_cancellation_request.sql",
+      "repository_version": "20270102220000",
+      "production_version": "20270101081949",
+      "production_name": "atomic_customer_booking_cancellation_request",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102230000_add_hotel_payout_reconciliation_audit.sql",
+      "repository_version": "20270102230000",
+      "production_version": "20270101083600",
+      "production_name": "add_hotel_payout_reconciliation_audit",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270102233000_partner_payout_statement_booking_details.sql",
+      "repository_version": "20270102233000",
+      "production_version": "20270101083734",
+      "production_name": "partner_payout_statement_booking_details",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103010000_add_partner_payout_bank_profile_review.sql",
+      "repository_version": "20270103010000",
+      "production_version": "20270101083935",
+      "production_name": "add_partner_payout_bank_profile_review",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103011000_add_partner_read_payout_bank_profile.sql",
+      "repository_version": "20270103011000",
+      "production_version": "20270101083949",
+      "production_name": "add_partner_read_payout_bank_profile",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103020000_add_payout_bank_profile_change_history.sql",
+      "repository_version": "20270103020000",
+      "production_version": "20270101084057",
+      "production_name": "add_payout_bank_profile_change_history",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103030000_admin_payout_beneficiary_eligibility_gate.sql",
+      "repository_version": "20270103030000",
+      "production_version": "20270101084458",
+      "production_name": "admin_payout_beneficiary_eligibility_gate",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103040000_add_razorpayx_hotel_payout_transfer_operations.sql",
+      "repository_version": "20270103040000",
+      "production_version": "20270101084637",
+      "production_name": "add_razorpayx_hotel_payout_transfer_operations",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103041000_keep_payout_approved_until_provider_acceptance.sql",
+      "repository_version": "20270103041000",
+      "production_version": "20270101084717",
+      "production_name": "keep_payout_approved_until_provider_acceptance",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103042000_sync_payout_status_with_provider_transfer_state.sql",
+      "repository_version": "20270103042000",
+      "production_version": "20270101084757",
+      "production_name": "sync_payout_status_with_provider_transfer_state",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103043000_snapshot_fund_account_on_payout_transfer_preparation.sql",
+      "repository_version": "20270103043000",
+      "production_version": "20270101084818",
+      "production_name": "snapshot_fund_account_on_payout_transfer_preparation",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103050000_add_razorpayx_payout_webhook_inbox_and_processor.sql",
+      "repository_version": "20270103050000",
+      "production_version": "20270101085055",
+      "production_name": "add_razorpayx_payout_webhook_inbox_and_processor",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103051000_fix_payout_webhook_reconciliation_and_utr_completion.sql",
+      "repository_version": "20270103051000",
+      "production_version": "20270101085142",
+      "production_name": "fix_payout_webhook_reconciliation_and_utr_completion",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103052000_guard_out_of_order_razorpayx_payout_webhook_states.sql",
+      "repository_version": "20270103052000",
+      "production_version": "20270101085247",
+      "production_name": "guard_out_of_order_razorpayx_payout_webhook_states",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103053000_add_admin_razorpayx_payout_webhook_event_audit.sql",
+      "repository_version": "20270103053000",
+      "production_version": "20270101085315",
+      "production_name": "add_admin_razorpayx_payout_webhook_event_audit",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103054000_handle_reversal_from_any_nonterminal_payout_state.sql",
+      "repository_version": "20270103054000",
+      "production_version": "20270101085358",
+      "production_name": "handle_reversal_from_any_nonterminal_payout_state",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103060000_add_admin_retry_for_unmatched_payout_webhooks.sql",
+      "repository_version": "20270103060000",
+      "production_version": "20270101085546",
+      "production_name": "add_admin_retry_for_unmatched_payout_webhooks",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103070000_add_partner_own_payout_receipt_details.sql",
+      "repository_version": "20270103070000",
+      "production_version": "20270101085737",
+      "production_name": "add_partner_own_payout_receipt_details",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103080000_add_unique_partner_settlement_invoice_numbers.sql",
+      "repository_version": "20270103080000",
+      "production_version": "20270101090005",
+      "production_name": "add_unique_partner_settlement_invoice_numbers",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103090000_add_partner_gst_and_tax_profiles.sql",
+      "repository_version": "20270103090000",
+      "production_version": "20270101090104",
+      "production_name": "add_partner_gst_and_tax_profiles",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103100000_add_admin_partner_tax_profile_review.sql",
+      "repository_version": "20270103100000",
+      "production_version": "20270101090127",
+      "production_name": "add_admin_partner_tax_profile_review",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103110000_add_partner_tax_document_verification.sql",
+      "repository_version": "20270103110000",
+      "production_version": "20270101090250",
+      "production_name": "add_partner_tax_document_verification",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103111000_add_partner_tax_document_registration_rpc.sql",
+      "repository_version": "20270103111000",
+      "production_version": "20270101090303",
+      "production_name": "add_partner_tax_document_registration_rpc",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103112000_secure_private_partner_tax_document_storage_and_approval_gate.sql",
+      "repository_version": "20270103112000",
+      "production_version": "20270101090345",
+      "production_name": "secure_private_partner_tax_document_storage_and_approval_gate",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103123000_atomic_hotel_kyc_review_and_restrict_direct_updates.sql",
+      "repository_version": "20270103123000",
+      "production_version": "20270101102517",
+      "production_name": "atomic_hotel_kyc_review_and_restrict_direct_updates",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103133000_require_latest_approved_hotel_kyc_for_go_live.sql",
+      "repository_version": "20270103133000",
+      "production_version": "20270101103026",
+      "production_name": "require_latest_approved_hotel_kyc_for_go_live",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103143000_atomic_admin_hotel_status_and_audit.sql",
+      "repository_version": "20270103143000",
+      "production_version": "20270101103056",
+      "production_name": "atomic_admin_hotel_status_and_audit",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103153000_fix_private_hotel_kyc_storage_path_policies.sql",
+      "repository_version": "20270103153000",
+      "production_version": "20270101103418",
+      "production_name": "fix_private_hotel_kyc_storage_path_policies",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103163000_allow_cleanup_of_unreferenced_kyc_uploads.sql",
+      "repository_version": "20270103163000",
+      "production_version": "20270101103502",
+      "production_name": "allow_cleanup_of_unreferenced_kyc_uploads",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103173000_secure_partner_property_review_submission.sql",
+      "repository_version": "20270103173000",
+      "production_version": "20270101103608",
+      "production_name": "secure_partner_property_review_submission",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103183000_secure_partner_approved_hotel_profile_updates.sql",
+      "repository_version": "20270103183000",
+      "production_version": "20270101103707",
+      "production_name": "secure_partner_approved_hotel_profile_updates",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103193000_latest_kyc_admin_pipeline_and_review.sql",
+      "repository_version": "20270103193000",
+      "production_version": "20270101103749",
+      "production_name": "latest_kyc_admin_pipeline_and_review",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103203000_enforce_hotel_scoped_room_category_links.sql",
+      "repository_version": "20270103203000",
+      "production_version": "20270101104018",
+      "production_name": "enforce_hotel_scoped_room_category_links",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103213000_secure_partner_room_inventory_block_mutations.sql",
+      "repository_version": "20270103213000",
+      "production_version": "20270101104311",
+      "production_name": "secure_partner_room_inventory_block_mutations",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103214000_harden_booking_room_reassignment.sql",
+      "repository_version": "20270103214000",
+      "production_version": "20270101110126",
+      "production_name": "harden_booking_room_reassignment",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103223000_partner_review_description_min_length.sql",
+      "repository_version": "20270103223000",
+      "production_version": "20270102074642",
+      "production_name": "partner_review_description_min_length",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270103233000_hotel_kyc_latest_document_lookup_index.sql",
+      "repository_version": "20270103233000",
+      "production_version": "20270102074821",
+      "production_name": "hotel_kyc_latest_document_lookup_index",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    },
+    {
+      "repository_file": "20270104100000_atomic_notification_email_claims.sql",
+      "repository_version": "20270104100000",
+      "production_version": "20270102080327",
+      "production_name": "atomic_notification_email_claims",
+      "match_type": "name_only_candidate",
+      "verification": "NOT_VERIFIED_SQL_CONTENT"
+    }
+  ],
+  "repository_unmatched": [
+    "202612310014_secure_single_super_admin.sql",
+    "202612310018_super_admin_partner_profile_access.sql",
+    "202612310020_validate_hotel_status_booking_hold.sql",
+    "202612310023_allow_razorpay_order_retry_after_failure.sql",
+    "20270101113001_support_ticket_messages.sql",
+    "20270101120001_admin_generate_hotel_payouts.sql",
+    "20270102120000_add_notification_dedupe_key.sql",
+    "20270102130001_fix_commission_invoice_tax_rounding.sql",
+    "20270102140000_harden_commission_credit_note_refund_reconciliation.sql",
+    "20270102150001_guard_stale_failed_refund_webhooks.sql",
+    "20270102160000_ignore_late_webhooks_from_retried_refunds.sql",
+    "20270104000000_distinguish_customer_and_staff_support_replies.sql",
+    "20270104010000_audit_partner_room_inventory_blocks.sql",
+    "20270104020000_harden_razorpayx_payout_result_reconciliation.sql",
+    "20270104030000_add_explicit_failed_payout_transfer_retry.sql",
+    "20270104040000_enable_scoped_realtime_for_support_and_finance.sql",
+    "20270104110000_reopen_refund_recovery_after_payout_reversal.sql",
+    "20270104120000_calculate_payouts_from_actual_refund_ledger.sql",
+    "20270104130000_freeze_approved_payout_amount_snapshot.sql",
+    "20270104140000_validate_razorpayx_payout_webhook_identity.sql",
+    "20270104150000_reassign_refund_recovery_without_mutating_failed_payout.sql",
+    "20270104160000_bind_duplicate_refund_ids_to_original_payment.sql",
+    "20270104170000_prevent_overlapping_hotel_payout_periods.sql"
+  ],
+  "production_unmatched": [
+    {
+      "production_version": "20261231092621",
+      "production_name": "add_customer_and_partner_onboarding"
+    },
+    {
+      "production_version": "20261231173220",
+      "production_name": "secure_single_super_admin_bootstrap"
+    },
+    {
+      "production_version": "20261231173753",
+      "production_name": "super_admin_view_partner_profiles"
+    },
+    {
+      "production_version": "20261231173918",
+      "production_name": "validate_hotel_status_when_holding_booking"
+    },
+    {
+      "production_version": "20261231174245",
+      "production_name": "allow_razorpay_order_retry_after_failed_payment"
+    },
+    {
+      "production_version": "20261231193130",
+      "production_name": "realtime_publish_hotel_photos"
+    },
+    {
+      "production_version": "20270101064309",
+      "production_name": "create_private_hotel_kyc_storage_bucket"
+    },
+    {
+      "production_version": "20270101064412",
+      "production_name": "support_ticket_messages_and_notes"
+    },
+    {
+      "production_version": "20270101064542",
+      "production_name": "admin_generate_hotel_payout_drafts"
+    },
+    {
+      "production_version": "20270101082355",
+      "production_name": "add_safe_failed_refund_retry_history"
+    },
+    {
+      "production_version": "20270101082439",
+      "production_name": "add_admin_refund_attempt_history_view"
+    },
+    {
+      "production_version": "20270101082739",
+      "production_name": "calculate_payout_commission_after_full_refunds"
+    },
+    {
+      "production_version": "20270101082833",
+      "production_name": "add_processed_refund_payout_reconciliation_queue"
+    },
+    {
+      "production_version": "20270101082948",
+      "production_name": "add_refund_carry_forward_to_future_hotel_payout"
+    },
+    {
+      "production_version": "20270101083122",
+      "production_name": "add_partial_refund_ledger_and_payout_sync"
+    },
+    {
+      "production_version": "20270101083147",
+      "production_name": "restrict_partial_refund_recovery_and_expose_ledger"
+    },
+    {
+      "production_version": "20270101083152",
+      "production_name": "fix_refund_ledger_admin_list_join"
+    },
+    {
+      "production_version": "20270101083200",
+      "production_name": "expose_refund_operation_status_in_finance_lists"
+    },
+    {
+      "production_version": "20270101083313",
+      "production_name": "disable_legacy_refund_webhook_rpc"
+    },
+    {
+      "production_version": "20270101083424",
+      "production_name": "settle_and_reassign_refund_recovery_adjustments"
+    },
+    {
+      "production_version": "20270101084215",
+      "production_name": "add_razorpayx_beneficiary_references"
+    },
+    {
+      "production_version": "20270101084258",
+      "production_name": "invalidate_razorpayx_beneficiary_on_bank_change"
+    },
+    {
+      "production_version": "20270101084327",
+      "production_name": "partner_read_razorpayx_beneficiary_status"
+    },
+    {
+      "production_version": "20270101084525",
+      "production_name": "enforce_beneficiary_readiness_on_payout_status"
+    },
+    {
+      "production_version": "20270101084533",
+      "production_name": "secure_payout_beneficiary_gate_trigger"
+    },
+    {
+      "production_version": "20270101105302",
+      "production_name": "fix_partner_amenities_array_aliases"
+    }
+  ]
+}
