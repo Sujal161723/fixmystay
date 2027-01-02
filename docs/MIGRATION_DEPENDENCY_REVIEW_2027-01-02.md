@@ -152,3 +152,30 @@ The following current files were matched to production ledger entries using the 
 | `20270101200001_revoke_legacy_razorpay_attach.sql` | `20270101200000_revoke_legacy_razorpay_attach` |
 
 The mapping is based on version history and the matching migration changes, not just similar words. The remaining 20 ledger names still need source recovery or a reviewed replacement-equivalence proof. Do not count these aliases as 16 missing database changes.
+
+
+## Read-only live catalog evidence for unresolved historical names
+
+A read-only PostgreSQL catalog pass was performed after the ledger/name comparison. It confirms that several historical migration effects have surviving database objects, but **does not establish which migration created them or whether the original SQL is equivalent to the current repository file**.
+
+Observed objects relevant to the unresolved entries:
+
+- Refund history and ledger: `refund_operation_attempt_history`, `razorpay_refund_ledger`, `admin_list_refund_attempt_history()`, `admin_list_razorpay_refund_ledger()`.
+- Refund payout reconciliation/recovery: `hotel_refund_payout_reconciliation`, `hotel_refund_recovery_adjustments`, `admin_list_refund_payout_reconciliation()`, `admin_attach_refund_to_next_payout(uuid,uuid)`, `admin_sync_processed_refund_payouts()`.
+- Beneficiary lifecycle: `hotel_payout_bank_profiles`, `hotel_payout_bank_profile_history`, `invalidate_razorpayx_beneficiary_on_bank_change()`, `partner_get_razorpayx_beneficiary_status()`, `enforce_hotel_payout_beneficiary_readiness()`; corresponding bank-profile and payout triggers are present.
+- KYC storage metadata: `hotel_kyc_documents` exists. The current repository also contains private KYC storage path policy repair migrations.
+- Customer/partner account foundation: `profiles` and `user_roles` exist.
+- Partner amenities: `partner_update_room_category_amenities(uuid,uuid,text[])` exists.
+- Realtime publication: `hotel_photos` and `hotel_payouts` are members of `supabase_realtime`. This catalog query did not show the other queried support/refund tables in the publication.
+
+This narrows the recovery work but does not close it. In particular, historical migration names such as `add_safe_failed_refund_retry_history`, `add_refund_carry_forward_to_future_hotel_payout`, and the refund reconciliation fixes require source-level comparison of table constraints, function bodies, grants, and triggers. A similarly named current object is not sufficient proof.
+
+### Remaining decision
+
+Do not fabricate replacement migration files or mark old versions as applied based only on object presence. The next safe pass is to compare the exact live definitions (`pg_get_functiondef`, table columns/constraints/indexes, trigger definitions, RLS policies, storage bucket/policies and publication membership) against the latest repository SQL and the historical commit patches. Any discrepancy must be classified as:
+1. already represented by a current migration;
+2. superseded by a later migration;
+3. live-only/manual change with no recoverable source; or
+4. genuinely absent/unsafe.
+
+No DDL, migration, function deployment, or data mutation was performed in this catalog pass.
