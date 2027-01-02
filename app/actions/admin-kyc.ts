@@ -7,8 +7,9 @@ import { createClient } from "@/lib/supabase/server";
 export async function reviewKycDocument(formData: FormData) {
   const id = String(formData.get("document_id") ?? "").trim();
   const status = String(formData.get("status") ?? "").trim();
-  const note = String(formData.get("review_note") ?? "").trim();
-  if (!/^[0-9a-f-]{36}$/i.test(id) || !["approved", "rejected", "on_hold"].includes(status)) {
+  const note = String(formData.get("review_note") ?? "").trim().slice(0, 500);
+  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+  if (!isUuid || !["approved", "rejected", "on_hold"].includes(status)) {
     redirect("/admin/kyc?error=Invalid%20review%20request");
   }
   if (status === "rejected" && note.length < 5) {
