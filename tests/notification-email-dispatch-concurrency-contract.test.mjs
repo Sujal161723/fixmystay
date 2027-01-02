@@ -29,3 +29,14 @@ test("dispatcher authenticates with a dedicated secret and does not expose queue
   assert.match(edge, /EMAIL_DISPATCH_SECRET/);
   assert.match(migration, /from public,anon,authenticated/);
 });
+
+
+test("dispatcher allows five claimed attempts before terminal failure", () => {
+  // claim_notification_email_batch increments attempts before returning a job.
+  assert.match(edge, /const terminal = job\.attempts >= 5/);
+  assert.doesNotMatch(edge, /const terminal = job\.attempts \+ 1 >= 5/);
+});
+
+test("retry backoff is based on the already-incremented attempt count", () => {
+  assert.match(edge, /2 \*\* Math\.max\(0, job\.attempts - 1\)/);
+});
