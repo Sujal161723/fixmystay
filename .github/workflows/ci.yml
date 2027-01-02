@@ -53,6 +53,8 @@ jobs:
         run: deno test --allow-read supabase/functions/razorpayx-payout-transfer/security_test.ts
       - name: Payout and email dispatch concurrency contract tests
         run: node --test tests/payout-transfer-reconciliation-contract.test.mjs tests/razorpayx-beneficiary-recovery-contract.test.mjs tests/notification-email-dispatch-concurrency-contract.test.mjs
+      - name: Staging target safety guard tests
+        run: npm run test:staging-guard
       - name: TypeScript validation
         run: npx tsc --noEmit
       - name: Production build
