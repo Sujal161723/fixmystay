@@ -125,6 +125,9 @@ begin
 end;
 $$;
 
+alter function public.admin_update_support_ticket_with_audit(uuid,text,text,uuid) owner to postgres;
+alter function public.admin_add_support_ticket_message_with_audit(uuid,text,text) owner to postgres;
+
 revoke all on function public.admin_update_support_ticket_with_audit(uuid,text,text,uuid) from public, anon;
 revoke all on function public.admin_add_support_ticket_message_with_audit(uuid,text,text) from public, anon;
 grant execute on function public.admin_update_support_ticket_with_audit(uuid,text,text,uuid) to authenticated;
