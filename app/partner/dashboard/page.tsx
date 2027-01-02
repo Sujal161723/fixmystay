@@ -14,10 +14,14 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
   const userId = claims?.claims?.sub;
   if (authError || !userId) redirect("/partner/login");
 
-  const { data: roleRows } = await supabase.from("user_roles").select("role,hotel_id").eq("user_id", userId);
-  const { data: ownedHotels } = await supabase.from("hotels")
-    .select("id,name,status,city,state,pincode,address,locality,description,check_in_notes,cancellation_policy,owner_user_id,partner_review_note").eq("owner_user_id", userId)
-    .order("created_at", { ascending: false }).limit(1);
+  // These bootstrap reads are independent; run them together to avoid
+  // serializing two Supabase round trips on every partner dashboard visit.
+  const [{ data: roleRows }, { data: ownedHotels }] = await Promise.all([
+    supabase.from("user_roles").select("role,hotel_id").eq("user_id", userId),
+    supabase.from("hotels")
+      .select("id,name,status,city,state,pincode,address,locality,description,check_in_notes,cancellation_policy,owner_user_id,partner_review_note")
+      .eq("owner_user_id", userId).order("created_at", { ascending: false }).limit(1),
+  ]);
   let hotel = ownedHotels?.[0] ?? null;
   if (!hotel && roleRows?.length) {
     const hotelId = roleRows.find((r) => ["hotel_owner","hotel_staff"].includes(r.role))?.hotel_id;
