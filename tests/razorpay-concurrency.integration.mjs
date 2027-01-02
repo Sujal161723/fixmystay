@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { assertStagingTarget } from "./staging-target-guard.mjs";
 
-const required = ["SUPABASE_URL","SUPABASE_ANON_KEY","SUPABASE_SERVICE_ROLE_KEY","FIXMYSTAY_TEST_CUSTOMER_ACCESS_TOKEN","FIXMYSTAY_TEST_BOOKING_ID"];
+const required = ["SUPABASE_URL","SUPABASE_ANON_KEY","SUPABASE_SERVICE_ROLE_KEY","FIXMYSTAY_TEST_CUSTOMER_ACCESS_TOKEN","FIXMYSTAY_TEST_BOOKING_ID","FIXMYSTAY_TEST_ENVIRONMENT","FIXMYSTAY_STAGING_PROJECT_REF","FIXMYSTAY_PRODUCTION_PROJECT_REF"];
 const missing = required.filter((key) => !process.env[key]);
 const enabled = process.env.RAZORPAY_TEST_MODE_CONFIRMED === "true" && missing.length === 0;
 
 test("concurrent checkout creates and stores exactly one Razorpay order per booking", {
   skip: !enabled ? `Requires an isolated Razorpay Test Mode booking and integration credentials. Missing: ${missing.join(", ") || "RAZORPAY_TEST_MODE_CONFIRMED=true"}` : false,
 }, async () => {
+  assertStagingTarget();
   const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const bookingId = process.env.FIXMYSTAY_TEST_BOOKING_ID;
   assert.match(bookingId, /^[0-9a-f-]{36}$/i, "test booking ID must be a UUID");
