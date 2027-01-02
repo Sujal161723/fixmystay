@@ -43,9 +43,9 @@ test("provider recovery validates identity, amount, currency and booking metadat
 });
 
 test("claim release requires a second provider lookup and records an audit event", () => {
-  assert.match(edge, /second independent provider read/);
+  assert.match(edge, /secondResponse = await fetch\(providerUrl/);
   assert.match(edge, /service_release_razorpay_order_claim/);
-  assert.match(edge, /Fresh Razorpay receipt lookup/);
+  assert.match(edge, /The release button performs a fresh provider lookup immediately before deleting the claim/);
   assert.match(cooldownMigration, /where c\.created_at <= now\(\) - interval '10 minutes'/);
   assert.match(recoveryMigration, /service_release_razorpay_order_claim/);
   assert.match(recoveryMigration, /'claim_released'/);
