@@ -39,3 +39,11 @@ test("ticket creation records the authenticated actor and super-admin workflow r
   assert.match(staffGuardMigration, /not v_is_super_admin/);
   assert.match(staffGuardMigration, /before insert or update on public\.support_tickets/);
 });
+
+const verifiedCreationMigration = await readFile(new URL("../supabase/migrations/20270104190000_require_verified_support_ticket_creation.sql", import.meta.url), "utf8");
+
+test("support agents cannot directly create tickets for arbitrary customer identities", () => {
+  assert.match(verifiedCreationMigration, /drop policy if exists "support agents create tickets"/);
+  assert.match(verifiedCreationMigration, /dedicated\s+audited RPC/i);
+  assert.match(verifiedCreationMigration, /Customer self-service and Super Admin ticket creation remain available/);
+});
