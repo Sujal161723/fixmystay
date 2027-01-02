@@ -5,7 +5,7 @@ using (
  bucket_id='hotel-kyc'
  and exists (
   select 1 from public.hotels h
-  where h.id::text=(storage.foldername(name))[1]
+  where h.id::text=(storage.foldername(storage.objects.name))[1]
    and (h.owner_user_id=(select auth.uid()) or exists (
     select 1 from public.user_roles ur
     where ur.user_id=(select auth.uid()) and ur.hotel_id=h.id
@@ -19,7 +19,7 @@ with check (
  bucket_id='hotel-kyc'
  and exists (
   select 1 from public.hotels h
-  where h.id::text=(storage.foldername(name))[1]
+  where h.id::text=(storage.foldername(storage.objects.name))[1]
    and (h.owner_user_id=(select auth.uid()) or exists (
     select 1 from public.user_roles ur
     where ur.user_id=(select auth.uid()) and ur.hotel_id=h.id
