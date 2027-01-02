@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-const migration = await readFile(new URL("../supabase/migrations/20270102200000_reverify_partner_tax_documents_on_profile_resubmission.sql", import.meta.url), "utf8");
+const migration = await readFile(new URL("../supabase/migrations/20270102200001_reverify_partner_tax_documents_on_profile_resubmission.sql", import.meta.url), "utf8");
 
 test("resubmitting a partner tax profile invalidates prior approved document reviews", () => {
   assert.match(migration, /on conflict\(hotel_id\) do update/i);
