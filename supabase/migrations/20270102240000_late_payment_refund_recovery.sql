@@ -101,3 +101,32 @@ end;
 $$;
 revoke all on function public.admin_list_refund_operations() from public, anon;
 grant execute on function public.admin_list_refund_operations() to authenticated;
+
+create or replace function public.admin_list_late_payment_refund_candidates()
+returns table(
+  payment_attempt_id uuid, booking_id uuid, booking_code text, hotel_name text,
+  provider_payment_id text, amount_paise bigint, currency text, captured_at timestamptz,
+  booking_status text, existing_refund_operation_id uuid
+)
+language plpgsql stable security definer set search_path = ''
+as $$
+begin
+  if not exists (
+    select 1 from public.user_roles ur
+    where ur.user_id = auth.uid() and ur.role::text = 'super_admin' and ur.hotel_id is null
+  ) then raise exception 'Global Super Admin access required'; end if;
+  return query
+  select pa.id, b.id, b.booking_code, h.name, pa.provider_payment_id,
+    pa.amount_paise, pa.currency, pa.captured_at, b.status::text, ro.id
+  from public.payment_attempts pa
+  join public.bookings b on b.id = pa.booking_id
+  join public.hotels h on h.id = b.hotel_id
+  left join public.refund_operations ro on ro.payment_attempt_id = pa.id
+  where pa.provider = 'razorpay' and pa.status = 'refund_required'
+    and pa.provider_payment_id is not null
+  order by pa.captured_at desc nulls last, pa.created_at desc
+  limit 100;
+end;
+$$;
+revoke all on function public.admin_list_late_payment_refund_candidates() from public, anon;
+grant execute on function public.admin_list_late_payment_refund_candidates() to authenticated;
