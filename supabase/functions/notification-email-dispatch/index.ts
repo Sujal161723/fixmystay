@@ -13,22 +13,17 @@ Deno.serve(async (req: Request) => {
   const url = Deno.env.get("SUPABASE_URL")!;
   const service = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
   const headers = { apikey: service, Authorization: `Bearer ${service}`, "Content-Type": "application/json" };
-  // Recover jobs abandoned by a crashed worker. Normal provider calls are time-limited below.
-  const staleBefore = new Date(Date.now() - 15 * 60 * 1000).toISOString();
-  const recovery = await fetch(`${url}/rest/v1/notification_email_outbox?status=eq.sending&updated_at=lt.${encodeURIComponent(staleBefore)}`, {
-    method: "PATCH",
+  // Claim the batch in one database transaction using FOR UPDATE SKIP LOCKED.
+  // Concurrent dispatch workers receive disjoint jobs.
+  const claimRes = await fetch(`${url}/rest/v1/rpc/claim_notification_email_batch`, {
+    method: "POST",
     headers,
-    body: JSON.stringify({ status: "queued", next_attempt_at: new Date().toISOString(), last_error: "Recovered after stale processing lease", updated_at: new Date().toISOString() }),
+    body: JSON.stringify({ p_limit: 50 }),
   });
-  if (!recovery.ok) return Response.json({ error: "Could not recover stale email jobs" }, { status: 502, headers: cors });
-  const dueRes = await fetch(`${url}/rest/v1/notification_email_outbox?status=eq.queued&next_attempt_at=lte.${encodeURIComponent(new Date().toISOString())}&select=id,notification_id,user_id,attempts&order=created_at.asc&limit=50`, { headers });
-  if (!dueRes.ok) return Response.json({ error: "Could not load email queue" }, { status: 502, headers: cors });
-  const jobs = await dueRes.json();
+  if (!claimRes.ok) return Response.json({ error: "Could not atomically claim email queue" }, { status: 502, headers: cors });
+  const jobs = await claimRes.json();
   let sent = 0, failed = 0;
   for (const job of jobs) {
-    const claim = await fetch(`${url}/rest/v1/notification_email_outbox?id=eq.${job.id}&status=eq.queued`, { method: "PATCH", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify({ status: "sending", attempts: job.attempts + 1, updated_at: new Date().toISOString() }) });
-    const claimed = claim.ok ? await claim.json() : [];
-    if (!claimed.length) continue;
     try {
       const userRes = await fetch(`${url}/auth/v1/admin/users/${job.user_id}`, { headers: { apikey: service, Authorization: `Bearer ${service}` } });
       if (!userRes.ok) throw new Error("Could not resolve recipient account");
@@ -39,7 +34,7 @@ Deno.serve(async (req: Request) => {
       const notes = await noteRes.json(); const note = notes[0];
       if (!note) throw new Error("Notification no longer exists");
       const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:auto;color:#172033"><h2>FIXMYSTAY</h2><h3>${escapeHtml(note.title)}</h3><p>${escapeHtml(note.body)}</p><p style="color:#64748b;font-size:12px">You received this email because email notifications are enabled in your FIXMYSTAY preferences.</p></div>`;
-      const sendRes = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" }, body: JSON.stringify({ from, to: [user.email], subject: note.title, html }), signal: AbortSignal.timeout(20000) });
+      const sendRes = await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json", "Idempotency-Key": `fixmystay-email-${job.id}` }, body: JSON.stringify({ from, to: [user.email], subject: note.title, html }), signal: AbortSignal.timeout(20000) });
       const payload = await sendRes.json();
       if (!sendRes.ok) throw new Error(payload.message ?? "Email provider rejected the message");
       await fetch(`${url}/rest/v1/notification_email_outbox?id=eq.${job.id}`, { method: "PATCH", headers, body: JSON.stringify({ status: "sent", provider_message_id: payload.id ?? null, sent_at: new Date().toISOString(), updated_at: new Date().toISOString(), last_error: null }) });
@@ -51,7 +46,7 @@ Deno.serve(async (req: Request) => {
       failed++;
     }
   }
-  return Response.json({ processed: jobs.length, sent, failed }, { headers: cors });
+  return Response.json({ claimed: jobs.length, processed: sent + failed, sent, failed }, { headers: cors });
 });
 
 function escapeHtml(value: string) {
