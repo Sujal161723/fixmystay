@@ -70,3 +70,24 @@ test("commission invoice notifications use owner-scoped database idempotency and
   assert.doesNotMatch(invoice, /if\(hotel&&!existing\?\.email_queued_at\)/);
   assert.match(invoice, /notification_email_outbox/);
 });
+
+test("commission GST is rounded once before splitting intra-state tax", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20270102130000_fix_commission_invoice_tax_rounding.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /v_tax:=round\(p\.commission_paise::numeric\*s\.gst_rate_bps\/10000\)::bigint/i);
+  assert.match(migration, /v_cgst:=v_tax\/2/i);
+  assert.match(migration, /v_sgst:=v_tax-v_cgst/i);
+  assert.match(migration, /v_igst:=v_tax/i);
+  assert.match(migration, /total_tax_paise = cgst_paise \+ sgst_paise \+ igst_paise/i);
+  assert.match(migration, /invoice_total_paise = taxable_value_paise \+ total_tax_paise/i);
+
+  // 6 paise at 18% is 1.08 paise GST: round once to 1,
+  // then allocate the remainder so the split never creates 2 paise.
+  const totalTaxPaise = Math.round((6 * 1800) / 10000);
+  const cgstPaise = Math.floor(totalTaxPaise / 2);
+  const sgstPaise = totalTaxPaise - cgstPaise;
+  assert.equal(totalTaxPaise, 1);
+  assert.equal(cgstPaise + sgstPaise, totalTaxPaise);
+});
