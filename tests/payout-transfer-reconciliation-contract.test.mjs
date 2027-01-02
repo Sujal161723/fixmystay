@@ -98,3 +98,22 @@ test("payout calculation deducts actual refund-ledger amounts and aggregates pay
   assert.match(payoutRefundLedger, /on conflict\(payout_id,booking_id\) do nothing/i);
   assert.match(payoutRefundLedger, /refund_basis','razorpay_refund_ledger'/i);
 });
+
+const payoutAmountSnapshot = await readFile(
+  new URL("supabase/migrations/20270104130000_freeze_approved_payout_amount_snapshot.sql", root),
+  "utf8",
+);
+
+test("approved payout calculation inputs and net amount are immutable", () => {
+  assert.match(payoutAmountSnapshot, /add column if not exists approved_net_payable_paise/i);
+  assert.match(payoutAmountSnapshot, /old\.status<>'draft'[\s\S]*?new\.net_payable_paise is distinct from old\.net_payable_paise/i);
+  assert.match(payoutAmountSnapshot, /Approved payout calculation is immutable/i);
+  assert.match(payoutAmountSnapshot, /approved_net_payable_paise=net_payable_paise/i);
+});
+
+test("initial transfer and retry use the approved amount snapshot and reject mismatches", () => {
+  assert.match(payoutAmountSnapshot, /v_p\.approved_net_payable_paise is null/i);
+  assert.match(payoutAmountSnapshot, /v_op\.amount_paise<>v_p\.approved_net_payable_paise/i);
+  assert.match(payoutAmountSnapshot, /v_previous\.amount_paise<>v_p\.approved_net_payable_paise/i);
+  assert.match(payoutAmountSnapshot, /v_p\.approved_net_payable_paise,gen_random_uuid\(\)::text/i);
+});
