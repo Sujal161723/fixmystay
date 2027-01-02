@@ -23,6 +23,7 @@ export default async function AdminCancellations({ searchParams }: { searchParam
       .order("created_at", { ascending: false }).limit(100),
     supabase.rpc("admin_list_refund_operations"),
     supabase.rpc("admin_list_refund_attempt_history"),
+    supabase.rpc("admin_list_late_payment_refund_candidates"),
   ]);
 
   const bookingIds = [...new Set((requests ?? []).map(r => r.booking_id))];
