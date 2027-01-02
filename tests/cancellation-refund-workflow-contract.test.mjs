@@ -62,7 +62,7 @@ test("admin cancellation refund actions require Super Admin and surface provider
 });
 
 const refundFailureGuard = await readFile(
-  new URL("supabase/migrations/20270102150000_guard_stale_failed_refund_webhooks.sql", root),
+  new URL("supabase/migrations/20270102150001_guard_stale_failed_refund_webhooks.sql", root),
   "utf8",
 );
 
