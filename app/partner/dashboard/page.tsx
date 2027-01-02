@@ -26,7 +26,20 @@ export default async function PartnerDashboard({ searchParams }: { searchParams:
       hotel = data;
     }
   }
-  if (!hotel) redirect("/partner/apply");
+  if (!hotel) {
+    return <PartnerWorkspaceShell active="/partner/dashboard" hotelName="Set up your property" hotelStatus="Onboarding" hasHotel={false}>
+      <div className="partner-content">
+        <div className="partner-heading"><div><p className="auth-kicker">WELCOME TO FIXMYSTAY PARTNER</p><h1>Your hotel workspace</h1><p>Your partner account is active. Start by submitting your hotel details and KYC documents.</p></div><span className="status-pill">Setup required</span></div>
+        {message && <p className="auth-error">{message}</p>}
+        <section className="partner-pending">
+          <h2>Complete your property onboarding</h2>
+          <p>You can sign in and use this dashboard before verification. Your property will remain private and cannot receive bookings until the required KYC documents and hotel listing are approved by FIXMYSTAY.</p>
+          <div className="pending-steps"><span>01 · Partner account verified</span><span>02 · Submit hotel details</span><span>03 · Upload KYC documents</span><span>04 · Admin approval</span><span>05 · Configure rooms and pricing</span><span>06 · Go live</span></div>
+          <p><Link className="primary-button" href="/partner/apply">Start hotel registration →</Link></p>
+        </section>
+      </div>
+    </PartnerWorkspaceShell>;
+  }
 
   const approved = hotel.status === "approved";
   const canManage = hotel.owner_user_id === userId || (roleRows ?? []).some((r) => r.hotel_id === hotel.id && r.role === "hotel_owner");
