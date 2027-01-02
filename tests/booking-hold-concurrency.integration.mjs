@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { assertStagingTarget } from "./staging-target-guard.mjs";
 
 const required = [
   "SUPABASE_URL",
@@ -10,6 +11,9 @@ const required = [
   "FIXMYSTAY_TEST_ROOM_ID",
   "FIXMYSTAY_TEST_RATE_PLAN_ID",
   "FIXMYSTAY_TEST_CHECK_IN",
+  "FIXMYSTAY_TEST_ENVIRONMENT",
+  "FIXMYSTAY_STAGING_PROJECT_REF",
+  "FIXMYSTAY_PRODUCTION_PROJECT_REF",
 ];
 const missing = required.filter((key) => !process.env[key]);
 const enabled = missing.length === 0 && process.env.FIXMYSTAY_BOOKING_CONCURRENCY_CONFIRMED === "true";
@@ -17,6 +21,7 @@ const enabled = missing.length === 0 && process.env.FIXMYSTAY_BOOKING_CONCURRENC
 test("concurrent booking holds cannot reserve the same room and time twice", {
   skip: !enabled ? `Requires a disposable staging room and customer token. Missing: ${missing.join(", ") || "FIXMYSTAY_BOOKING_CONCURRENCY_CONFIRMED=true"}` : false,
 }, async () => {
+  assertStagingTarget();
   const base = process.env.SUPABASE_URL.replace(/\/$/, "");
   const token = process.env.FIXMYSTAY_TEST_CUSTOMER_ACCESS_TOKEN;
   const hotelId = process.env.FIXMYSTAY_TEST_HOTEL_ID;
