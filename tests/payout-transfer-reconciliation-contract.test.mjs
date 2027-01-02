@@ -185,3 +185,15 @@ test("refund recovery reassignment remains Super Admin-only and serializes adjus
   assert.match(refundRecoveryReassign, /where id=p_new_target_payout_id for update/i);
   assert.match(refundRecoveryReassign, /grant execute on function public\.admin_reassign_failed_refund_recovery\(uuid,uuid\) to authenticated/i);
 });
+
+const payoutPeriodGuard = await readFile(
+  new URL("supabase/migrations/20270104170000_prevent_overlapping_hotel_payout_periods.sql", root),
+  "utf8",
+);
+
+test("a hotel cannot have overlapping payout periods that could double-settle bookings", () => {
+  assert.match(payoutPeriodGuard, /daterange\(a\.period_start, a\.period_end \+ 1, '\[\)'\)/i);
+  assert.match(payoutPeriodGuard, /hotel_payouts_no_overlapping_hotel_periods/i);
+  assert.match(payoutPeriodGuard, /extensions\.gist_uuid_ops with =/i);
+  assert.match(payoutPeriodGuard, /Overlapping hotel payout periods exist/i);
+});
