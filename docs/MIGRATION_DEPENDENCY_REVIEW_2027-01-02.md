@@ -270,3 +270,25 @@ This was a repository-only correction. The production database migration and
 Edge Function were not changed or deployed. Staging replay remains blocked
 until a separate staging project is provisioned and migration history is
 reconciled.
+
+
+## 2 January 2027 — Follow-up payout calculation and capture-state review
+
+Reviewed the revised payout calculation against the repository's payment webhook flow and read-only production catalog.
+
+Findings:
+
+- The payout generator includes payment attempts in `captured` or `refunded` state and calculates refund deductions from the refund ledger, capped at the captured amount per payment attempt.
+- Refunds are aggregated per payment attempt and then booking-level totals are aggregated before inserting payout items. This matches the unique payout-item key `(payout_id, booking_id)` and avoids one line per payment attempt.
+- The current payment-confirmation function locks the booking before changing its status. The first valid capture can confirm an active hold; a later capture against a no-longer-held booking is marked `refund_required`. The payout generator excludes `refund_required`, so late captures for expired holds are not treated as hotel revenue.
+- Production `payment_attempts` indexes include a partial unique index for one `created` attempt per booking, but do not globally enforce one captured attempt per booking. The booking-lock/status transition is therefore an important part of the safety model; this needs an integration test with two distinct captured provider payments racing against the same booking.
+- The live production `bookings` and `payment_attempts` tables currently have no real booking/payment fixtures, so this race and the payout calculation cannot be proven with production data.
+
+Additional staging test requirement:
+- Create one disposable booking hold and two distinct staging payment attempts/provider captures for it.
+- Race the signed capture callbacks.
+- Assert exactly one payment attempt becomes `captured` and confirms the booking; the other must become `refund_required`.
+- Assert payout generation includes only the confirmed capture and excludes the late capture.
+- Separately test a captured payment with multiple partial refund ledger rows; total refund must be capped at captured amount and the payout item must remain a single booking-level row.
+
+No production writes, DDL, migration applications, payment actions or Edge Function deployments were performed in this review.
