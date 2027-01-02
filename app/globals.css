@@ -215,3 +215,15 @@
 .partner-console .partner-topbar-title strong{font-size:13px;color:#172536}
 .partner-console .partner-topbar-title small{font-size:11px;color:#718096}
 @media(max-width:900px){.partner-console .partner-topbar-title{display:none}}
+
+
+/* Fast, visible feedback while server-rendered routes are loading */
+.route-loading{min-height:100vh;display:grid;place-items:center;padding:24px;background:#f6faf7}
+.route-loading-card{width:min(320px,100%);display:grid;justify-items:center;gap:12px;padding:28px 24px;border:1px solid #e1ebe5;border-radius:14px;background:#fff;box-shadow:0 12px 35px rgba(25,65,45,.07)}
+.route-loading-mark{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#176b55;color:#fff;font-size:22px;font-weight:800}
+.route-loading-track{height:4px;width:100%;overflow:hidden;border-radius:99px;background:#e6efe9}
+.route-loading-track span{display:block;width:38%;height:100%;border-radius:99px;background:#1c9b70;animation:fixmystay-route-progress 1.05s ease-in-out infinite}
+.route-loading-card strong{font-size:13px;color:#20362b}
+.route-loading-card small{font-size:11px;color:#819087}
+@keyframes fixmystay-route-progress{0%{transform:translateX(-110%)}100%{transform:translateX(290%)}}
+@media(prefers-reduced-motion:reduce){.route-loading-track span{animation:none;width:100%}}
