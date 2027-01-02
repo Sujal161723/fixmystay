@@ -13,11 +13,13 @@ No SQL, DDL, migration, Edge Function, or production data was changed.
 | Migration files in repository | 167 |
 | Migration-history rows in production | 170 |
 | Numeric version prefixes present in both | 10 |
+| Repository migrations with a matching production migration name (normalizing embedded timestamp prefixes) | 134 |
+| Same-name candidate pairs whose numeric versions differ | 124 |
 | Repository version prefixes absent from production history | 157 |
 | Production history versions absent from repository filenames | 160 |
 | Repository migration names with no exact name match in production history | 33 |
 
-The production history's latest version is `20270102080327` (`atomic_notification_email_claims`).
+The production history's latest version is `20270102080327` (`atomic_notification_email_claims`). Of the 134 candidate name matches, 124 have different repository and production version IDs. These are candidate correspondences only; matching names do not prove that the SQL bodies are identical. Ten additional names contain an embedded timestamp in the production history name and need normalized matching. The remaining 33 repository migration names do not have a direct or normalized name match.
 
 ## Interpretation
 
