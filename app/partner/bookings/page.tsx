@@ -55,14 +55,23 @@ export default async function PartnerBookings({ searchParams }: { searchParams: 
   const total = count ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const page = Math.min(requestedPage, totalPages);
-  let pageQuery = supabase.from("bookings")
-    .select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at")
-    .eq("hotel_id", hotel.id).order("check_in", { ascending: false });
-  if (filter !== "all") pageQuery = pageQuery.eq("status", filter);
-  if (search) pageQuery = pageQuery.or("booking_code.ilike.%"+search+"%,guest_name.ilike.%"+search+"%,guest_phone.ilike.%"+search+"%");
-  if (dateRangeValid && from) pageQuery = pageQuery.gte("check_in", from + "T00:00:00");
-  if (dateRangeValid && to) pageQuery = pageQuery.lte("check_in", to + "T23:59:59.999");
-  const { data: pageBookings, error: pageError } = await pageQuery.range((page - 1) * pageSize, page * pageSize - 1);
+  // The count query above already returns the requested page. Reuse it on
+  // normal navigation instead of issuing the same bookings query twice.
+  // Only re-fetch when an out-of-range page must be clamped to the last page.
+  let pageBookings = bookings;
+  let pageError = error;
+  if (requestedPage > totalPages) {
+    let lastPageQuery = supabase.from("bookings")
+      .select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,room_id,checked_in_at,checked_out_at")
+      .eq("hotel_id", hotel.id).order("check_in", { ascending: false });
+    if (filter !== "all") lastPageQuery = lastPageQuery.eq("status", filter);
+    if (search) lastPageQuery = lastPageQuery.or("booking_code.ilike.%"+search+"%,guest_name.ilike.%"+search+"%,guest_phone.ilike.%"+search+"%");
+    if (dateRangeValid && from) lastPageQuery = lastPageQuery.gte("check_in", from + "T00:00:00");
+    if (dateRangeValid && to) lastPageQuery = lastPageQuery.lte("check_in", to + "T23:59:59.999");
+    const result = await lastPageQuery.range((page - 1) * pageSize, page * pageSize - 1);
+    pageBookings = result.data;
+    pageError = result.error;
+  }
   const queryString = (nextPage: number) => {
     const values = new URLSearchParams();
     if (filter !== "all") values.set("status", filter);
