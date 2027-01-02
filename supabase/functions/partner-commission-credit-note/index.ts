@@ -44,9 +44,13 @@ Deno.serve(async(req:Request)=>{
  if(hotel?.owner_user_id){
   const title="FIXMYSTAY GST credit note is ready";
   const message="Credit note "+note.credit_note_number+" for "+hotel.name+" is ready. Open your Partner portal: "+(Deno.env.get("SITE_URL")??"https://fixmystay.in")+"/partner/credit-notes/"+id;
-  const {data:existingNotice}=await admin.from("user_notifications").select("id").eq("user_id",hotel.owner_user_id).eq("notification_type","payment_invoice").eq("title",title).eq("body",message).maybeSingle();
-  const {data:createdNotice}=existingNotice?{data:null}:await admin.from("user_notifications").insert({user_id:hotel.owner_user_id,notification_type:"payment_invoice",title,body:message}).select("id").single();
-  const notice=existingNotice??createdNotice;
+  const dedupeKey="commission-credit-note:"+id+":ready";
+  const {data:createdNotice}=await admin.from("user_notifications").upsert(
+   {user_id:hotel.owner_user_id,notification_type:"payment_invoice",title,body:message,dedupe_key:dedupeKey},
+   {onConflict:"user_id,dedupe_key",ignoreDuplicates:true}
+  ).select("id").maybeSingle();
+  const {data:existingNotice}=createdNotice?.id?{data:null}:await admin.from("user_notifications").select("id").eq("user_id",hotel.owner_user_id).eq("dedupe_key",dedupeKey).maybeSingle();
+  const notice=createdNotice??existingNotice;
   const {data:queued}=notice?.id?await admin.from("notification_email_outbox").select("id").eq("notification_id",notice.id).maybeSingle():{data:null};
   const secret=Deno.env.get("EMAIL_DISPATCH_SECRET");
   if(queued?.id&&secret){try{await fetch(url+"/functions/v1/notification-email-dispatch",{method:"POST",headers:{"Content-Type":"application/json","x-dispatch-secret":secret},body:"{}",signal:AbortSignal.timeout(20000)});}catch(_err){/* email remains queued for retry */}}
