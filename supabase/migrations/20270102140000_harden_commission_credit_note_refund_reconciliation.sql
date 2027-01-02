@@ -2,7 +2,7 @@
 create or replace function public.admin_issue_partner_commission_credit_note(p_reconciliation_id uuid,p_reason text)
 returns uuid language plpgsql security definer set search_path=''
 as $$
-declare r public.hotel_refund_payout_reconciliation%rowtype;ro public.refund_operations%rowtype;inv public.partner_commission_invoices%rowtype;item public.hotel_payout_items%rowtype;v_existing uuid;v_taxable bigint;v_cgst bigint;v_sgst bigint;v_igst bigint:=0;v_tax bigint;v_total bigint;v_num text;v_used bigint;
+declare r public.hotel_refund_payout_reconciliation%rowtype;ro public.refund_operations%rowtype;inv public.partner_commission_invoices%rowtype;item public.hotel_payout_items%rowtype;v_existing uuid;v_taxable bigint;v_taxable_used bigint;v_cgst bigint;v_sgst bigint;v_igst bigint:=0;v_tax bigint;v_total bigint;v_num text;v_used bigint;
 begin
  if auth.uid() is null or not exists(select 1 from public.user_roles ur where ur.user_id=auth.uid() and ur.role in ('super_admin','finance_manager') and ur.hotel_id is null) then raise exception 'Finance access required' using errcode='42501';end if;
  if length(trim(coalesce(p_reason,'')))<8 then raise exception 'A meaningful credit note reason is required' using errcode='22023';end if;
@@ -18,9 +18,11 @@ begin
  -- This serializes different refunds for the same booking before the cumulative check.
  select * into item from public.hotel_payout_items where payout_id=r.payout_id and booking_id=r.booking_id for update;
  if not found or item.gross_paise<=0 then raise exception 'Original payout booking line item not found';end if;
- select coalesce(sum(refund_amount_paise),0) into v_used from public.partner_commission_credit_notes where invoice_id=inv.id and reconciliation_id in (select id from public.hotel_refund_payout_reconciliation where booking_id=r.booking_id and payout_id=r.payout_id);
+ select coalesce(sum(c.refund_amount_paise),0),coalesce(sum(c.taxable_reduction_paise),0) into v_used,v_taxable_used from public.partner_commission_credit_notes c where c.invoice_id=inv.id and c.reconciliation_id in (select id from public.hotel_refund_payout_reconciliation where booking_id=r.booking_id and payout_id=r.payout_id);
  if v_used+r.refund_amount_paise>item.gross_paise then raise exception 'Refund amount exceeds remaining booking gross amount for credit-note calculation';end if;
- v_taxable:=round(item.commission_paise::numeric*r.refund_amount_paise/item.gross_paise)::bigint;
+ -- Allocate rounding cumulatively so multiple partial refunds sum to the same
+ -- taxable reduction as one equivalent full refund.
+ v_taxable:=round(item.commission_paise::numeric*(v_used+r.refund_amount_paise)/item.gross_paise)::bigint-v_taxable_used;
  if inv.taxable_value_paise=0 then raise exception 'Original invoice has no taxable commission value';end if;
  v_tax:=round(v_taxable::numeric*inv.gst_rate_bps/10000)::bigint;
  if inv.igst_paise>0 then v_igst:=v_tax;else v_cgst:=v_tax/2;v_sgst:=v_tax-v_cgst;end if;
