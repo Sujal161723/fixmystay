@@ -184,7 +184,7 @@ export async function prepareFailedRefundRetry(formData: FormData) {
     .is("hotel_id", null).maybeSingle();
   if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
 
-  const { error } = await supabase.rpc("admin_retry_failed_cancellation_refund", {
+  const { error } = await supabase.rpc("admin_retry_failed_refund_operation", {
     p_refund_operation_id: operationId,
   });
   if (error) redirect("/admin/cancellations?error=" + encodeURIComponent(error.message));
