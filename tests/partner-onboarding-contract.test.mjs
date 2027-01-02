@@ -222,3 +222,11 @@ test("KYC uploads validate file signatures instead of trusting browser MIME alon
   assert.match(action, /file\.type==="image\/webp"&&starts\(\[0x52,0x49,0x46,0x46\]\)/);
   assert.match(action, /File%20content%20does%20not%20match/);
 });
+
+
+test("KYC queues generate short-lived signed links only for latest document versions", () => {
+  assert.match(adminKycPage, /if \(!row\.is_latest\) return \{ \.\.\.row, signed_url: null \}/);
+  assert.match(page, /if\(!latestDocIds\.has\(d\.id\)\)return \{\.\.\.d,url:null\}/);
+  assert.match(adminKycPage, /createSignedUrl\(row\.storage_path, 300\)/);
+  assert.match(page, /createSignedUrl\(d\.storage_path,300\)/);
+});
