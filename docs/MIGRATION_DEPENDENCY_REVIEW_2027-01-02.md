@@ -211,3 +211,26 @@ Do not deploy the finance migrations as an unreviewed batch. Before any applicat
 5. Require explicit approval before production DDL or Edge Function deployment.
 
 No production schema or data was changed during this comparison.
+
+
+## Refund webhook overload and caller/permission review
+
+Read-only ACL inspection of both live overloads of `public.webhook_mark_razorpay_refund_processed` found:
+
+| Signature | anon EXECUTE | authenticated EXECUTE | service_role EXECUTE |
+|---|---:|---:|---:|
+| `(text,text,bigint)` legacy 3-argument overload | No | No | No |
+| `(text,text,bigint,text)` event-ID 4-argument overload | No | No | Yes |
+
+The legacy overload's ACL is restricted to the database owner (postgres) in the inspected catalog. It is not callable by the public API roles or service_role, so it is not currently an exposed RPC path. Do not drop it as part of this audit without checking database-owner jobs, migration tooling and any operator scripts.
+
+The current repository's `supabase/functions/razorpay-payments/index.ts` contains two 4-argument RPC call sites: signed `refund.processed` webhook handling and authenticated admin refund reconciliation (the latter invokes through the service-role client after provider ID/payment/amount checks). No 3-argument call appears in that inspected Edge Function. This confirms the active application code path uses the four-argument overload; it does not prove there are no external/manual callers outside the repository.
+
+### Decision
+
+- Keep the 3-argument overload disabled; do not grant it to service_role.
+- The four-argument overload is the only live RPC overload currently granted to service_role.
+- Its live body still lacks the repository's later historical-attempt and duplicate-ID identity checks, so the newer migration remains a required correction before release.
+- Review any database-owner scripts and historical retry jobs before considering removal of the legacy overload.
+
+No ACLs or function definitions were changed.
