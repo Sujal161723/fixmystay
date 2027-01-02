@@ -27,6 +27,7 @@ Set these in a trusted staging-only shell or protected CI environment. Do not co
 | `SUPABASE_ANON_KEY` | Staging anon/publishable key |
 | `SUPABASE_SERVICE_ROLE_KEY` | Staging service-role key, used only to verify persisted test rows |
 | `FIXMYSTAY_TEST_CUSTOMER_ACCESS_TOKEN` | Access token for the disposable staging customer |
+| `RAZORPAY_WEBHOOK_SECRET` | Staging-only webhook secret used to sign synthetic test events; never use the production secret |
 
 ### Booking-hold concurrency
 
@@ -43,7 +44,7 @@ The hotel must be approved and have an active, ready room and active matching ra
 - `RAZORPAY_TEST_MODE_CONFIRMED=true`
 - `FIXMYSTAY_TEST_BOOKING_ID` — a disposable staging booking owned by the staging customer and eligible for checkout
 
-The staging Edge Function must have Razorpay Test Mode secrets configured. The test sends concurrent checkout requests, expects a single reusable Razorpay order, checks that the returned key ID is a test key, and verifies exactly one persisted payment attempt.
+The staging Edge Function must have Razorpay Test Mode secrets configured. The test sends concurrent checkout requests, expects a single reusable Razorpay order, checks that the returned key ID is a test key, and verifies exactly one persisted payment attempt.\n\n### Payment capture race\n\n- `FIXMYSTAY_TEST_CAPTURE_RACE_BOOKING_ID` — disposable staging booking, initially in `hold` state\n- `FIXMYSTAY_TEST_CAPTURE_RACE_ORDER_A` and `FIXMYSTAY_TEST_CAPTURE_RACE_ORDER_B` — two distinct provider order IDs already linked to two payment-attempt rows for that booking\n- `FIXMYSTAY_TEST_CAPTURE_RACE_PAYMENT_A` and `FIXMYSTAY_TEST_CAPTURE_RACE_PAYMENT_B` — distinct synthetic provider payment IDs used only for this staging test\n- `FIXMYSTAY_TEST_CAPTURE_RACE_AMOUNT_PAISE` — exact amount on both staging attempts\n- `RAZORPAY_WEBHOOK_SECRET` — staging webhook secret used to sign the synthetic events\n\nSeed exactly two unlinked payment attempts for the same disposable booking. Because the schema allows only one `created` attempt per booking, use one `failed` attempt and one `created` attempt; both must have `provider_payment_id IS NULL`, matching amount/currency, and distinct order IDs. The test sends two signed `payment.captured` events concurrently to the staging webhook. Expected result: exactly one attempt becomes `captured`, the other becomes `refund_required`, and the booking is `confirmed` with one payment reference. This is a synthetic webhook race test, not a Razorpay provider settlement test. Do not reuse the fixture after the run.
 
 ## Run commands
 
@@ -51,7 +52,7 @@ From the repository root, after setting the environment variables in the trusted
 
 ```bash
 npm run test:booking-concurrency
-npm run test:razorpay-concurrency
+npm run test:razorpay-concurrency\nnpm run test:payment-capture-race
 ```
 
 A skipped test means the required staging configuration or explicit confirmation flag was absent. A skipped result is not a pass. A passing result is evidence for that specific disposable fixture only; retain the CI run and sanitized result output with the release evidence.
