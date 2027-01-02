@@ -82,7 +82,7 @@ export default async function SuperadminControlCenter() {
           <article className="admin-kpi"><div><span>Clean & ready</span><b>✓</b></div><strong>{cleanReadyRate}%</strong><small>{readyRooms} ready · {cleaningRooms} cleaning · {maintenanceRooms} maintenance</small></article>
         </section>
         <section className="admin-dashboard-grid">
-          <div className="admin-surface admin-trend-panel">
+          <div id="analytics" className="admin-surface admin-trend-panel">
             <div className="admin-surface-head"><div><p>LAST 7 DAYS · LIVE RECORDS</p><h2>Booking & revenue trends</h2></div><Link href="/admin/bookings">All bookings ↗</Link></div>
             <div className="admin-chart-legend"><span><i className="legend-bookings" /> Bookings</span><span><i className="legend-revenue" /> Confirmed revenue</span></div>
             <div className="admin-trend-chart">{dayPoints.map(point => <div className="admin-trend-day" key={point.label}><div className="admin-trend-bars"><span className="trend-booking-bar" style={{ height: (point.count / maxCount * 100) + "%" }} title={point.count + " bookings"} /><span className="trend-revenue-bar" style={{ height: (point.revenue / maxRevenue * 100) + "%" }} title={money(point.revenue)} /></div><small>{point.label}</small><b>{point.count}</b></div>)}</div>
