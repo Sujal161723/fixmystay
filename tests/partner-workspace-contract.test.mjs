@@ -14,6 +14,7 @@ const payoutSettings = await readFile(new URL("../app/partner/payout-settings/pa
 const payouts = await readFile(new URL("../app/partner/payouts/page.tsx", import.meta.url), "utf8");
 const reports = await readFile(new URL("../app/partner/reports/page.tsx", import.meta.url), "utf8");
 const adminKyc = await readFile(new URL("../app/admin/kyc/page.tsx", import.meta.url), "utf8");
+const adminTax = await readFile(new URL("../app/admin/partner-tax/page.tsx", import.meta.url), "utf8");
 const adminBank = await readFile(new URL("../app/admin/payout-bank/page.tsx", import.meta.url), "utf8");
 const partnerInvoice = await readFile(new URL("../app/partner/invoices/[id]/page.tsx", import.meta.url), "utf8");
 const partnerInvoiceIndex = await readFile(new URL("../app/partner/invoices/page.tsx", import.meta.url), "utf8");
@@ -175,4 +176,14 @@ test("partner owner context fails closed on query errors and ambiguous assignmen
  assert.match(action,/owner_user_id", userId\)/);
  assert.match(action,/error: hotelError/);
  assert.match(action,/if \(hotelError\) redirect/);
+});
+
+
+test("admin partner tax review exposes GST invoice readiness blockers and audit query errors", () => {
+ assert.ok(adminTax.includes('AdminWorkspaceShell active="/admin/partner-tax"'));
+ assert.match(adminTax,/platform_tax_invoice_settings/);
+ assert.match(adminTax,/missingTaxFields/);
+ assert.match(adminTax,/Invoice generation:/);
+ assert.match(adminTax,/Do not enable invoicing until the legal supplier details/);
+ assert.match(adminTax,/Audit history unavailable: \{auditError\.message\}/);
 });
