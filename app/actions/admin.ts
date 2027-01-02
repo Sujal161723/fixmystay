@@ -68,7 +68,7 @@ export async function updateHotelStatusByAdmin(formData: FormData) {
     }
 
     const { data: hotel } = await supabase.from("hotels").select("id,name,address,city,description").eq("id",hotelId).maybeSingle();
-    if (!hotel || !hotel.name?.trim() || !hotel.address?.trim() || !hotel.city?.trim() || !hotel.description?.trim()) {
+    if (!hotel || !hotel.name?.trim() || !hotel.address?.trim() || !hotel.city?.trim() || (hotel.description?.trim().length ?? 0) < 10) {
       redirect("/admin/hotels/" + hotelId + "?error=Complete%20the%20property%20profile%20before%20approval");
     }
     const [
