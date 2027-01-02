@@ -79,9 +79,7 @@ export async function setPartnerPrimaryPhoto(fd: FormData) {
   const {supabase,hotelId}=await ownerContext();
   const {data:photo}=await supabase.from("hotel_photos").select("id").eq("id",photoId).eq("hotel_id",hotelId).maybeSingle();
   if(!photo) redirect("/partner/dashboard?error=Photo%20not%20found");
-  const {error:clearError}=await supabase.from("hotel_photos").update({is_primary:false}).eq("hotel_id",hotelId);
-  if(clearError) redirect("/partner/dashboard?error=Primary%20photo%20could%20not%20be%20updated");
-  const {error}=await supabase.from("hotel_photos").update({is_primary:true}).eq("id",photoId).eq("hotel_id",hotelId);
-  if(error) redirect("/partner/dashboard?error=Primary%20photo%20could%20not%20be%20updated");
+  const {error}=await supabase.rpc("partner_set_primary_hotel_photo",{p_photo_id:photoId});
+  if(error) redirect("/partner/dashboard?error="+encodeURIComponent(error.message));
   redirect("/partner/dashboard?saved=photo");
 }
