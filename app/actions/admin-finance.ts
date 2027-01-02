@@ -125,6 +125,26 @@ export async function dispatchCancellationRefund(formData: FormData) {
 }
 
 
+export async function dispatchLatePaymentRefund(formData: FormData) {
+  const attemptId = String(formData.get("payment_attempt_id") ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/i.test(attemptId)) redirect("/admin/cancellations?error=Invalid%20payment%20attempt");
+  const supabase = await createClient();
+  const { data: claims, error: authError } = await supabase.auth.getClaims();
+  const userId = claims?.claims?.sub;
+  if (authError || !userId) redirect("/admin/login");
+  const { data: role } = await supabase.from("user_roles").select("user_id")
+    .eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).maybeSingle();
+  if (!role) redirect("/admin/login?error=Global%20Super%20Admin%20access%20required");
+  const { data, error } = await supabase.functions.invoke("razorpay-payments/refund-late-payment", {
+    body: { payment_attempt_id: attemptId },
+  });
+  if (error) redirect("/admin/cancellations?error=" + encodeURIComponent(error.message || "Late payment refund dispatch failed"));
+  if (data?.error) redirect("/admin/cancellations?error=" + encodeURIComponent(String(data.error)));
+  revalidatePath("/admin/cancellations");
+  revalidatePath("/admin/finance");
+  redirect("/admin/cancellations?lateRefundDispatched=1");
+}
+
 export async function reconcileCancellationRefund(formData: FormData) {
   const operationId = String(formData.get("refund_operation_id") ?? "").trim();
   if (!/^[0-9a-f-]{36}$/i.test(operationId)) {
