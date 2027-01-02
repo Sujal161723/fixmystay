@@ -60,8 +60,8 @@ export async function submitPropertyForReview() {
  }
  if(!hotel) redirect("/partner/apply?error=Hotel%20owner%20access%20required");
  if(hotel.status==="approved") redirect("/partner/dashboard?error=Your%20property%20is%20already%20approved");
- if(!hotel.name?.trim()||!hotel.address?.trim()||!hotel.city?.trim()||!hotel.description?.trim()){
-  redirect("/partner/kyc?error=Complete%20your%20property%20name%2C%20address%2C%20city%20and%20description%20before%20submission");
+ if(!hotel.name?.trim()||!hotel.address?.trim()||!hotel.city?.trim()||(hotel.description?.trim().length??0)<10){
+  redirect("/partner/kyc?error=Complete%20your%20property%20name%2C%20address%2C%20city%20and%20a%20description%20of%20at%20least%2010%20characters");
  }
  const {error}=await supabase.rpc("partner_submit_property_for_review",{p_hotel_id:hotel.id});
  if(error) redirect("/partner/kyc?error="+encodeURIComponent(error.message));
