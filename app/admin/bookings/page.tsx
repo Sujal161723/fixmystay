@@ -21,13 +21,20 @@ export default async function AdminBookings({ searchParams }: { searchParams: Pr
   const { data: role } = await supabase.from("user_roles").select("user_id").eq("user_id", userId).eq("role", "super_admin").is("hotel_id", null).maybeSingle();
   if (!role) redirect("/admin/login?error=Super%20Admin%20access%20required");
 
-  const [{ data: bookings, error }, { data: hotels }, { data: rooms }, { data: cancellations }] = await Promise.all([
-    supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,hotel_id,room_id").order("created_at", { ascending: false }).limit(300),
-    supabase.from("hotels").select("id,name"),
-    supabase.from("rooms").select("id,hotel_id,room_code,operational_status,active").eq("active", true).order("room_code"),
-    supabase.from("booking_cancellation_requests").select("id,booking_id,reason,status,created_at").in("status", ["requested", "under_review"]).order("created_at", { ascending: false }),
+  const { data: bookings, error } = await supabase.from("bookings")
+    .select("id,booking_code,guest_name,guest_phone,check_in,check_out,status,total_amount_paise,hotel_id,room_id")
+    .order("created_at", { ascending: false }).limit(300);
+  const bookingRows = (bookings ?? []) as Booking[];
+  const hotelIds = [...new Set(bookingRows.map((booking) => booking.hotel_id).filter(Boolean))];
+  const bookingIds = bookingRows.map((booking) => booking.id);
+  // Load only related records for the recent booking set, rather than every
+  // hotel and every active room in the marketplace.
+  const [{ data: hotels }, { data: rooms }, { data: cancellations }] = await Promise.all([
+    hotelIds.length ? supabase.from("hotels").select("id,name").in("id", hotelIds) : Promise.resolve({ data: [] }),
+    hotelIds.length ? supabase.from("rooms").select("id,hotel_id,room_code,operational_status,active").in("hotel_id", hotelIds).eq("active", true).order("room_code") : Promise.resolve({ data: [] }),
+    bookingIds.length ? supabase.from("booking_cancellation_requests").select("id,booking_id,reason,status,created_at").in("booking_id", bookingIds).in("status", ["requested", "under_review"]).order("created_at", { ascending: false }) : Promise.resolve({ data: [] }),
   ]);
-  const allRows = (bookings ?? []) as Booking[];
+  const allRows = bookingRows;
   const query = (params.q ?? "").trim().toLowerCase();
   const allowedStatuses = ["hold","confirmed","checked_in","checked_out","cancelled","expired","refunded"];
   const statusFilter = allowedStatuses.includes(params.status ?? "") ? params.status : "";
