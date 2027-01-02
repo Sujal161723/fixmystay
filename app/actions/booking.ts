@@ -42,7 +42,7 @@ export async function createBookingHold(formData: FormData) {
   const requestedReturn = field(formData, "return_to");
   const returnTo = requestedReturn.startsWith("/hotels/") && !requestedReturn.startsWith("//") ? requestedReturn : "/search";
 
-  if (!hotelId || !roomId || !ratePlanId || !checkIn || guestName.length < 2 || !/^[6-9]\d{9}$/.test(guestPhone)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(hotelId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roomId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(ratePlanId) || !checkIn || guestName.length < 2 || !/^[6-9]\d{9}$/.test(guestPhone)) {
     redirect("/search?error=Please%20enter%20valid%20booking%20details");
   }
 
