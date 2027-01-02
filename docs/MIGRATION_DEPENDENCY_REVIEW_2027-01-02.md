@@ -65,3 +65,25 @@ A read-only production inspection also confirmed the currently installed `queue_
 
 ## Safety
 No migration was applied to production. No Edge Function was deployed. No payment, refund, payout, or customer data was modified.
+
+
+## Production migration-history reconciliation — read-only check
+
+A fresh read-only comparison on 2 January 2027 found:
+
+- Repository currently contains **167** SQL migration files.
+- Production `supabase_migrations.schema_migrations` contains **170** applied rows.
+- Latest production migration-history version is `20270102080327`.
+- The version prefixes in the current repository do **not** correspond one-to-one with the versions recorded in production. The applied ledger also retains historical migration names that differ from current filenames.
+
+This means a simple prefix comparison or filename-to-ledger-name comparison produces false "pending" and "missing" classifications. It is not safe to bulk-rename, mark migrations applied, or replay old files based only on those comparisons. The 3-row count difference is not, by itself, proof of schema drift.
+
+### Required next reconciliation
+
+Before any migration replay or production push:
+1. Build an explicit mapping from each current migration file to its historical applied ledger row, using Git history/commit changes and SQL content—not filename similarity alone.
+2. Identify the genuinely unapplied migrations from that mapping.
+3. Compare the resulting expected schema objects against the live catalog.
+4. Replay only the confirmed unapplied migrations in a disposable staging project with a known baseline.
+
+No production DDL, migration repair, or Edge Function deployment was performed during this check.
