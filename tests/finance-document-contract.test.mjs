@@ -60,3 +60,13 @@ test("credit-note notifications use a database-enforced per-user idempotency key
   assert.match(creditNote, /onConflict:"user_id,dedupe_key",ignoreDuplicates:true/);
   assert.match(creditNote, /eq\("dedupe_key",dedupeKey\)/);
 });
+
+test("commission invoice notifications use owner-scoped database idempotency and recover on retries", () => {
+  assert.match(invoice, /if\(hotel\?\.owner_user_id\)/);
+  assert.match(invoice, /dedupeKey="commission-invoice:"\+invoiceId\+":ready"/);
+  assert.match(invoice, /onConflict:"user_id,dedupe_key",ignoreDuplicates:true/);
+  assert.match(invoice, /eq\("user_id",hotel\.owner_user_id\)/);
+  assert.match(invoice, /eq\("dedupe_key",dedupeKey\)/);
+  assert.doesNotMatch(invoice, /if\(hotel&&!existing\?\.email_queued_at\)/);
+  assert.match(invoice, /notification_email_outbox/);
+});
