@@ -3,14 +3,19 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "@/app/actions/auth";
 
-type HotelRow = { id: string; name: string; city: string; status: string };
+type HotelRow = { id: string; name: string };
 type BookingRow = {
   id: string; booking_code: string; guest_name: string; guest_phone: string;
   total_amount_paise: number; status: string; hotel_id: string;
   check_in: string; check_out: string; created_at: string;
 };
-type RoomRow = { id: string; hotel_id: string; room_code: string; operational_status: string; active: boolean };
-type TicketRow = { id: string; ticket_code: string; subject: string; priority: string; status: string; created_at: string };
+type DashboardMetrics = {
+  booking_count: number; today_confirmed_count: number; today_revenue_paise: number;
+  trend: { day: string; count: number; revenue: number }[];
+  room_total: number; room_ready: number; room_occupied: number;
+  room_cleaning: number; room_maintenance: number; pending_kyc: number;
+  open_ticket_count: number; open_payout_paise: number; open_commission_paise: number;
+};
 
 const money = (paise: number) => new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 }).format(paise / 100);
 const shortDate = (value: string) => new Date(value).toLocaleDateString("en-IN", { day: "2-digit", month: "short" });
@@ -29,47 +34,40 @@ export default async function SuperadminControlCenter() {
   const dayEnd = new Date(dayStart); dayEnd.setDate(dayEnd.getDate() + 1);
   const weekStart = new Date(dayStart); weekStart.setDate(weekStart.getDate() - 6);
 
-  const [hotelR, bookingCountR, recentR, todayR, trendR, roomR, kycR, payoutR, ticketR, arrivalsR, departuresR] = await Promise.all([
-    supabase.from("hotels").select("id,name,city,status").order("created_at", { ascending: false }),
-    supabase.from("bookings").select("id", { count: "exact", head: true }),
+  const [hotelR, recentR, metricsR, arrivalsR, departuresR] = await Promise.all([
+    supabase.from("hotels").select("id,name"),
     supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,total_amount_paise,status,hotel_id,check_in,check_out,created_at").order("created_at", { ascending: false }).limit(8),
-    supabase.from("bookings").select("id,total_amount_paise,status,created_at").gte("created_at", dayStart.toISOString()).lt("created_at", dayEnd.toISOString()).limit(1000),
-    supabase.from("bookings").select("id,total_amount_paise,status,created_at").gte("created_at", weekStart.toISOString()).lt("created_at", dayEnd.toISOString()).limit(2000),
-    supabase.from("rooms").select("id,hotel_id,room_code,operational_status,active").eq("active", true).order("room_code").limit(2000),
-    supabase.from("hotel_kyc_documents").select("id", { count: "exact", head: true }).eq("verification_status", "pending"),
-    supabase.from("hotel_payouts").select("id,net_payable_paise,commission_paise,status").in("status", ["draft", "approved", "processing", "on_hold"]).limit(500),
-    supabase.from("support_tickets").select("id,ticket_code,subject,priority,status,created_at").in("status", ["open", "in_progress", "waiting_customer"]).order("created_at", { ascending: false }).limit(6),
+    supabase.rpc("admin_dashboard_metrics", {
+      p_day_start: dayStart.toISOString(),
+      p_day_end: dayEnd.toISOString(),
+      p_week_start: weekStart.toISOString(),
+    }),
     supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,total_amount_paise,status,hotel_id,check_in,check_out,created_at").gte("check_in", dayStart.toISOString()).lt("check_in", dayEnd.toISOString()).in("status", ["confirmed", "checked_in"]).order("check_in").limit(8),
     supabase.from("bookings").select("id,booking_code,guest_name,guest_phone,total_amount_paise,status,hotel_id,check_in,check_out,created_at").gte("check_out", dayStart.toISOString()).lt("check_out", dayEnd.toISOString()).in("status", ["checked_in", "checked_out"]).order("check_out").limit(8),
   ]);
 
   const hotels = (hotelR.data ?? []) as HotelRow[];
   const bookings = (recentR.data ?? []) as BookingRow[];
-  const today = todayR.data ?? [];
-  const trend = trendR.data ?? [];
-  const rooms = (roomR.data ?? []) as RoomRow[];
-  const payouts = payoutR.data ?? [];
-  const tickets = (ticketR.data ?? []) as TicketRow[];
+  const metrics = (metricsR.data ?? {}) as DashboardMetrics;
   const arrivals = (arrivalsR.data ?? []) as BookingRow[];
   const departures = (departuresR.data ?? []) as BookingRow[];
-  const confirmedToday = today.filter(b => ["confirmed", "checked_in", "checked_out"].includes(b.status));
-  const revenueToday = confirmedToday.reduce((sum, b) => sum + Number(b.total_amount_paise), 0);
-  const readyRooms = rooms.filter(r => ["ready", "available"].includes(r.operational_status)).length;
-  const occupiedRooms = rooms.filter(r => r.operational_status === "occupied").length;
-  const occupancyRate = rooms.length ? Math.round(occupiedRooms / rooms.length * 100) : 0;
-  const cleanReadyRate = rooms.length ? Math.round(readyRooms / rooms.length * 100) : 0;
-  const cleaningRooms = rooms.filter(r => r.operational_status === "cleaning").length;
-  const maintenanceRooms = rooms.filter(r => r.operational_status === "maintenance").length;
-  const openPayout = payouts.reduce((sum, p) => sum + Number(p.net_payable_paise), 0);
-  const commission = payouts.reduce((sum, p) => sum + Number(p.commission_paise), 0);
-  const errors = [hotelR.error, bookingCountR.error, recentR.error, todayR.error, trendR.error, roomR.error, kycR.error, payoutR.error, ticketR.error, arrivalsR.error, departuresR.error].filter(Boolean);
+  const revenueToday = Number(metrics.today_revenue_paise ?? 0);
+  const readyRooms = Number(metrics.room_ready ?? 0);
+  const occupiedRooms = Number(metrics.room_occupied ?? 0);
+  const totalRooms = Number(metrics.room_total ?? 0);
+  const occupancyRate = totalRooms ? Math.round(occupiedRooms / totalRooms * 100) : 0;
+  const cleanReadyRate = totalRooms ? Math.round(readyRooms / totalRooms * 100) : 0;
+  const cleaningRooms = Number(metrics.room_cleaning ?? 0);
+  const maintenanceRooms = Number(metrics.room_maintenance ?? 0);
+  const openPayout = Number(metrics.open_payout_paise ?? 0);
+  const commission = Number(metrics.open_commission_paise ?? 0);
+  const errors = [hotelR.error, recentR.error, metricsR.error, arrivalsR.error, departuresR.error].filter(Boolean);
   const hotelName = (id: string) => hotels.find(h => h.id === id)?.name ?? "Property";
-  const dayPoints = Array.from({ length: 7 }, (_, index) => {
-    const date = new Date(weekStart); date.setDate(weekStart.getDate() + index);
-    const key = date.toISOString().slice(0, 10);
-    const rows = trend.filter(b => new Date(b.created_at).toISOString().slice(0, 10) === key);
-    return { label: date.toLocaleDateString("en-IN", { weekday: "short" }), count: rows.length, revenue: rows.filter(b => ["confirmed", "checked_in", "checked_out"].includes(b.status)).reduce((sum, b) => sum + Number(b.total_amount_paise), 0) };
-  });
+  const dayPoints = (metrics.trend ?? []).map(point => ({
+    label: new Date(point.day + "T12:00:00").toLocaleDateString("en-IN", { weekday: "short" }),
+    count: Number(point.count),
+    revenue: Number(point.revenue),
+  }));
   const maxCount = Math.max(1, ...dayPoints.map(p => p.count));
   const maxRevenue = Math.max(1, ...dayPoints.map(p => p.revenue));
   const navGroups = [
@@ -118,9 +116,9 @@ export default async function SuperadminControlCenter() {
         <div className="admin-page-heading"><div><p>FIXMYSTAY · PLATFORM OPERATIONS</p><h1>Admin Dashboard</h1><span>Live overview of properties, bookings, rooms and platform operations.</span></div><Link className="admin-primary-link" href="/admin/hotels">Manage properties ↗</Link></div>
         {errors.length > 0 && <div className="admin-alert">Some live data could not be loaded. Figures may be incomplete. {errors.map(e => e?.message).join(" · ")}</div>}
         <section className="admin-kpis admin-kpis-v2">
-          <article className="admin-kpi"><div><span>Total bookings</span><b>▤</b></div><strong>{bookingCountR.count ?? 0}</strong><small>All recorded bookings</small></article>
-          <article className="admin-kpi"><div><span>Room occupancy</span><b>◫</b></div><strong>{occupancyRate}%</strong><small>{occupiedRooms} occupied of {rooms.length} active rooms</small></article>
-          <article className="admin-kpi"><div><span>Today&apos;s confirmed revenue</span><b>₹</b></div><strong>{money(revenueToday)}</strong><small>{confirmedToday.length} confirmed / stay bookings today</small></article>
+          <article className="admin-kpi"><div><span>Total bookings</span><b>▤</b></div><strong>{metrics.booking_count ?? 0}</strong><small>All recorded bookings</small></article>
+          <article className="admin-kpi"><div><span>Room occupancy</span><b>◫</b></div><strong>{occupancyRate}%</strong><small>{occupiedRooms} occupied of {totalRooms} active rooms</small></article>
+          <article className="admin-kpi"><div><span>Today&apos;s confirmed revenue</span><b>₹</b></div><strong>{money(revenueToday)}</strong><small>{metrics.today_confirmed_count ?? 0} confirmed / stay bookings today</small></article>
           <article className="admin-kpi"><div><span>Arrivals & departures</span><b>⇄</b></div><strong>{arrivals.length} · {departures.length}</strong><small>Check-ins · Check-outs scheduled today</small></article>
           <article className="admin-kpi"><div><span>Clean & ready</span><b>✓</b></div><strong>{cleanReadyRate}%</strong><small>{readyRooms} ready · {cleaningRooms} cleaning · {maintenanceRooms} maintenance</small></article>
         </section>
@@ -133,7 +131,7 @@ export default async function SuperadminControlCenter() {
           </div>
           <div className="admin-surface admin-room-panel">
             <div className="admin-surface-head"><div><p>LIVE INVENTORY</p><h2>Room status & availability</h2></div><Link href="/admin/hotels">Manage ↗</Link></div>
-            <div className="admin-room-total"><strong>{rooms.length}</strong><span>Active rooms across properties</span></div>
+            <div className="admin-room-total"><strong>{totalRooms}</strong><span>Active rooms across properties</span></div>
             <div className="admin-room-status-list">
               <div><i className="room-ready" /><span>Ready / available</span><b>{readyRooms}</b></div>
               <div><i className="room-occupied" /><span>Occupied</span><b>{occupiedRooms}</b></div>
@@ -164,8 +162,8 @@ export default async function SuperadminControlCenter() {
             </div>
             <div className="admin-surface">
               <div className="admin-surface-head"><div><p>NEEDS ATTENTION</p><h2>Operations queue</h2></div><Link href="/admin/support">Support ↗</Link></div>
-              <div className="admin-task-row"><i className="task-dot amber" /><span>Pending partner KYC</span><b>{kycR.count ?? 0}</b></div>
-              <div className="admin-task-row"><i className="task-dot rose" /><span>Open support tickets</span><b>{tickets.length}</b></div>
+              <div className="admin-task-row"><i className="task-dot amber" /><span>Pending partner KYC</span><b>{metrics.pending_kyc ?? 0}</b></div>
+              <div className="admin-task-row"><i className="task-dot rose" /><span>Open support tickets</span><b>{metrics.open_ticket_count ?? 0}</b></div>
               <div className="admin-task-row"><i className="task-dot green" /><span>Open payout value</span><b>{money(openPayout)}</b></div>
               <div className="admin-task-row"><i className="task-dot blue" /><span>Commission in open batches</span><b>{money(commission)}</b></div>
               <div className="admin-quick-links"><Link href="/admin/partner-verification">Review KYC</Link><Link href="/admin/finance">Open finance</Link></div>
