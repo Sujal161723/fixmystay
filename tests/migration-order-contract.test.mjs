@@ -45,3 +45,14 @@ test("tax reminder migration preserves the dedicated partner-compliance email pr
   assert.match(source, /new\.notification_type='partner_tax_compliance'[\s\S]*?p\.partner_compliance_updates_enabled/i);
   assert.match(source, /notification_email_outbox/);
 });
+
+test("contract tests reference migration filenames that exist in the repository", async () => {
+  const testDir = new URL("../tests/", import.meta.url);
+  const testFiles = (await readdir(testDir)).filter((name) => name.endsWith(".mjs"));
+  for (const testFile of testFiles) {
+    const source = await readFile(new URL(testFile, testDir), "utf8");
+    for (const match of source.matchAll(/supabase\\/migrations\\/([A-Za-z0-9_.-]+\\.sql)/g)) {
+      assert.ok(names.includes(match[1]), `${testFile} references missing migration ${match[1]}`);
+    }
+  }
+});
