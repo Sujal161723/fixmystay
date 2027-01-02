@@ -6,6 +6,7 @@ const bookingAction = await readFile(new URL("../app/actions/booking.ts", import
 const holdMigration = await readFile(new URL("../supabase/migrations/202612310011_customer_search_and_booking_holds.sql", import.meta.url), "utf8");
 const paymentMigration = await readFile(new URL("../supabase/migrations/202612310012_razorpay_payment_lifecycle.sql", import.meta.url), "utf8");
 const refundMigration = await readFile(new URL("../supabase/migrations/202612310031_cancellation_refund_operations.sql", import.meta.url), "utf8");
+const razorpayFunction = await readFile(new URL("../supabase/functions/razorpay-payments/index.ts", import.meta.url), "utf8");
 const lateRefundMigration = await readFile(new URL("../supabase/migrations/202612310022_razorpay_refund_reconciliation.sql", import.meta.url), "utf8");
 
 test("customer booking hold is authenticated, account-gated and server-priced", () => {
@@ -49,4 +50,18 @@ test("partner and admin room reassignment reject stale holds and lock rooms dete
   assert.match(reassignmentMigration, /revoke all on function public\.partner_reassign_booking_room/i);
   assert.match(reassignmentMigration, /revoke all on function public\.admin_reassign_booking_room/i);
   assert.match(reassignmentMigration, /when exclusion_violation/i);
+});
+
+
+test("payment capture is serialized per attempt and per booking; late competing captures cannot confirm twice", () => {
+  assert.match(paymentMigration, /where provider_order_id=p_order_id for update/i);
+  assert.match(paymentMigration, /if v_attempt\.provider_payment_id is not null/i);
+  assert.match(paymentMigration, /v_attempt\.provider_payment_id=p_payment_id and v_attempt\.status in \('captured','refund_required','refunded'\)/i);
+  assert.match(paymentMigration, /where id=v_attempt\.booking_id for update/i);
+  assert.match(paymentMigration, /case when v_booking\.status='hold' and v_booking\.hold_expires_at > now\(\)\s+then 'captured' else 'refund_required' end/i);
+  assert.match(paymentMigration, /where id=v_booking\.id/i);
+  assert.match(paymentMigration, /payment_captured_late/i);
+  assert.match(razorpayFunction, /hmacSha256\(webhookSecret, raw\)/);
+  assert.match(razorpayFunction, /if \(!safeEqual\(supplied, expected\)\)/);
+  assert.match(razorpayFunction, /webhook_confirm_razorpay_payment/);
 });
