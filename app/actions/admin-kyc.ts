@@ -44,7 +44,8 @@ export async function reviewPayoutBankProfile(formData: FormData) {
  const id = String(formData.get("profile_id") ?? "").trim();
  const status = String(formData.get("status") ?? "").trim();
  const note = String(formData.get("review_note") ?? "").trim().slice(0,500);
- if (!/^[0-9a-f-]{36}$/i.test(id) || !["approved","rejected","on_hold"].includes(status)) redirect("/admin/payout-bank?error=Invalid%20review%20request");
+ const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+ if (!isUuid || !["approved","rejected","on_hold"].includes(status)) redirect("/admin/payout-bank?error=Invalid%20review%20request");
  if (status === "rejected" && note.length < 5) redirect("/admin/payout-bank?error=Add%20a%20reason%20before%20rejecting");
  const supabase = await createClient();
  const { data: claims } = await supabase.auth.getClaims();
