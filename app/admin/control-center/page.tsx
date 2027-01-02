@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "@/app/actions/auth";
+import { AdminWorkspaceShell } from "@/components/admin/admin-workspace-shell";
 
 type HotelRow = { id: string; name: string };
 type BookingRow = {
@@ -70,48 +70,7 @@ export default async function SuperadminControlCenter() {
   }));
   const maxCount = Math.max(1, ...dayPoints.map(p => p.count));
   const maxRevenue = Math.max(1, ...dayPoints.map(p => p.revenue));
-  const navGroups = [
-    { label: "WORKSPACE", items: [{ label: "Dashboard", href: "/admin/control-center", icon: "▦" }] },
-    { label: "OPERATIONS", items: [
-      { label: "Hotels & properties", href: "/admin/hotels", icon: "⌂" },
-      { label: "Partner onboarding", href: "/admin/partner-onboarding", icon: "◷" },
-      { label: "Partner verification", href: "/admin/partner-verification", icon: "▣" },
-      { label: "Bookings", href: "/admin/bookings", icon: "▤" },
-      { label: "Rooms & inventory", href: "/admin/hotels", icon: "▥" },
-      { label: "Guests & customers", href: "/admin/customers", icon: "♙" },
-      { label: "Rates & occupancy", href: "/admin/hotels", icon: "◫" },
-      { label: "Housekeeping", href: "/admin/hotels", icon: "✓" },
-      { label: "Analytics & reports", href: "/admin/finance", icon: "▥" },
-      { label: "Reviews & feedback", href: "/admin/reviews", icon: "☆" },
-    ] },
-    { label: "FINANCE & SUPPORT", items: [
-      { label: "Payments & reconciliation", href: "/admin/payment-reconciliation", icon: "₹" },
-      { label: "Finance & payouts", href: "/admin/finance", icon: "⇄" },
-      { label: "GST & invoices", href: "/admin/gst-reconciliation", icon: "▤" },
-      { label: "Cancellation & refunds", href: "/admin/cancellations", icon: "↩" },
-      { label: "Support desk", href: "/admin/support", icon: "◉" },
-      { label: "Notifications", href: "/admin/notifications", icon: "♧" },
-    ] },
-    { label: "ADMINISTRATION", items: [
-      { label: "Staff & permissions", href: "/admin/staff", icon: "♙" },
-      { label: "Audit logs", href: "/admin/audit-logs", icon: "≡" },
-      { label: "Platform settings", href: "/admin/settings", icon: "⚙" },
-    ] },
-  ];
-
-  return <main className="admin-console admin-console-v2">
-    <aside className="admin-sidebar">
-      <Link href="/admin/control-center" className="admin-brand"><span className="admin-brand-mark">F</span><span>FIXMY<strong>STAY</strong><small>SUPER ADMIN</small></span></Link>
-      <nav aria-label="Admin navigation" className="admin-side-nav">
-        {navGroups.map(group => <section key={group.label}><div className="admin-nav-label">{group.label}</div>{group.items.map(item => <Link key={item.label} className={"admin-nav" + (item.label === "Dashboard" ? " active" : "")} href={item.href}><span>{item.icon}</span>{item.label}{item.label === "Bookings" && metrics.booking_count ? <i>{metrics.booking_count}</i> : null}</Link>)}</section>)}
-      </nav>
-      <div className="admin-sidebar-bottom"><span className="admin-online-dot" /> Supabase connected<small>Restricted Super Admin workspace</small></div>
-    </aside>
-    <section className="admin-main">
-      <header className="admin-topbar admin-topbar-v2">
-        <form action="/admin/bookings" method="get" className="admin-global-search"><span>⌕</span><input name="q" aria-label="Search bookings and guests" placeholder="Search bookings, guests or mobile…" /><kbd>Enter</kbd></form>
-        <div className="admin-top-actions"><Link className="admin-top-icon" href="/admin/notifications" aria-label="Notifications">♧</Link><span className="admin-date-chip">Today · {now.toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span><Link className="admin-top-action" href="/admin/bookings">View bookings</Link><div className="admin-user"><span>SA</span><div><strong>Super Admin</strong><small>Platform administrator</small></div></div><form action={signOut}><button className="admin-logout">Sign out</button></form></div>
-      </header>
+  return <AdminWorkspaceShell active="/admin/control-center">
       <div className="admin-page admin-page-v2">
         <div className="admin-page-heading"><div><p>FIXMYSTAY · PLATFORM OPERATIONS</p><h1>Admin Dashboard</h1><span>Live overview of properties, bookings, rooms and platform operations.</span></div><Link className="admin-primary-link" href="/admin/hotels">Manage properties ↗</Link></div>
         {errors.length > 0 && <div className="admin-alert">Some live data could not be loaded. Figures may be incomplete. {errors.map(e => e?.message).join(" · ")}</div>}
@@ -172,6 +131,5 @@ export default async function SuperadminControlCenter() {
         </section>
         <div className="admin-footer-note">Live Supabase records only. No fabricated bookings, revenue, occupancy or housekeeping tasks.</div>
       </div>
-    </section>
-  </main>;
+  </AdminWorkspaceShell>;
 }
