@@ -197,3 +197,10 @@ test("a hotel cannot have overlapping payout periods that could double-settle bo
   assert.match(payoutPeriodGuard, /extensions\.gist_uuid_ops with =/i);
   assert.match(payoutPeriodGuard, /Overlapping hotel payout periods exist/i);
 });
+
+
+test("RazorpayX webhook rejects missing beneficiary identity even when payout amount and currency match", () => {
+  assert.match(payoutWebhookIdentity, /v_fund_account_id is null or v_op\.fund_account_id is null/i);
+  assert.match(payoutWebhookIdentity, /Provider fund account is missing or does not match transfer snapshot/i);
+  assert.match(payoutWebhookIdentity, /return query select 'fund_account_mismatch'/i);
+});
