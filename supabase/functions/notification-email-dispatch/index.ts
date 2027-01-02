@@ -41,8 +41,9 @@ Deno.serve(async (req: Request) => {
       sent++;
     } catch (err) {
       const message = err instanceof Error ? err.message : "Email delivery failed";
-      const terminal = job.attempts + 1 >= 5;
-      await fetch(`${url}/rest/v1/notification_email_outbox?id=eq.${job.id}`, { method: "PATCH", headers, body: JSON.stringify({ status: terminal ? "failed" : "queued", last_error: message.slice(0, 500), next_attempt_at: new Date(Date.now() + Math.min(60, 2 ** (job.attempts + 1)) * 60000).toISOString(), updated_at: new Date().toISOString() }) });
+      // The claim RPC already increments attempts before returning each job.
+      const terminal = job.attempts >= 5;
+      await fetch(`${url}/rest/v1/notification_email_outbox?id=eq.${job.id}`, { method: "PATCH", headers, body: JSON.stringify({ status: terminal ? "failed" : "queued", last_error: message.slice(0, 500), next_attempt_at: new Date(Date.now() + Math.min(60, 2 ** Math.max(0, job.attempts - 1)) * 60000).toISOString(), updated_at: new Date().toISOString() }) });
       failed++;
     }
   }
