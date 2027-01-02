@@ -47,15 +47,23 @@ test("two signed concurrent captures for one booking produce one confirmation an
     Authorization: `Bearer ${process.env.SUPABASE_SERVICE_ROLE_KEY}`,
   };
   const beforeResponse = await fetch(
-    `${base}/rest/v1/payment_attempts?booking_id=eq.${encodeURIComponent(bookingId)}&provider_order_id=in.(${encodeURIComponent(orderA)},${encodeURIComponent(orderB)})&select=id,booking_id,provider_order_id,provider_payment_id,amount_paise,status`,
+    `${base}/rest/v1/payment_attempts?booking_id=eq.${encodeURIComponent(bookingId)}&provider_order_id=in.(${encodeURIComponent(orderA)},${encodeURIComponent(orderB)})&select=id,booking_id,provider_order_id,provider_payment_id,amount_paise,currency,status`,
     { headers, signal: AbortSignal.timeout(15000) },
   );
   assert.equal(beforeResponse.status, 200, "could not inspect staging payment attempts");
   const before = await beforeResponse.json();
   assert.equal(before.length, 2, "fixture must contain exactly two payment attempts for this booking");
-  assert.ok(before.every((row) => row.booking_id === bookingId && Number(row.amount_paise) === amount));
+  assert.ok(before.every((row) => row.booking_id === bookingId && Number(row.amount_paise) === amount && row.currency === "INR"));
   assert.ok(before.every((row) => row.provider_payment_id === null), "fixture attempts must not already be linked to a payment");
   assert.deepEqual(new Set(before.map((row) => row.provider_order_id)), new Set([orderA, orderB]));
+  const bookingBeforeResponse = await fetch(
+    `${base}/rest/v1/bookings?id=eq.${encodeURIComponent(bookingId)}&select=id,status`,
+    { headers, signal: AbortSignal.timeout(15000) },
+  );
+  assert.equal(bookingBeforeResponse.status, 200);
+  const bookingBefore = await bookingBeforeResponse.json();
+  assert.equal(bookingBefore.length, 1);
+  assert.equal(bookingBefore[0].status, "hold", "race fixture booking must still be an active hold");
 
   const sendCapture = async (orderId, paymentId) => {
     const raw = JSON.stringify({
@@ -90,6 +98,8 @@ test("two signed concurrent captures for one booking produce one confirmation an
   assert.equal(after.length, 2);
   assert.equal(after.filter((row) => row.status === "captured").length, 1, "exactly one payment attempt must capture");
   assert.equal(after.filter((row) => row.status === "refund_required").length, 1, "the competing capture must require refund reconciliation");
+  assert.equal(after.find((row) => row.provider_order_id === orderA)?.provider_payment_id, paymentA);
+  assert.equal(after.find((row) => row.provider_order_id === orderB)?.provider_payment_id, paymentB);
   assert.ok(after.every((row) => row.provider_payment_id), "both captured provider payments must be recorded");
 
   const bookingResponse = await fetch(
