@@ -139,11 +139,11 @@ begin
   return query select 'currency_mismatch'::text,v_op.id,v_status;
   return;
  end if;
- if v_fund_account_id is not null and v_op.fund_account_id is not null
-    and v_fund_account_id<>v_op.fund_account_id then
+ if v_fund_account_id is null or v_op.fund_account_id is null
+    or v_fund_account_id<>v_op.fund_account_id then
   update public.razorpayx_payout_webhook_events
   set processing_status='rejected',operation_id=v_op.id,
-   error_message='Provider fund account does not match transfer snapshot',processed_at=now()
+   error_message='Provider fund account is missing or does not match transfer snapshot',processed_at=now()
   where event_id=p_event_id;
   return query select 'fund_account_mismatch'::text,v_op.id,v_status;
   return;
