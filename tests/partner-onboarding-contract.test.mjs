@@ -230,3 +230,18 @@ test("KYC queues generate short-lived signed links only for latest document vers
   assert.match(adminKycPage, /createSignedUrl\(row\.storage_path, 300\)/);
   assert.match(page, /createSignedUrl\(d\.storage_path,300\)/);
 });
+
+
+test("admin KYC review validates canonical document UUIDs and bounds reviewer notes", () => {
+  assert.match(adminAction, /const isUuid = \/\^\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[1-8\]\[0-9a-f\]\{3\}-\[89ab\]\[0-9a-f\]\{3\}-\[0-9a-f\]\{12\}\$\/i\.test\(id\)/);
+  assert.match(adminAction, /\.trim\(\)\.slice\(0, 500\)/);
+  assert.match(adminAction, /status === "rejected" && note.length < 5/);
+  assert.match(adminAction, /rpc\("admin_review_hotel_kyc_document"/);
+});
+
+
+test("admin payout-bank review rejects non-canonical UUIDs and caps reviewer notes", () => {
+  assert.match(adminAction, /const isUuid = \/\^\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[1-8\]\[0-9a-f\]\{3\}-\[89ab\]\[0-9a-f\]\{3\}-\[0-9a-f\]\{12\}\$\/i\.test\(id\)/);
+  assert.match(adminAction, /const note = String\(formData\.get\("review_note"\) \?\? ""\)\.trim\(\)\.slice\(0,500\)/);
+  assert.match(adminAction, /rpc\("admin_review_payout_bank_profile"/);
+});
