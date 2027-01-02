@@ -157,3 +157,9 @@ test("RazorpayX webhook retains event idempotency and ignores stale state regres
   assert.match(payoutWebhookIdentity, /v_op\.status='processed'/i);
   assert.match(payoutWebhookIdentity, /'stale_ignored'/i);
 });
+
+test("numeric Razorpay webhook amount is normalized before strict database comparison", () => {
+  assert.match(payoutWebhookEdge, /typeof entity\.amount === "number"/);
+  assert.match(payoutWebhookEdge, /Number\.isSafeInteger\(entity\.amount\)/);
+  assert.match(payoutWebhookEdge, /safeEntity\.amount = String\(entity\.amount\)/);
+});
