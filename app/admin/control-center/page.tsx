@@ -104,7 +104,7 @@ export default async function SuperadminControlCenter() {
           <div className="admin-surface admin-recent-panel">
             <div className="admin-surface-head"><div><p>BOOKING ACTIVITY</p><h2>Recent bookings</h2></div><Link href="/admin/bookings">View all ↗</Link></div>
             <div className="admin-table-wrap"><table className="admin-booking-table"><thead><tr><th>Booking / Guest</th><th>Property</th><th>Stay dates</th><th>Status</th><th>Amount</th></tr></thead><tbody>
-              {bookings.map(b => <tr key={b.id}><td><Link href={"/admin/bookings/" + b.id}>{b.booking_code}</Link><small>{b.guest_name}</small></td><td>{hotelName(b.hotel_id)}</td><td>{shortDate(b.check_in)} – {shortDate(b.check_out)}</td><td><span className={"booking-status booking-" + b.status}>{b.status.replace(/_/g, " ")}</span></td><td>{money(Number(b.total_amount_paise))}</td></tr>)}
+              {bookings.map(b => <tr key={b.id}><td><Link href={"/admin/bookings/" + b.id}>{b.booking_code}</Link><small><span data-admin-pii>{b.guest_name}</span></small></td><td>{hotelName(b.hotel_id)}</td><td>{shortDate(b.check_in)} – {shortDate(b.check_out)}</td><td><span className={"booking-status booking-" + b.status}>{b.status.replace(/_/g, " ")}</span></td><td>{money(Number(b.total_amount_paise))}</td></tr>)}
               {!bookings.length && <tr><td colSpan={5} className="admin-table-empty">No bookings recorded yet. New customer bookings will appear here.</td></tr>}
             </tbody></table></div>
           </div>
@@ -116,7 +116,7 @@ export default async function SuperadminControlCenter() {
             </div>
             <div className="admin-surface">
               <div className="admin-surface-head"><div><p>ARRIVALS</p><h2>Upcoming arrivals today</h2></div><Link href="/admin/bookings">Bookings ↗</Link></div>
-              {arrivals.map(a => <div className="admin-arrival-row" key={a.id}><div><strong>{a.guest_name}</strong><small>{a.booking_code} · {hotelName(a.hotel_id)}</small></div><span>{new Date(a.check_in).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>)}
+              {arrivals.map(a => <div className="admin-arrival-row" key={a.id}><div><strong><span data-admin-pii>{a.guest_name}</span></strong><small>{a.booking_code} · {hotelName(a.hotel_id)}</small></div><span>{new Date(a.check_in).toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}</span></div>)}
               {!arrivals.length && <p className="admin-empty">No confirmed arrivals scheduled today.</p>}
             </div>
             <div className="admin-surface">
