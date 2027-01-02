@@ -163,3 +163,25 @@ test("numeric Razorpay webhook amount is normalized before strict database compa
   assert.match(payoutWebhookEdge, /Number\.isSafeInteger\(entity\.amount\)/);
   assert.match(payoutWebhookEdge, /safeEntity\.amount = String\(entity\.amount\)/);
 });
+
+const refundRecoveryReassign = await readFile(
+  new URL("supabase/migrations/20270104150000_reassign_refund_recovery_without_mutating_failed_payout.sql", root),
+  "utf8",
+);
+
+test("refund recovery reassignment leaves the failed payout's immutable snapshot untouched", () => {
+  assert.match(refundRecoveryReassign, /v_old\.status<>'failed'/i);
+  assert.match(refundRecoveryReassign, /v_new\.status<>'draft'/i);
+  assert.match(refundRecoveryReassign, /set adjustment_paise=adjustment_paise-v_adjustment\.refund_amount_paise/i);
+  assert.doesNotMatch(refundRecoveryReassign, /set adjustment_paise=adjustment_paise\+v_adjustment\.refund_amount_paise/i);
+  assert.match(refundRecoveryReassign, /old_failed_payout_unchanged',true/i);
+  assert.match(refundRecoveryReassign, /Only an attached, uncollected recovery can be reassigned/i);
+});
+
+test("refund recovery reassignment remains Super Admin-only and serializes adjustment and payouts", () => {
+  assert.match(refundRecoveryReassign, /role='super_admin' and ur\.hotel_id is null/i);
+  assert.match(refundRecoveryReassign, /where id=p_adjustment_id for update/i);
+  assert.match(refundRecoveryReassign, /where id=v_adjustment\.target_payout_id for update/i);
+  assert.match(refundRecoveryReassign, /where id=p_new_target_payout_id for update/i);
+  assert.match(refundRecoveryReassign, /grant execute on function public\.admin_reassign_failed_refund_recovery\(uuid,uuid\) to authenticated/i);
+});
