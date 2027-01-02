@@ -47,3 +47,19 @@ test("support agents cannot directly create tickets for arbitrary customer ident
   assert.match(verifiedCreationMigration, /dedicated\s+audited RPC/i);
   assert.match(verifiedCreationMigration, /Customer self-service and Super Admin ticket creation remain available/);
 });
+
+const customerWorkflowGuardMigration = await readFile(new URL("../supabase/migrations/20270104200000_guard_customer_ticket_workflow_fields.sql", import.meta.url), "utf8");
+
+test("customer-created tickets cannot set staff-only workflow fields", () => {
+  assert.match(customerWorkflowGuardMigration, /new\.status is distinct from 'open'/);
+  assert.match(customerWorkflowGuardMigration, /new\.priority is distinct from 'normal'/);
+  assert.match(customerWorkflowGuardMigration, /new\.assigned_to is not null/);
+  assert.match(customerWorkflowGuardMigration, /new\.resolution_note is not null/);
+  assert.match(customerWorkflowGuardMigration, /new\.resolved_at is not null/);
+});
+
+test("ticket assignment must target a global support agent", () => {
+  assert.match(customerWorkflowGuardMigration, /ur\.role::text = 'support_agent'/);
+  assert.match(customerWorkflowGuardMigration, /ur\.hotel_id is null/);
+  assert.match(customerWorkflowGuardMigration, /Assigned user must be a global support agent/);
+});
