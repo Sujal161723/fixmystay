@@ -91,3 +91,23 @@ Schema prerequisite check: production has `hotel_payout_transfer_operations.amou
 ### Release implication
 
 These are confirmed function-definition differences, not merely filename mismatches. The live production database still contains the older behaviors above. They should be treated as high-priority finance/payment integrity drift. Do not apply these migrations directly to production until migration history reconciliation, staging replay, regression tests, and explicit release approval are complete. No production data or schema was changed during this inspection.
+
+
+## Legacy refund webhook overload privilege review (read-only)
+
+A direct production catalog and privilege check confirmed that both overloads still exist:
+
+- Legacy 3-argument overload: `webhook_mark_razorpay_refund_processed(text,text,bigint)`
+  - SECURITY DEFINER, owned by `postgres`.
+  - EXECUTE is not granted to `anon`, `authenticated`, or `service_role`.
+  - No catalog dependency rows were found for this overload in the inspected relation dependency query.
+- Current 4-argument overload: `webhook_mark_razorpay_refund_processed(text,text,bigint,text)`
+  - SECURITY DEFINER, owned by `postgres`.
+  - EXECUTE is granted to `service_role` only among the three checked application roles.
+  - The current Razorpay Edge Function calls the 4-argument overload and supplies a provider event ID.
+
+### Decision
+
+The legacy 3-argument overload is currently not executable by the three application roles checked. This is not evidence that it should be dropped: dependency inspection did not cover every possible dynamic SQL, external client, or operational caller. Keep it unchanged for now. Before any cleanup, search all deployed Edge Functions, scheduled jobs, database routines, and operational scripts for 3-argument calls, then remove only with explicit migration and rollback review.
+
+The 4-argument overload remains the active service-role path and is covered by the duplicate-refund identity hardening migration. No production privileges, functions, or data were changed during this review.
