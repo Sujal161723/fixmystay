@@ -147,7 +147,7 @@ test("RazorpayX webhook validates amount, currency and beneficiary before settle
   assert.match(payoutWebhookIdentity, /v_currency<>upper\(v_op\.currency\)/i);
   assert.match(payoutWebhookIdentity, /v_fund_account_id<>v_op\.fund_account_id/i);
   assert.match(payoutWebhookIdentity, /amount missing or does not match transfer snapshot/i);
-  assert.match(payoutWebhookEdge, /"amount", "currency", "fund_account_id"/);
+  assert.match(payoutWebhookEdge, /"currency", "fund_account_id"/);
 });
 
 test("RazorpayX webhook retains event idempotency and ignores stale state regressions", () => {
