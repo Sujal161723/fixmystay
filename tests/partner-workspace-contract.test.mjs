@@ -162,3 +162,17 @@ test("primary property photo selection is atomic, owner-scoped and audited", asy
  assert.match(migration,/partner_primary_hotel_photo_changed/);
  assert.match(migration,/revoke all on function public\.partner_set_primary_hotel_photo\(uuid\) from public, anon/);
 });
+
+
+test("partner owner context fails closed on query errors and ambiguous assignments", async () => {
+ const action = await readFile(new URL("../app/actions/partner-property.ts", import.meta.url), "utf8");
+ assert.match(action,/error: ownedError/);
+ assert.match(action,/if \(ownedError\) redirect/);
+ assert.match(action,/owned\?\.length \?\? 0\) > 1/);
+ assert.match(action,/error: rolesError/);
+ assert.match(action,/if \(rolesError\) redirect/);
+ assert.match(action,/roles\?\.length \?\? 0\) > 1/);
+ assert.match(action,/owner_user_id", userId\)/);
+ assert.match(action,/error: hotelError/);
+ assert.match(action,/if \(hotelError\) redirect/);
+});
