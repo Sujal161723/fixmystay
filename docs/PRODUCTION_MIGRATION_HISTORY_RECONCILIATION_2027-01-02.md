@@ -47,9 +47,12 @@ The Supabase issue scan currently reports:
 - Leaked-password protection disabled. This is a dashboard-level Auth setting and remains a manual security task.
 - Multiple permissive RLS policy warnings. Review for redundant policy evaluation; do not bulk-delete policies because multiple policies can encode separate customer, partner, support, and Super Admin access paths.
 
-## CI
+## CI and regression-test repair
 
-- CI #976 was still running at the time of this report: https://github.com/Sujal161723/fixmystay/actions/runs/53275640302
+- CI #976 failed in portal smoke tests because two contract tests still referenced the old filenames of migrations that had been renamed to resolve duplicate versions. The production build and earlier validation stages passed; the failing tests could not read the renamed migration files.
+- Updated the stale references in `tests/cancellation-refund-workflow-contract.test.mjs` and `tests/finance-document-contract.test.mjs`.
+- Added a regression check to `tests/migration-order-contract.test.mjs` that scans test files and fails when a referenced migration filename does not exist.
+- CI #977 was in progress and CI #980 was pending at the time of this update. Check the latest run before treating the repair as passed.
 - Earlier CI #972, #971, #970, #969 and #968 passed.
 
 ## Safety
