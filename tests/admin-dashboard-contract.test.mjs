@@ -12,7 +12,8 @@ test("super admin dashboard includes the requested hotel operations modules", ()
 });
 
 test("dashboard uses live Supabase records for bookings, room status and arrivals", () => {
-  assert.match(page, /from\("rooms"\)/);
+  assert.match(page, /rpc\("admin_dashboard_metrics"/);
+  assert.match(page, /room_total/);
   assert.match(page, /from\("bookings"\)/);
   assert.match(page, /operational_status/);
   assert.match(page, /check_in/);
