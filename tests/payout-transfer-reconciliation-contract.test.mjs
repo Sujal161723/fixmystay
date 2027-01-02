@@ -72,3 +72,15 @@ test("failed payout retry requires explicit Super Admin action and creates a fre
   assert.match(edge, /body\.retry_failed\s*===\s*true/);
   assert.match(edge, /admin_retry_hotel_payout_transfer/);
 });
+
+const reversalRecovery = await readFile(
+  new URL("supabase/migrations/20270104110000_reopen_refund_recovery_after_payout_reversal.sql", root),
+  "utf8",
+);
+
+test("a reversed paid payout reopens its refund recovery for reassignment", () => {
+  assert.match(reversalRecovery, /new\.status='paid'[\s\S]*?set status='collected'/i);
+  assert.match(reversalRecovery, /old\.status='paid' and new\.status='failed'[\s\S]*?set status='attached'/i);
+  assert.match(reversalRecovery, /where target_payout_id=new\.id and status='collected'/i);
+  assert.match(reversalRecovery, /where target_payout_id=new\.id and status='attached'/i);
+});
