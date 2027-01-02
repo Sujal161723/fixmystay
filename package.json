@@ -9,6 +9,7 @@
     "lint": "eslint .",
     "test:smoke": "node --test tests/public-portals.test.mjs tests/public-search-contract.test.mjs tests/partner-onboarding-contract.test.mjs tests/admin-inventory-contract.test.mjs tests/admin-auth-contract.test.mjs tests/admin-dashboard-contract.test.mjs tests/admin-workspace-contract.test.mjs tests/partner-workspace-contract.test.mjs tests/booking-lifecycle-contract.test.mjs tests/public-truncate-privileges.test.mjs tests/finance-document-contract.test.mjs tests/support-ticket-message-contract.test.mjs tests/admin-content-settings-contract.test.mjs tests/customer-partner-workflow-contract.test.mjs tests/cancellation-refund-workflow-contract.test.mjs tests/refund-webhook-overload-contract.test.mjs tests/payout-transfer-reconciliation-contract.test.mjs tests/realtime-portal-contract.test.mjs tests/razorpay-order-claim-recovery-contract.test.mjs",
     "test:razorpay-concurrency": "node --test tests/razorpay-concurrency.integration.mjs",
+    "test:payment-capture-race": "node --test tests/payment-capture-race.integration.mjs",
     "test:booking-concurrency": "node --test tests/booking-hold-concurrency.integration.mjs",
     "test:staging-guard": "node --test tests/staging-target-guard.test.mjs"
   },
