@@ -60,3 +60,18 @@ test("admin cancellation refund actions require Super Admin and surface provider
   assert.match(finance, /razorpay-payments\/reconcile-refund/);
   assert.match(finance, /data\?\.error/);
 });
+
+const refundFailureGuard = await readFile(
+  new URL("supabase/migrations/20270102150000_guard_stale_failed_refund_webhooks.sql", root),
+  "utf8",
+);
+
+test("stale failed-refund webhooks cannot overwrite a newer or completed refund", () => {
+  assert.match(refundFailureGuard, /provider_refund_id is not null and v_operation\.provider_refund_id <> p_refund_id/i);
+  assert.match(refundFailureGuard, /status in \('processed','partial_manual_review'\)/i);
+  assert.match(refundFailureGuard, /return 'stale_failed_event_ignored'/i);
+  assert.match(refundFailureGuard, /on conflict\(provider_event_id\) do nothing/i);
+  assert.match(refundFailureGuard, /order by created_at desc limit 1 for update/i);
+  assert.match(refundFailureGuard, /status = 'failed'/i);
+  assert.doesNotMatch(refundFailureGuard, /update public\.payment_attempts[\s\S]*?status\s*=\s*'refunded'/i);
+});
