@@ -73,7 +73,7 @@ export async function createRoomCategory(formData: FormData) {
 export async function createPhysicalRoom(formData: FormData) {
   const categoryId = field(formData, "room_category_id");
   const roomCode = field(formData, "room_code");
-  if (!categoryId || roomCode.length < 1 || roomCode.length > 24) redirect("/partner/dashboard?error=Enter%20a%20valid%20room%20number");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(categoryId) || roomCode.length < 1 || roomCode.length > 24) redirect("/partner/dashboard?error=Enter%20a%20valid%20room%20number");
   const { supabase, hotelId } = await getApprovedHotel();
   const { error } = await supabase.rpc("partner_create_inventory_item", {
     p_operation: "create_room", p_hotel_id: hotelId,
@@ -88,7 +88,7 @@ export async function createRatePlan(formData: FormData) {
   const label = field(formData, "label");
   const durationHours = Number(field(formData, "duration_hours"));
   const priceRupees = Number(field(formData, "price_rupees"));
-  if (!categoryId || label.length < 2 || !Number.isInteger(durationHours) || durationHours < 1 || durationHours > 72 || !Number.isFinite(priceRupees) || priceRupees <= 0 || priceRupees > 1000000) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(categoryId) || label.length < 2 || !Number.isInteger(durationHours) || durationHours < 1 || durationHours > 72 || !Number.isFinite(priceRupees) || priceRupees <= 0 || priceRupees > 1000000) {
     redirect("/partner/dashboard?error=Enter%20valid%20rate%20details");
   }
   const { supabase, hotelId } = await getApprovedHotel();
@@ -105,7 +105,7 @@ export async function updateRoomOperationalStatus(formData: FormData) {
   const roomId = field(formData, "room_id");
   const nextStatus = field(formData, "operational_status");
   const allowed = ["cleaning", "inspection", "ready", "maintenance"];
-  if (!roomId || !allowed.includes(nextStatus)) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(roomId) || !allowed.includes(nextStatus)) {
     redirect("/partner/dashboard?error=Invalid%20room%20status%20request");
   }
 
@@ -126,7 +126,7 @@ export async function updateRoomOperationalStatus(formData: FormData) {
 export async function reassignBookingRoom(formData: FormData) {
   const bookingId = field(formData, "booking_id");
   const targetRoomId = field(formData, "room_id");
-  if (!bookingId || !targetRoomId) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingId) || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(targetRoomId)) {
     redirect("/partner/dashboard?error=Select%20a%20booking%20and%20room");
   }
 
@@ -147,7 +147,7 @@ export async function reassignBookingRoom(formData: FormData) {
 export async function checkInBooking(formData: FormData) {
   const bookingId = field(formData, "booking_id");
   const identityVerified = field(formData, "identity_verified") === "yes";
-  if (!bookingId || !identityVerified) {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingId) || !identityVerified) {
     redirect("/partner/dashboard?error=Confirm%20guest%20identity%20verification%20before%20check-in");
   }
   const supabase = await createClient();
@@ -164,7 +164,7 @@ export async function checkInBooking(formData: FormData) {
 export async function checkOutBooking(formData: FormData) {
   const bookingId = field(formData, "booking_id");
   const note = field(formData, "checkout_note");
-  if (!bookingId) redirect("/partner/dashboard?error=Booking%20not%20found");
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(bookingId)) redirect("/partner/dashboard?error=Booking%20not%20found");
   const supabase = await createClient();
   const { data: claims, error: authError } = await supabase.auth.getClaims();
   if (authError || !claims?.claims?.sub) redirect("/partner/login");
