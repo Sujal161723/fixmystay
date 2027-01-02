@@ -28,7 +28,8 @@ begin
  if not found then raise exception 'Unknown Razorpay payment for refund'; end if;
 
  select * into v_operation from public.refund_operations
- where payment_attempt_id=v_attempt.id for update;
+ where payment_attempt_id=v_attempt.id
+ order by created_at desc limit 1 for update;
  if not found then raise exception 'No approved refund operation exists for this payment'; end if;
 
  if v_attempt.status not in ('refund_required','refunded') then
@@ -36,6 +37,27 @@ begin
  end if;
  if p_refund_amount_paise>v_attempt.amount_paise then
   raise exception 'Refund amount exceeds captured payment amount';
+ end if;
+
+ -- A retry archives the prior provider refund ID. Late processed events for that
+ -- archived attempt must not be attached to the currently active retry.
+ if exists (
+  select 1 from public.refund_operation_attempt_history h
+  where h.refund_operation_id=v_operation.id
+    and h.provider_refund_id=p_refund_id
+ ) then
+  insert into public.razorpay_webhook_events(provider_event_id,event_type)
+  values(p_event_id,'refund.processed')
+  on conflict(provider_event_id) do nothing;
+  return 'stale_historical_refund_event';
+ end if;
+
+ -- A different active provider refund ID belongs to another attempt.
+ if v_operation.provider_refund_id is not null and v_operation.provider_refund_id<>p_refund_id then
+  insert into public.razorpay_webhook_events(provider_event_id,event_type)
+  values(p_event_id,'refund.processed')
+  on conflict(provider_event_id) do nothing;
+  return 'stale_historical_refund_event';
  end if;
 
  insert into public.razorpay_webhook_events(provider_event_id,event_type)
