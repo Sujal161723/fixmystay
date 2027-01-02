@@ -212,3 +212,13 @@ test("partner and admin KYC queues cap signed-link generation to recent uploads"
   assert.match(adminKycPage, /\.limit\(100\)/);
   assert.match(adminKycPage, /up to 100 recent uploads/i);
 });
+
+
+test("KYC uploads validate file signatures instead of trusting browser MIME alone", () => {
+  assert.match(action, /file\.slice\(0,12\)\.arrayBuffer\(\)/);
+  assert.match(action, /file\.type==="application\/pdf"&&starts\(\[0x25,0x50,0x44,0x46,0x2d\]\)/);
+  assert.match(action, /file\.type==="image\/jpeg"&&starts\(\[0xff,0xd8,0xff\]\)/);
+  assert.match(action, /file\.type==="image\/png"&&starts\(\[0x89,0x50,0x4e,0x47/);
+  assert.match(action, /file\.type==="image\/webp"&&starts\(\[0x52,0x49,0x46,0x46\]\)/);
+  assert.match(action, /File%20content%20does%20not%20match/);
+});
