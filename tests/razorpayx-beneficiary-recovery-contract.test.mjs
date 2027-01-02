@@ -16,6 +16,13 @@ test("only explicit provider rejection marks beneficiary creation failed", () =>
   assert.match(source, /beneficiary_status: "failed"/);
 });
 
+test("provider 5xx and malformed responses are treated as uncertain, not retryable rejection", () => {
+  assert.match(source, /contactResponse\.status >= 400 && contactResponse\.status < 500/);
+  assert.match(source, /fundResponse\.status >= 400 && fundResponse\.status < 500/);
+  assert.match(source, /RAZORPAYX_CONTACT_RESULT_UNCERTAIN/);
+  assert.match(source, /RAZORPAYX_FUND_ACCOUNT_RESULT_UNCERTAIN/);
+});
+
 test("uncertain provider or local persistence outcomes remain locked for reconciliation", () => {
   assert.match(source, /beneficiary_last_error_code: "RECONCILIATION_REQUIRED"/);
   assert.match(source, /\.eq\("beneficiary_status", "creating"\)/);
