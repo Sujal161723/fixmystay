@@ -100,6 +100,10 @@ test("duplicate Razorpay refund IDs must match the original refund amount and pa
   assert.match(duplicateRefundIdentity, /v_existing_amount<>p_refund_amount_paise/i);
   assert.match(duplicateRefundIdentity, /v_existing_operation_id<>v_operation\.id/i);
   assert.match(duplicateRefundIdentity, /v_existing_attempt_id<>v_attempt\.id/i);
+  assert.match(duplicateRefundIdentity, /order by created_at desc limit 1 for update/i);
+  assert.match(duplicateRefundIdentity, /refund_operation_attempt_history h[\\s\\S]*?h\.provider_refund_id=p_refund_id/i);
+  assert.match(duplicateRefundIdentity, /return 'stale_historical_refund_event'/i);
+  assert.match(duplicateRefundIdentity, /v_operation\.provider_refund_id is not null and v_operation\.provider_refund_id<>p_refund_id/i);
   assert.match(duplicateRefundIdentity, /already linked to a different amount or payment operation/i);
   assert.match(duplicateRefundIdentity, /grant execute on function public\.webhook_mark_razorpay_refund_processed\(text,text,bigint,text\) to service_role/i);
 });
