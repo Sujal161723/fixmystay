@@ -275,3 +275,4 @@
  .admin-reference-shell .admin-date-chip{margin-left:auto}
  .admin-reference-shell .admin-spec-banner{padding:8px 14px}
 }
+\n\n/* Admin PII privacy mode: masks marked personal data by default. */\n.admin-reference-shell [data-admin-pii]{transition:filter .15s ease,opacity .15s ease}\n.admin-reference-shell.admin-pii-masked [data-admin-pii]{filter:blur(5px);user-select:none}\n.admin-reference-shell.admin-pii-masked [data-admin-pii]:hover{filter:blur(5px)}\n
