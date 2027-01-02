@@ -6,7 +6,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { signOut } from "@/app/actions/auth";
 
 const groups = [
-  { title: "WORKSPACE", links: [{ label: "Dashboard", href: "/admin/control-center", icon: "▦" }] },
+  { title: "WORKSPACE", links: [{ label: "Dashboard", href: "/admin/control-center", icon: "▦" }, { label: "Analytics & reports", href: "/admin/control-center#analytics", icon: "▥" }] },
   { title: "OPERATIONS", links: [
     { label: "Hotels & properties", href: "/admin/hotels", icon: "⌂" },
     { label: "Partner management", href: "/admin/partner-onboarding", icon: "◷" },
