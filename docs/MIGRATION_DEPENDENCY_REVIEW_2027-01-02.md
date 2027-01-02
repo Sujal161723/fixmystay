@@ -1,57 +1,67 @@
 # FixMyStay Migration Dependency Review — 2 January 2027
 
 ## Outcome
-The migration preflight has identified not only duplicate numeric versions but also concrete dependency-order violations. Do not run the current pending migration directory as-is against a fresh or staging database.
+The 12 duplicate migration version prefixes have been reconciled in GitHub, and two migration files were moved after prerequisites identified in the dependency review. Migration contents were preserved; only filenames/order changed.
 
-No migration files were renamed or edited in this review. No SQL was executed against production beyond read-only schema/history queries.
+**This is a repository-only repair. No production or staging SQL was executed.**
 
-## Confirmed ordering dependencies
+## Changes made
 
-### A. Partner tax reminder migration is ordered before its prerequisites
-File: `20270101130000_add_partner_tax_compliance_reminders.sql`
+### Unique migration versions
+The following duplicate-prefix files were moved to unique version prefixes:
 
-It:
-- Alters `public.user_notification_preferences` to add `partner_compliance_updates_enabled`.
-- Replaces `public.queue_notification_email()` and inserts into `public.notification_email_outbox`.
-- Creates reminder history and reminder RPCs.
+| Previous file prefix | New file prefix | Migration |
+|---|---|---|
+| 20270101110000 | 20270101110001 | admin_staff_assign_by_email |
+| 20270101113000 | 20270101113001 | support_ticket_messages |
+| 20270101120000 | 20270101120001 | admin_generate_hotel_payouts |
+| 20270101170000 | 20270101170001 | user_notification_preferences |
+| 20270101180000 | 20270101180001 | notification_campaign_delivery_tracking |
+| 20270101190000 | 20270101190001 | secure_customer_razorpay_order_verification |
+| 20270101200000 | 20270101200001 | revoke_legacy_razorpay_attach |
+| 20270101210000 | 20270101210001 | revoke_public_execute_from_trigger_functions |
+| 20270102130000 | 20270102130001 | fix_commission_invoice_tax_rounding |
+| 20270102150000 | 20270102150001 | guard_stale_failed_refund_webhooks |
 
-But those objects are introduced later by:
-- `20270101170000_user_notification_preferences.sql` — creates `user_notification_preferences`.
-- `20270101190000_notification_email_outbox.sql` — creates `notification_email_outbox`.
+Two additional files were moved to satisfy prerequisites:
+- `partner_onboarding_automation_and_status_notifications` → `20270101170002`, after notification preferences at `20270101170001`.
+- `add_partner_tax_compliance_reminders` → `20270101200002`, after notification preferences, email outbox, and category-gating migrations.
 
-**Required order:** notification preferences → email outbox → partner tax reminder extension. The current filename order is the reverse for the reminder migration.
+The original timestamps retained by their companion files are unchanged. All 167 migration files now have unique numeric version prefixes.
 
-### B. Partner onboarding status notification migration is ordered before its prerequisite
-File: `20270101140000_partner_onboarding_automation_and_status_notifications.sql`
+## Dependency order now encoded
+1. `20270101170000_room_level_availability_and_maintenance_blocks.sql`
+2. `20270101170001_user_notification_preferences.sql`
+3. `20270101170002_partner_onboarding_automation_and_status_notifications.sql`
+4. `20270101190000_notification_email_outbox.sql`
+5. `20270101200000_gate_email_queue_by_notification_category.sql`
+6. `20270101200001_revoke_legacy_razorpay_attach.sql`
+7. `20270101200002_add_partner_tax_compliance_reminders.sql`
+8. `20270101210001_revoke_public_execute_from_trigger_functions.sql`
 
-Its `notify_partner_onboarding_status_change()` trigger function queries `public.user_notification_preferences` and writes to `public.user_notifications`. The preferences table is created by `20270101170000_user_notification_preferences.sql`, which currently sorts later.
+The tax reminder migration is deliberately last among the email queue definitions because it restores the dedicated `partner_tax_compliance` preference branch after the generic email category gate replaces the same trigger function.
 
-**Required order:** create notification preferences before installing this status-notification trigger function (and ensure user_notifications already exists).
+## Regression protection
+Added `tests/migration-order-contract.test.mjs` and wired it into CI. It checks:
+- no duplicate migration version prefixes;
+- preferences before partner onboarding status triggers;
+- email outbox and category gate before tax reminders;
+- trigger-function revocations after trigger functions exist;
+- partner tax compliance email preference remains explicit in the final reminder migration.
 
-### C. Email category gating depends on the email outbox
-File: `20270101200000_gate_email_queue_by_notification_category.sql`
-
-It replaces `queue_notification_email()` and inserts into `notification_email_outbox`; it must run after `20270101190000_notification_email_outbox.sql`. The current lexical order satisfies this dependency, but any renumbering must preserve it.
-
-### D. Trigger-function privilege hardening depends on trigger functions existing
-File: `20270101210000_revoke_public_execute_from_trigger_functions.sql`
-
-It revokes privileges from several trigger functions, including functions created in earlier room-inventory, partner onboarding and payout-recovery migrations. It must run after all named functions exist. Preserve this ordering when resolving duplicate versions.
-
-## Duplicate version collisions
-The 12 duplicate numeric prefixes documented in `docs/MIGRATION_PREFLIGHT_BLOCKERS_2027-01-02.md` remain unresolved. The two files sharing a prefix are separate migrations; Supabase cannot record both under the same migration version.
-
-## Safe repair strategy (not yet applied)
-1. Create a dependency graph for the complete pending migration set, including table, column, function, trigger, enum, extension, and policy prerequisites.
-2. Choose unique timestamp versions for the colliding files and move the two notification-dependent migrations after their prerequisites. Keep dependent later migrations after the functions/tables they modify.
-3. Validate the entire ordered set against a disposable staging project, not production.
-4. Check that every migration is idempotent where expected and that no function signature, trigger, or RLS policy is silently replaced or duplicated.
-5. Run all existing CI tests and add a migration-order regression test that asserts these prerequisites sort before dependent migrations.
-6. Only after a clean staging replay and explicit approval should production migration be considered.
-
-## Explicit caution
-Do not simply rename the reminder migration to a timestamp after the outbox and leave all other files untouched without checking the full graph. Its changes replace a shared trigger function, and later migrations may replace it again. The final order must preserve the intended last definition of each function.
+A read-only production inspection also confirmed the currently installed `queue_notification_email()` definition contains the dedicated partner-compliance preference branch and that the preference column exists.
 
 ## CI
-- #968 passed: https://github.com/Sujal161723/fixmystay/actions/runs/53274941166
-- #969 passed: https://github.com/Sujal161723/fixmystay/actions/runs/53274950103
+- CI #968 passed: https://github.com/Sujal161723/fixmystay/actions/runs/53274941166
+- CI #969 passed: https://github.com/Sujal161723/fixmystay/actions/runs/53274950103
+- CI #975 was triggered by the migration ordering repair and test addition: https://github.com/Sujal161723/fixmystay/actions/runs/53275603262
+
+## Still required
+- Complete CI #975.
+- Replay the complete migration set against a disposable/staging Supabase project whose starting schema matches the intended baseline.
+- Validate migration history and schema parity after replay.
+- Run booking, refund, payout, notification, KYC and finance regression tests in staging.
+- Obtain explicit approval before any production migration.
+
+## Safety
+No migration was applied to production. No Edge Function was deployed. No payment, refund, payout, or customer data was modified.
