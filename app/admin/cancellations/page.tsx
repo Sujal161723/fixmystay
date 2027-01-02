@@ -90,7 +90,7 @@ export default async function AdminCancellations({ searchParams }: { searchParam
               <div><strong>{op.booking_code} · {op.hotel_name}</strong><small>Payment: {op.provider_payment_id}</small><small>Refund: {op.provider_refund_id ?? "Not confirmed by provider"}</small><small>Request: {op.cancellation_status.replace(/_/g, " ")} · {op.cancellation_reason}</small></div>
               <div className="booking-ops"><span className="booking-status booking-hold">{op.status.replace(/_/g, " ")}</span><strong>{money(Number(op.amount_paise))}</strong>{op.status === "initiated" && !op.provider_refund_id && op.cancellation_status === "approved_pending_refund" && <form action={dispatchCancellationRefund}><input type="hidden" name="request_id" value={op.cancellation_request_id}/><button type="submit">Send refund to Razorpay</button></form>}
                 {op.status === "initiated" && op.provider_refund_id && <form action={reconcileCancellationRefund}><input type="hidden" name="refund_operation_id" value={op.id}/><button type="submit">Check Razorpay status</button></form>}
-                {op.status === "failed" && op.provider_refund_id && <form action={prepareFailedRefundRetry}><input type="hidden" name="refund_operation_id" value={op.id}/><button type="submit">Prepare safe retry</button></form>}</div>
+                {op.status === "failed" && op.provider_refund_id && op.cancellation_request_id && <form action={prepareFailedRefundRetry}><input type="hidden" name="refund_operation_id" value={op.id}/><button type="submit">Prepare safe retry</button></form>}</div>
             </article>
           )}
           {!operations?.length && !operationError && <p className="empty-note">No refund operations have been prepared.</p>}
