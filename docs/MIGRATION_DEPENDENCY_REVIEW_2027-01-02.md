@@ -234,3 +234,39 @@ The current repository's `supabase/functions/razorpay-payments/index.ts` contain
 - Review any database-owner scripts and historical retry jobs before considering removal of the legacy overload.
 
 No ACLs or function definitions were changed.
+
+
+## 2 January 2027 — Follow-up static review: processed refund retry regression
+
+A cross-migration review found that the later migration
+`20270104160000_bind_duplicate_refund_ids_to_original_payment.sql`
+replaced the four-argument `webhook_mark_razorpay_refund_processed` function
+but did not carry forward two stale-retry protections added by
+`20270102160000_ignore_late_webhooks_from_retried_refunds.sql`:
+
+- It did not check `refund_operation_attempt_history` for a provider refund ID
+  belonging to an archived retry attempt.
+- It did not reject a provider refund ID that differs from the active operation's
+  already-set provider refund ID.
+- It selected the refund operation without ordering by `created_at`, unlike the
+  preceding migration's latest-operation selection.
+
+This could allow a late processed event from an older retry to be considered
+against the active refund operation after the later function replacement. The
+later migration has now been amended to restore both historical/active provider
+ID guards and select the latest refund operation before validating the duplicate
+refund identity.
+
+A regression contract assertion was added to
+`tests/cancellation-refund-workflow-contract.test.mjs`.
+
+Commits:
+- Migration correction: `e2de926f0c15930edbbe74b7067b8c81c209d678`
+- Regression test: `c938dc1ee2d6c29cb0e8f17b8eeb33b8fcf03e89`
+
+CI run for the latest commit: https://github.com/Sujal161723/fixmystay/actions/runs/53278616929
+
+This was a repository-only correction. The production database migration and
+Edge Function were not changed or deployed. Staging replay remains blocked
+until a separate staging project is provisioned and migration history is
+reconciled.
