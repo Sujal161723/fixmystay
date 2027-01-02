@@ -20,12 +20,13 @@ const PARTNER_TABLES = [
 export function RealtimeRefresh() {
   const router = useRouter();
   const pathname = usePathname();
+  const portal = pathname.startsWith("/admin") ? "admin" : pathname.startsWith("/partner") ? "partner" : "public";
 
   useEffect(() => {
     // Public customer browsing does not need a permanent subscription to every
     // operational table. Keep live refreshes inside the authenticated workspaces.
-    const isAdmin = pathname.startsWith("/admin");
-    const isPartner = pathname.startsWith("/partner");
+    const isAdmin = portal === "admin";
+    const isPartner = portal === "partner";
     if (!isAdmin && !isPartner) return;
 
     const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -54,7 +55,7 @@ export function RealtimeRefresh() {
       if (refreshTimer) clearTimeout(refreshTimer);
       void supabase.removeChannel(channel);
     };
-  }, [pathname, router]);
+  }, [portal, router]);
 
   return null;
 }
