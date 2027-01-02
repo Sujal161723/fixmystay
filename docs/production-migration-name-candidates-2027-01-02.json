@@ -7,7 +7,9 @@
     "production_history_rows": 170,
     "candidate_name_matches": 144,
     "repository_unmatched": 23,
-    "production_unmatched": 26
+    "production_unmatched": 26,
+    "repository_unmatched_historical_ambiguous": 6,
+    "repository_unmatched_after_production_head": 17
   },
   "candidate_matches": [
     {
@@ -1164,29 +1166,121 @@
     }
   ],
   "repository_unmatched": [
-    "202612310014_secure_single_super_admin.sql",
-    "202612310018_super_admin_partner_profile_access.sql",
-    "202612310020_validate_hotel_status_booking_hold.sql",
-    "202612310023_allow_razorpay_order_retry_after_failure.sql",
-    "20270101113001_support_ticket_messages.sql",
-    "20270101120001_admin_generate_hotel_payouts.sql",
-    "20270102120000_add_notification_dedupe_key.sql",
-    "20270102130001_fix_commission_invoice_tax_rounding.sql",
-    "20270102140000_harden_commission_credit_note_refund_reconciliation.sql",
-    "20270102150001_guard_stale_failed_refund_webhooks.sql",
-    "20270102160000_ignore_late_webhooks_from_retried_refunds.sql",
-    "20270104000000_distinguish_customer_and_staff_support_replies.sql",
-    "20270104010000_audit_partner_room_inventory_blocks.sql",
-    "20270104020000_harden_razorpayx_payout_result_reconciliation.sql",
-    "20270104030000_add_explicit_failed_payout_transfer_retry.sql",
-    "20270104040000_enable_scoped_realtime_for_support_and_finance.sql",
-    "20270104110000_reopen_refund_recovery_after_payout_reversal.sql",
-    "20270104120000_calculate_payouts_from_actual_refund_ledger.sql",
-    "20270104130000_freeze_approved_payout_amount_snapshot.sql",
-    "20270104140000_validate_razorpayx_payout_webhook_identity.sql",
-    "20270104150000_reassign_refund_recovery_without_mutating_failed_payout.sql",
-    "20270104160000_bind_duplicate_refund_ids_to_original_payment.sql",
-    "20270104170000_prevent_overlapping_hotel_payout_periods.sql"
+    {
+      "repository_file": "202612310014_secure_single_super_admin.sql",
+      "classification": "HISTORICAL_NAME_OR_VERSION_DIVERGENCE_REQUIRES_SQL_REVIEW",
+      "note": "Production ledger contains a semantically similar differently named migration; exact SQL identity is not established."
+    },
+    {
+      "repository_file": "202612310018_super_admin_partner_profile_access.sql",
+      "classification": "HISTORICAL_NAME_OR_VERSION_DIVERGENCE_REQUIRES_SQL_REVIEW",
+      "note": "Production ledger contains a semantically similar differently named migration; exact SQL identity is not established."
+    },
+    {
+      "repository_file": "202612310020_validate_hotel_status_booking_hold.sql",
+      "classification": "HISTORICAL_NAME_OR_VERSION_DIVERGENCE_REQUIRES_SQL_REVIEW",
+      "note": "Production ledger contains a semantically similar differently named migration; exact SQL identity is not established."
+    },
+    {
+      "repository_file": "202612310023_allow_razorpay_order_retry_after_failure.sql",
+      "classification": "HISTORICAL_NAME_OR_VERSION_DIVERGENCE_REQUIRES_SQL_REVIEW",
+      "note": "Production ledger contains a semantically similar differently named migration; exact SQL identity is not established."
+    },
+    {
+      "repository_file": "20270101113001_support_ticket_messages.sql",
+      "classification": "HISTORICAL_NAME_OR_VERSION_DIVERGENCE_REQUIRES_SQL_REVIEW",
+      "note": "Production ledger contains a semantically similar differently named migration; exact SQL identity is not established."
+    },
+    {
+      "repository_file": "20270101120001_admin_generate_hotel_payouts.sql",
+      "classification": "HISTORICAL_NAME_OR_VERSION_DIVERGENCE_REQUIRES_SQL_REVIEW",
+      "note": "Production ledger contains a semantically similar differently named migration; exact SQL identity is not established."
+    },
+    {
+      "repository_file": "20270102120000_add_notification_dedupe_key.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270102130001_fix_commission_invoice_tax_rounding.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270102140000_harden_commission_credit_note_refund_reconciliation.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270102150001_guard_stale_failed_refund_webhooks.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270102160000_ignore_late_webhooks_from_retried_refunds.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104000000_distinguish_customer_and_staff_support_replies.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104010000_audit_partner_room_inventory_blocks.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104020000_harden_razorpayx_payout_result_reconciliation.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104030000_add_explicit_failed_payout_transfer_retry.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104040000_enable_scoped_realtime_for_support_and_finance.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104110000_reopen_refund_recovery_after_payout_reversal.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104120000_calculate_payouts_from_actual_refund_ledger.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104130000_freeze_approved_payout_amount_snapshot.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104140000_validate_razorpayx_payout_webhook_identity.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104150000_reassign_refund_recovery_without_mutating_failed_payout.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104160000_bind_duplicate_refund_ids_to_original_payment.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    },
+    {
+      "repository_file": "20270104170000_prevent_overlapping_hotel_payout_periods.sql",
+      "classification": "NOT_PRESENT_IN_PRODUCTION_MIGRATION_LEDGER_AS_OF_LATEST_RECORDED_VERSION",
+      "note": "Repository version is later than the latest production ledger version; not recorded as applied in the inspected production history."
+    }
   ],
   "production_unmatched": [
     {
@@ -1293,5 +1387,6 @@
       "production_version": "20270101105302",
       "production_name": "fix_partner_amenities_array_aliases"
     }
-  ]
+  ],
+  "caution": "No SQL content equivalence is asserted. Production migration ledger stores version/name, not SQL hashes. Do not replay or mark migrations applied based on this report."
 }
