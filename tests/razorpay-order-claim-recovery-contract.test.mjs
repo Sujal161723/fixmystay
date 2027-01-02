@@ -21,7 +21,7 @@ test("claim recovery UI exposes inspection and separately confirmed safe-release
   assert.match(actions, /run\("inspect"\)/);
   assert.match(actions, /run\("release_if_absent"\)/);
   assert.match(actions, /disabled=\{pending\}/);
-  assert.match(page, /No claim is released until a fresh Razorpay receipt lookup returns no matching order/);
+  assert.match(page, /claim is never released until a fresh Razorpay receipt lookup returns no matching order/);
 });
 
 test("server action verifies Super Admin before invoking the recovery function", () => {
