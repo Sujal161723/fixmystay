@@ -63,3 +63,22 @@ test("ticket assignment must target a global support agent", () => {
   assert.match(customerWorkflowGuardMigration, /ur\.hotel_id is null/);
   assert.match(customerWorkflowGuardMigration, /Assigned user must be a global support agent/);
 });
+
+const atomicSupportAuditMigration = await readFile(new URL("../supabase/migrations/20270104210000_atomic_support_ticket_audit_actions.sql", import.meta.url), "utf8");
+const adminSupportAction = await readFile(new URL("../app/actions/admin-support.ts", import.meta.url), "utf8");
+
+test("support ticket updates and audit entries commit in one database transaction", () => {
+  assert.match(atomicSupportAuditMigration, /admin_update_support_ticket_with_audit/);
+  assert.match(atomicSupportAuditMigration, /update public\.support_tickets/);
+  assert.match(atomicSupportAuditMigration, /insert into public\.admin_audit_logs/);
+  assert.match(atomicSupportAuditMigration, /for update/);
+  assert.match(adminSupportAction, /rpc\("admin_update_support_ticket_with_audit"/);
+  assert.doesNotMatch(adminSupportAction, /from\("admin_audit_logs"\)/);
+});
+
+test("staff support messages and audit entries commit atomically", () => {
+  assert.match(atomicSupportAuditMigration, /admin_add_support_ticket_message_with_audit/);
+  assert.match(atomicSupportAuditMigration, /insert into public\.support_ticket_messages/);
+  assert.match(atomicSupportAuditMigration, /insert into public\.admin_audit_logs/);
+  assert.match(adminSupportAction, /rpc\("admin_add_support_ticket_message_with_audit"/);
+});
