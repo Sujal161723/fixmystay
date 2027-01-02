@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 
 const migration = await readFile(
-  new URL("../supabase/migrations/20270102150000_add_nonnegative_gst_invoice_credit_note_tax_checks.sql", import.meta.url),
+  new URL("../supabase/migrations/20270102150002_add_nonnegative_gst_invoice_credit_note_tax_checks.sql", import.meta.url),
   "utf8",
 );
 
