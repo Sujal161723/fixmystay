@@ -37,7 +37,19 @@ async function signInAndCheckRole(formData: FormData, allowedRoles: string[], de
 }
 
 export async function partnerLogin(formData: FormData) {
-  await signInAndCheckRole(formData, ["hotel_owner", "hotel_staff"], "/partner/dashboard", "/partner/login");
+  const email = value(formData, "email").toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  if (!email || !password) redirect("/partner/login?error=Enter%20your%20email%20and%20password");
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+  if (error || !data.user) redirect("/partner/login?error=Invalid%20email%20or%20password");
+
+  // Partner portal login is allowed for any email-verified account. Hotel-scoped
+  // data and mutations remain protected by owner/staff role checks and RLS.
+  // New partners land on the workspace onboarding screen instead of being
+  // rejected merely because they have not submitted a hotel application yet.
+  redirect("/partner/dashboard");
 }
 
 export async function adminLogin(formData: FormData) {
@@ -92,7 +104,7 @@ export async function partnerSignup(formData: FormData) {
   const supabase = await createClient();
   const { error } = await supabase.auth.signUp({
     email, password,
-    options: { emailRedirectTo: `${origin}/auth/confirm?next=/partner/apply`, data: { display_name: name, phone } },
+    options: { emailRedirectTo: `${origin}/auth/confirm?next=/partner/dashboard`, data: { display_name: name, phone } },
   });
   if (error) redirect("/partner/signup?error=Could%20not%20create%20account.%20Check%20your%20details%20or%20try%20signing%20in.");
   redirect("/auth/check-email?type=partner");

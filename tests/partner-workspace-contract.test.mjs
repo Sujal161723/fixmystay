@@ -187,3 +187,21 @@ test("admin partner tax review exposes GST invoice readiness blockers and audit 
  assert.match(adminTax,/Do not enable invoicing until the legal supplier details/);
  assert.match(adminTax,/Audit history unavailable: \{auditError\.message\}/);
 });
+
+
+test("new verified partner accounts can sign in before a hotel application exists", async () => {
+ const auth = await readFile(new URL("../app/actions/auth.ts", import.meta.url), "utf8");
+ const dashboardPage = await readFile(new URL("../app/partner/dashboard/page.tsx", import.meta.url), "utf8");
+ assert.match(auth, /export async function partnerLogin/);
+ assert.match(auth, /signInWithPassword\(\{ email, password \}\)/);
+ assert.match(auth, /redirect\("\/partner\/dashboard"\)/);
+ assert.doesNotMatch(auth.slice(auth.indexOf("export async function partnerLogin"), auth.indexOf("export async function adminLogin")), /signInAndCheckRole/);
+ assert.match(dashboardPage, /if \(!hotel\) \{/);
+ assert.match(dashboardPage, /hasHotel=\{false\}/);
+ assert.match(dashboardPage, /Start hotel registration/);
+});
+
+test("partner onboarding workspace hides hotel operations until a hotel exists", () => {
+ assert.match(shell, /hasHotel = true/);
+ assert.match(shell, /hasHotel \? groups : groups\.slice\(0, 1\)/);
+});
