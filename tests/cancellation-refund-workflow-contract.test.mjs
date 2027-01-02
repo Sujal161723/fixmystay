@@ -89,3 +89,17 @@ test("late refund webhooks from archived retry attempts cannot affect the active
   assert.match(refundRetryWebhookGuard, /on conflict\(provider_event_id\) do nothing/i);
   assert.match(refundRetryWebhookGuard, /Cumulative refunds exceed the approved refund amount/i);
 });
+
+const duplicateRefundIdentity = await readFile(
+  new URL("supabase/migrations/20270104160000_bind_duplicate_refund_ids_to_original_payment.sql", root),
+  "utf8",
+);
+
+test("duplicate Razorpay refund IDs must match the original refund amount and payment operation", () => {
+  assert.match(duplicateRefundIdentity, /select amount_paise,refund_operation_id,payment_attempt_id/i);
+  assert.match(duplicateRefundIdentity, /v_existing_amount<>p_refund_amount_paise/i);
+  assert.match(duplicateRefundIdentity, /v_existing_operation_id<>v_operation\.id/i);
+  assert.match(duplicateRefundIdentity, /v_existing_attempt_id<>v_attempt\.id/i);
+  assert.match(duplicateRefundIdentity, /already linked to a different amount or payment operation/i);
+  assert.match(duplicateRefundIdentity, /grant execute on function public\.webhook_mark_razorpay_refund_processed\(text,text,bigint,text\) to service_role/i);
+});
