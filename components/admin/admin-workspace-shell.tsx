@@ -48,13 +48,13 @@ export function AdminWorkspaceShell({ active, children }: { active: string; chil
   const pathname = usePathname();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [filter, setFilter] = useState("");
-  const [specMode, setSpecMode] = useState(false);
+  const [specMode, setSpecMode] = useState(false);\n  const [piiMasked, setPiiMasked] = useState(true);
   const visibleGroups = useMemo(() => groups.map(group => ({
     ...group,
     links: group.links.filter(item => !filter || item.label.toLowerCase().includes(filter.toLowerCase())),
   })).filter(group => group.links.length), [filter]);
 
-  return <main className={"admin-console admin-console-v2 admin-reference-shell" + (mobileOpen ? " admin-mobile-open" : "") + (specMode ? " admin-spec-mode" : "")}>
+  return <main className={"admin-console admin-console-v2 admin-reference-shell" + (mobileOpen ? " admin-mobile-open" : "") + (specMode ? " admin-spec-mode" : "") + (piiMasked ? " admin-pii-masked" : "")}>
     <button type="button" className="admin-mobile-backdrop" aria-label="Close navigation" onClick={() => setMobileOpen(false)} />
     <aside className="admin-sidebar">
       <div className="admin-reference-brand-row">
@@ -74,7 +74,7 @@ export function AdminWorkspaceShell({ active, children }: { active: string; chil
     <section className="admin-main">
       <header className="admin-topbar admin-topbar-v2">
         <div className="admin-reference-top-left"><button type="button" className="admin-mobile-menu" aria-label="Open navigation" onClick={() => setMobileOpen(true)}>☰</button><form action="/admin/bookings" method="get" className="admin-global-search"><span>⌕</span><input name="q" aria-label="Search bookings and guests" placeholder="Search bookings, guests or mobile…" /><kbd>Enter</kbd></form></div>
-        <div className="admin-top-actions"><Link className="admin-top-icon" href="/admin/notifications" aria-label="Notifications">♧</Link><button type="button" className={"admin-spec-toggle" + (specMode ? " active" : "")} aria-pressed={specMode} onClick={() => setSpecMode(value => !value)}>⌘ <span>Dev Spec</span></button><span className="admin-date-chip">Today · {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span><div className="admin-user"><span>SA</span><div><strong>Super Admin</strong><small>Platform administrator</small></div></div><form action={signOut}><button className="admin-logout">Sign out</button></form></div>
+        <div className="admin-top-actions"><Link className="admin-top-icon" href="/admin/notifications" aria-label="Notifications">♧</Link><button type="button" className={"admin-spec-toggle" + (piiMasked ? " active" : "")} aria-pressed={piiMasked} onClick={() => setPiiMasked(value => !value)}>◉ <span>{piiMasked ? "PII Masked" : "PII Visible"}</span></button><button type="button" className={"admin-spec-toggle" + (specMode ? " active" : "")} aria-pressed={specMode} onClick={() => setSpecMode(value => !value)}>⌘ <span>Dev Spec</span></button><span className="admin-date-chip">Today · {new Date().toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}</span><div className="admin-user"><span>SA</span><div><strong>Super Admin</strong><small>Platform administrator</small></div></div><form action={signOut}><button className="admin-logout">Sign out</button></form></div>
       </header>
       {specMode && <div className="admin-spec-banner">Developer reference mode is on. Route paths are visible under navigation items.</div>}
       <div className="admin-page admin-page-v2 admin-module-page">{children}</div>
