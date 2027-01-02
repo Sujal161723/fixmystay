@@ -13,6 +13,7 @@ function reply(data: unknown, status = 200) {
 function record(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
 }
+class ProviderRejected extends Error {}
 
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -70,19 +71,17 @@ Deno.serve(async (req: Request) => {
   if (profile.verification_status !== "approved") return reply({ error: "Bank profile must be approved before beneficiary creation." }, 409);
   if (accountNumber.slice(-4) !== profile.account_last4) return reply({ error: "Account number does not match the approved last four digits." }, 400);
   if (profile.razorpayx_fund_account_id) return reply({ created: true, already_exists: true, beneficiary_status: "created" });
-  const staleBefore = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-  if (profile.beneficiary_status === "creating" && profile.updated_at > staleBefore) {
-    return reply({ error: "Beneficiary creation is already in progress. Retry after a short wait." }, 409);
-  }
-  let claimQuery = admin.from("hotel_payout_bank_profiles")
-    .update({ beneficiary_status: "creating", beneficiary_last_error_code: null })
-    .eq("id", profile.id).eq("verification_status", "approved");
+  // A stale "creating" state is ambiguous: the provider may have created the
+  // contact or fund account even if our request timed out. Never reclaim it
+  // automatically, because doing so can create duplicate beneficiaries.
   if (profile.beneficiary_status === "creating") {
-    claimQuery = claimQuery.eq("beneficiary_status", "creating").lt("updated_at", staleBefore);
-  } else {
-    claimQuery = claimQuery.in("beneficiary_status", ["not_created", "failed"]);
+    return reply({ error: "Beneficiary creation has an uncertain provider result. Automatic retry is blocked to prevent duplicates; reconcile the RazorpayX contact/fund account before resetting this state." }, 409);
   }
-  const { data: claimed, error: claimError } = await claimQuery.select("id").maybeSingle();
+  const { data: claimed, error: claimError } = await admin.from("hotel_payout_bank_profiles")
+    .update({ beneficiary_status: "creating", beneficiary_last_error_code: null })
+    .eq("id", profile.id).eq("verification_status", "approved")
+    .in("beneficiary_status", ["not_created", "failed"])
+    .select("id").maybeSingle();
   if (claimError || !claimed) return reply({ error: "Beneficiary creation could not be started; refresh and check status." }, 409);
 
   const headers = {
@@ -105,7 +104,7 @@ Deno.serve(async (req: Request) => {
       });
       const contact = record(await contactResponse.json().catch(() => ({})));
       if (!contactResponse.ok || typeof contact.id !== "string") {
-        throw new Error("RAZORPAYX_CONTACT_CREATE_FAILED");
+        throw new ProviderRejected("RAZORPAYX_CONTACT_CREATE_FAILED");
       }
       contactId = contact.id;
       const { error: saveContactError } = await admin.from("hotel_payout_bank_profiles")
@@ -126,7 +125,7 @@ Deno.serve(async (req: Request) => {
       }),
     });
     const fund = record(await fundResponse.json().catch(() => ({})));
-    if (!fundResponse.ok || typeof fund.id !== "string") throw new Error("RAZORPAYX_FUND_ACCOUNT_CREATE_FAILED");
+    if (!fundResponse.ok || typeof fund.id !== "string") throw new ProviderRejected("RAZORPAYX_FUND_ACCOUNT_CREATE_FAILED");
 
     const { error: saveFundError } = await admin.from("hotel_payout_bank_profiles").update({
       razorpayx_fund_account_id: fund.id,
@@ -138,10 +137,20 @@ Deno.serve(async (req: Request) => {
     return reply({ created: true, beneficiary_status: "created" }, 201);
   } catch (error) {
     const code = error instanceof Error ? error.message : "BENEFICIARY_CREATE_FAILED";
+    // Only an explicit provider rejection is safe to retry. Network failures,
+    // malformed responses, and local persistence failures leave "creating"
+    // locked for reconciliation because the remote side effect may have landed.
+    if (error instanceof ProviderRejected) {
+      await admin.from("hotel_payout_bank_profiles").update({
+        beneficiary_status: "failed",
+        beneficiary_last_error_code: code.slice(0, 80),
+      }).eq("id", profile.id);
+      return reply({ error: "RazorpayX rejected beneficiary creation. Correct the provider issue before retrying." }, 502);
+    }
     await admin.from("hotel_payout_bank_profiles").update({
-      beneficiary_status: "failed",
-      beneficiary_last_error_code: code.slice(0, 80),
-    }).eq("id", profile.id);
-    return reply({ error: code === "CONTACT_EMAIL_REQUIRED" ? "Add a verified email to your sign-in account before creating the beneficiary." : "RazorpayX beneficiary creation failed. Check configuration and retry." }, 502);
+      beneficiary_last_error_code: "RECONCILIATION_REQUIRED",
+    }).eq("id", profile.id).eq("beneficiary_status", "creating");
+    console.error("RazorpayX beneficiary result requires reconciliation:", code);
+    return reply({ error: code === "CONTACT_EMAIL_REQUIRED" ? "Add a verified email, then contact support to safely reset beneficiary creation." : "Provider result is uncertain. Automatic retry is blocked to prevent duplicate beneficiaries; reconcile RazorpayX before retrying." }, 202);
   }
 });
