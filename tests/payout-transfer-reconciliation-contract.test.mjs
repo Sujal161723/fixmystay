@@ -117,3 +117,11 @@ test("initial transfer and retry use the approved amount snapshot and reject mis
   assert.match(payoutAmountSnapshot, /v_previous\.amount_paise<>v_p\.approved_net_payable_paise/i);
   assert.match(payoutAmountSnapshot, /v_p\.approved_net_payable_paise,gen_random_uuid\(\)::text/i);
 });
+
+test("payout booking items cannot be changed after payout approval", () => {
+  assert.match(payoutAmountSnapshot, /guard_hotel_payout_item_mutations/i);
+  assert.match(payoutAmountSnapshot, /before insert or update or delete on public\.hotel_payout_items/i);
+  assert.match(payoutAmountSnapshot, /where id=v_old_payout_id and status='draft'[\s\S]*?for update/i);
+  assert.match(payoutAmountSnapshot, /where id=v_new_payout_id and status='draft'[\s\S]*?for update/i);
+  assert.match(payoutAmountSnapshot, /Booking items of an approved or settled payout are immutable/i);
+});
