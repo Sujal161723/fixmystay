@@ -9,7 +9,10 @@
     "repository_unmatched": 23,
     "production_unmatched": 26,
     "repository_unmatched_historical_ambiguous": 6,
-    "repository_unmatched_after_production_head": 17
+    "repository_unmatched_after_production_head": 17,
+    "historical_repository_renames_verified": 2,
+    "semantic_only_historical_candidates": 4,
+    "production_sql_bodies_retrieved": 0
   },
   "candidate_matches": [
     {
@@ -1388,5 +1391,65 @@
       "production_name": "fix_partner_amenities_array_aliases"
     }
   ],
-  "caution": "No SQL content equivalence is asserted. Production migration ledger stores version/name, not SQL hashes. Do not replay or mark migrations applied based on this report."
+  "caution": "Production migration ledger exposes version/name metadata only in the inspected connector result; no production SQL body or checksum was available. Even identical GitHub file blobs across a repository rename do not prove equivalence to a production migration with a different name/version.",
+  "historical_review": [
+    {
+      "repository_file": "202612310014_secure_single_super_admin.sql",
+      "repository_commit": "2cb024bf02219cf9bc2d5440fbb1d0410b8ce622",
+      "production_candidate": {
+        "version": "20261231173220",
+        "name": "secure_single_super_admin_bootstrap"
+      },
+      "finding": "Source file recovered from GitHub commit. Production SQL body unavailable for comparison; semantic candidate only."
+    },
+    {
+      "repository_file": "202612310018_super_admin_partner_profile_access.sql",
+      "repository_commit": "2cb024bf02219cf9bc2d5440fbb1d0410b8ce622",
+      "production_candidate": {
+        "version": "20261231173753",
+        "name": "super_admin_view_partner_profiles"
+      },
+      "finding": "Source file recovered from GitHub commit. Production SQL body unavailable for comparison; semantic candidate only."
+    },
+    {
+      "repository_file": "202612310020_validate_hotel_status_booking_hold.sql",
+      "repository_commit": "2cb024bf02219cf9bc2d5440fbb1d0410b8ce622",
+      "production_candidate": {
+        "version": "20261231173918",
+        "name": "validate_hotel_status_when_holding_booking"
+      },
+      "finding": "Source file recovered from GitHub commit. Production SQL body unavailable for comparison; semantic candidate only."
+    },
+    {
+      "repository_file": "202612310023_allow_razorpay_order_retry_after_failure.sql",
+      "repository_commit": "2cb024bf02219cf9bc2d5440fbb1d0410b8ce622",
+      "production_candidate": {
+        "version": "20261231174245",
+        "name": "allow_razorpay_order_retry_after_failed_payment"
+      },
+      "finding": "Source file recovered from GitHub commit. Production SQL body unavailable for comparison; semantic candidate only."
+    },
+    {
+      "repository_file": "20270101113001_support_ticket_messages.sql",
+      "previous_repository_file": "20270101113000_support_ticket_messages.sql",
+      "previous_file_commit": "4ce1f6c714634b8dc1fa100910e5cbfeb9fc2511",
+      "production_candidate": {
+        "version": "20270101064412",
+        "name": "support_ticket_messages_and_notes"
+      },
+      "source_blob_sha": "9a48caa29d146aa516b70aacc65f0d9697c0f835",
+      "finding": "Exact repository rename verified: previous and current file blob SHA identical. This proves repository rename only, not equivalence with production SQL."
+    },
+    {
+      "repository_file": "20270101120001_admin_generate_hotel_payouts.sql",
+      "previous_repository_file": "20270101120000_admin_generate_hotel_payouts.sql",
+      "previous_file_commit": "4ce1f6c714634b8dc1fa100910e5cbfeb9fc2511",
+      "production_candidate": {
+        "version": "20270101064542",
+        "name": "admin_generate_hotel_payout_drafts"
+      },
+      "source_blob_sha": "b7dce974eeb65802abb44c7affa7557d1b75f84f",
+      "finding": "Exact repository rename verified: previous and current file blob SHA identical. This proves repository rename only, not equivalence with production SQL."
+    }
+  ]
 }
