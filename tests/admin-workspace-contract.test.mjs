@@ -62,7 +62,6 @@ test("cancellations, reviews and staff use shared shell and retain admin actions
   assert.ok(staff.includes("revokeStaffRole"));
 });
 
-
 test("GST, tax, notifications and platform settings use shared workspace and preserve actions", () => {
   assert.ok(gst.includes('AdminWorkspaceShell active="/admin/gst-reconciliation"'));
   assert.ok(gst.includes("GstReconciliationExport"));
@@ -84,4 +83,18 @@ test("shared admin module styles are responsive", () => {
   assert.match(css, /\.admin-module-kpis/);
   assert.match(css, /\.admin-property-table/);
   assert.match(css, /@media\(max-width:700px\)\{\.admin-module-page/);
+});
+
+test("hotel approval readiness is enforced inside the database RPC", async () => {
+  const migration = await readFile(new URL("../supabase/migrations/20270102063000_enforce_hotel_go_live_checks_in_status_rpc.sql", import.meta.url), "utf8");
+  assert.match(migration, /for update/);
+  assert.match(migration, /role::text = 'super_admin'/);
+  for (const required of ["business_registration", "owner_identity", "address_proof"]) assert.ok(migration.includes(required));
+  assert.match(migration, /newer\.created_at, newer\.id/);
+  assert.match(migration, /room_categories/);
+  assert.match(migration, /room_category_id is not null/);
+  assert.match(migration, /rate_plans/);
+  assert.match(migration, /hotel_photos/);
+  assert.match(migration, /hotel_status_changed/);
+  assert.match(migration, /revoke all on function public\.admin_update_hotel_status\(uuid, text, text\) from public, anon/);
 });
