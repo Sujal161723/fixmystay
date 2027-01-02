@@ -245,3 +245,34 @@ test("admin payout-bank review rejects non-canonical UUIDs and caps reviewer not
   assert.match(adminAction, /const note = String\(formData\.get\("review_note"\) \?\? ""\)\.trim\(\)\.slice\(0,500\)/);
   assert.match(adminAction, /rpc\("admin_review_payout_bank_profile"/);
 });
+
+
+test("admin hotel status and owner transfer require canonical hotel UUIDs", () => {
+  assert.match(adminStatusAction, /!\/\^\[0-9a-f\]\{8\}-\[0-9a-f\]\{4\}-\[1-8\]\[0-9a-f\]\{3\}-\[89ab\]\[0-9a-f\]\{3\}-\[0-9a-f\]\{12\}\$\/i\.test\(hotelId\)/);
+  assert.match(adminStatusAction, /admin_transfer_hotel_owner/);
+});
+
+test("customer booking hold validates hotel, room and rate plan UUIDs before RPC", () => {
+  assert.match(bookingAction, /test\(hotelId\)/);
+  assert.match(bookingAction, /test\(roomId\)/);
+  assert.match(bookingAction, /test\(ratePlanId\)/);
+  assert.match(bookingAction, /customer_create_booking_hold/);
+});
+
+test("partner room inventory blocks validate canonical hotel, room and block UUIDs", () => {
+  assert.equal((partnerAvailabilityAction.match(/\[1-8\]\[0-9a-f\]\{3\}/g) ?? []).length >= 3, true);
+  assert.match(partnerAvailabilityAction, /partner_create_room_inventory_block/);
+  assert.match(partnerAvailabilityAction, /partner_release_room_inventory_block/);
+});
+
+test("partner inventory mutations validate room category, room and booking identifiers", () => {
+  assert.match(partnerInventoryAction, /test\(categoryId\)/);
+  assert.match(partnerInventoryAction, /test\(roomId\)/);
+  assert.match(partnerInventoryAction, /test\(bookingId\)/);
+  assert.match(partnerInventoryAction, /partner_reassign_booking_room/);
+});
+
+test("partner property category selection validates UUID before database lookup or RPC", () => {
+  assert.match(partnerPropertyAction, /test\(categoryId\)/);
+  assert.match(partnerPropertyAction, /partner_update_room_category_amenities/);
+});
