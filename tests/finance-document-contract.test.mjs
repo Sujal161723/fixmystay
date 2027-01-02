@@ -99,6 +99,7 @@ test("refund credit-note issuance serializes per booking and caps cumulative red
   );
   assert.match(migration, /hotel_payout_items[\s\S]*?for update/i);
   assert.match(migration, /v_used\+r\.refund_amount_paise>item\.gross_paise/i);
+  assert.match(migration, /round\(item\.commission_paise::numeric\*\(v_used\+r\.refund_amount_paise\)\/item\.gross_paise\)::bigint-v_taxable_used/i);
   assert.match(migration, /cumulative credit-note taxable reduction exceeds the original invoice taxable value/i);
   assert.match(migration, /v_tax:=round\(v_taxable::numeric\*inv\.gst_rate_bps\/10000\)::bigint/i);
   assert.match(migration, /v_cgst:=v_tax\/2/i);
