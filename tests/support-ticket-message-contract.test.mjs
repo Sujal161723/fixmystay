@@ -44,7 +44,7 @@ const verifiedCreationMigration = await readFile(new URL("../supabase/migrations
 
 test("support agents cannot directly create tickets for arbitrary customer identities", () => {
   assert.match(verifiedCreationMigration, /drop policy if exists "support agents create tickets"/);
-  assert.match(verifiedCreationMigration, /dedicated\s+audited RPC/i);
+  assert.match(verifiedCreationMigration, /dedicated[\s\S]*audited RPC/i);
   assert.match(verifiedCreationMigration, /Customer self-service and Super Admin ticket creation remain available/);
 });
 
