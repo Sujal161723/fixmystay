@@ -103,8 +103,11 @@ Deno.serve(async (req: Request) => {
         }),
       });
       const contact = record(await contactResponse.json().catch(() => ({})));
+      if (!contactResponse.ok && contactResponse.status >= 400 && contactResponse.status < 500) {
+        throw new ProviderRejected("RAZORPAYX_CONTACT_CREATE_REJECTED");
+      }
       if (!contactResponse.ok || typeof contact.id !== "string") {
-        throw new ProviderRejected("RAZORPAYX_CONTACT_CREATE_FAILED");
+        throw new Error("RAZORPAYX_CONTACT_RESULT_UNCERTAIN");
       }
       contactId = contact.id;
       const { error: saveContactError } = await admin.from("hotel_payout_bank_profiles")
@@ -125,7 +128,12 @@ Deno.serve(async (req: Request) => {
       }),
     });
     const fund = record(await fundResponse.json().catch(() => ({})));
-    if (!fundResponse.ok || typeof fund.id !== "string") throw new ProviderRejected("RAZORPAYX_FUND_ACCOUNT_CREATE_FAILED");
+    if (!fundResponse.ok && fundResponse.status >= 400 && fundResponse.status < 500) {
+      throw new ProviderRejected("RAZORPAYX_FUND_ACCOUNT_CREATE_REJECTED");
+    }
+    if (!fundResponse.ok || typeof fund.id !== "string") {
+      throw new Error("RAZORPAYX_FUND_ACCOUNT_RESULT_UNCERTAIN");
+    }
 
     const { error: saveFundError } = await admin.from("hotel_payout_bank_profiles").update({
       razorpayx_fund_account_id: fund.id,
