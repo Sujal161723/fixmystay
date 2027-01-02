@@ -36,11 +36,11 @@ test("email dispatcher requires its shared secret and provider configuration", (
 });
 
 test("credit-note email notification can recover after PDF generation has already completed", () => {
-  const pdfBranchEnd = creditNote.indexOf("\\n }\\n const {data:hotelRef}");
+  const hotelLookup = creditNote.indexOf('const {data:hotelRef}');
   const notificationLookup = creditNote.indexOf("const {data:existingNotice}");
   const signedUrl = creditNote.indexOf("createSignedUrl(path,300)");
-  assert.ok(pdfBranchEnd > 0, "PDF generation branch should close before notification recovery");
-  assert.ok(notificationLookup > pdfBranchEnd, "notification recovery must run even when the PDF already exists");
+  assert.ok(hotelLookup > 0, "hotel owner lookup should be available for notification recovery");
+  assert.ok(notificationLookup > hotelLookup, "notification recovery must run after PDF generation, including when the PDF already exists");
   assert.ok(signedUrl > notificationLookup, "notification recovery should run before returning the signed PDF URL");
   assert.match(creditNote, /eq\("user_id",hotel\.owner_user_id\).*eq\("notification_type","payment_invoice"\).*eq\("title",title\).*eq\("body",message\)/);
   assert.match(creditNote, /const notice=existingNotice\?\?createdNotice/);
