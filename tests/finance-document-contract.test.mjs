@@ -91,3 +91,24 @@ test("commission GST is rounded once before splitting intra-state tax", async ()
   assert.equal(totalTaxPaise, 1);
   assert.equal(cgstPaise + sgstPaise, totalTaxPaise);
 });
+
+test("refund credit-note issuance serializes per booking and caps cumulative reductions", async () => {
+  const migration = await readFile(
+    new URL("../supabase/migrations/20270102140000_harden_commission_credit_note_refund_reconciliation.sql", import.meta.url),
+    "utf8",
+  );
+  assert.match(migration, /hotel_payout_items[\s\S]*?for update/i);
+  assert.match(migration, /v_used\+r\.refund_amount_paise>item\.gross_paise/i);
+  assert.match(migration, /cumulative credit-note taxable reduction exceeds the original invoice taxable value/i);
+  assert.match(migration, /v_tax:=round\(v_taxable::numeric\*inv\.gst_rate_bps\/10000\)::bigint/i);
+  assert.match(migration, /v_cgst:=v_tax\/2/i);
+  assert.match(migration, /v_sgst:=v_tax-v_cgst/i);
+  assert.match(migration, /total_tax_reduction_paise = cgst_reduction_paise \+ sgst_reduction_paise \+ igst_reduction_paise/i);
+  assert.match(migration, /credit_total_paise = taxable_reduction_paise \+ total_tax_reduction_paise/i);
+
+  const totalTaxPaise = Math.round((6 * 1800) / 10000);
+  const cgstPaise = Math.floor(totalTaxPaise / 2);
+  const sgstPaise = totalTaxPaise - cgstPaise;
+  assert.equal(totalTaxPaise, 1);
+  assert.equal(cgstPaise + sgstPaise, totalTaxPaise);
+});
