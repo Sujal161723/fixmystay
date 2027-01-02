@@ -67,7 +67,7 @@ export async function updatePartnerProperty(fd: FormData) {
 export async function updatePartnerAmenities(fd: FormData) {
   const categoryId=val(fd,"room_category_id");
   const amenities=val(fd,"amenities").split(",").map(x=>x.trim()).filter(Boolean).slice(0,30);
-  if(!categoryId) redirect("/partner/dashboard?error=Choose%20a%20room%20category");
+  if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(categoryId)) redirect("/partner/dashboard?error=Choose%20a%20valid%20room%20category");
   const {supabase,hotelId}=await ownerContext();
   const {error}=await supabase.rpc("partner_update_room_category_amenities",{
     p_hotel_id:hotelId,p_category_id:categoryId,p_amenities:amenities,
@@ -80,7 +80,7 @@ export async function uploadPartnerHotelPhoto(fd: FormData) {
   const file=fd.get("photo"), caption=val(fd,"caption"), categoryId=val(fd,"room_category_id");
   if(!(file instanceof File)||file.size===0||file.size>10*1024*1024||!["image/jpeg","image/png","image/webp"].includes(file.type)) redirect("/partner/dashboard?error=Use%20JPG%2C%20PNG%20or%20WebP%20under%2010MB");
   const {supabase,hotelId}=await ownerContext();
-  if(categoryId){const {data,error}=await supabase.from("room_categories").select("id").eq("id",categoryId).eq("hotel_id",hotelId).maybeSingle();if(error||!data) redirect("/partner/dashboard?error=Invalid%20room%20category");}
+  if(categoryId){if(!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(categoryId)) redirect("/partner/dashboard?error=Invalid%20room%20category");const {data,error}=await supabase.from("room_categories").select("id").eq("id",categoryId).eq("hotel_id",hotelId).maybeSingle();if(error||!data) redirect("/partner/dashboard?error=Invalid%20room%20category");}
   const ext=file.type==="image/png"?"png":file.type==="image/webp"?"webp":"jpg";
   const path=hotelId+"/"+randomUUID()+"."+ext;
   const {error:uploadError}=await supabase.storage.from("hotel-photos").upload(path,file,{contentType:file.type,upsert:false});
