@@ -91,3 +91,8 @@ test("atomic support RPCs validate staff roles and restrict execution to authent
   assert.match(atomicSupportAuditMigration, /grant execute on function public\.admin_update_support_ticket_with_audit[^;]+to authenticated/);
   assert.match(atomicSupportAuditMigration, /p_status is null or p_priority is null/);
 });
+
+test("atomic support audit RPCs are owned by postgres", () => {
+  assert.match(atomicSupportAuditMigration, /alter function public\.admin_update_support_ticket_with_audit\(uuid,text,text,uuid\) owner to postgres/i);
+  assert.match(atomicSupportAuditMigration, /alter function public\.admin_add_support_ticket_message_with_audit\(uuid,text,text\) owner to postgres/i);
+});
