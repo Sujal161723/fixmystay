@@ -151,7 +151,7 @@ test("commission invoice only records email queued when an outbox job exists and
 
 test("primary property photo selection is atomic, owner-scoped and audited", async () => {
  const action = await readFile(new URL("../app/actions/partner-property.ts", import.meta.url), "utf8");
- const migration = await readFile(new URL("../supabase/migrations/20270104050000_partner_primary_hotel_photo_atomic.sql", import.meta.url), "utf8");
+ const migration = await readFile(new URL("../supabase/migrations/20270102061627_partner_primary_hotel_photo_atomic.sql", import.meta.url), "utf8");
  assert.match(action,/rpc\("partner_set_primary_hotel_photo"/);
  assert.doesNotMatch(action,/update\(\{is_primary:false\}\)/);
  assert.doesNotMatch(action,/update\(\{is_primary:true\}\)/);
