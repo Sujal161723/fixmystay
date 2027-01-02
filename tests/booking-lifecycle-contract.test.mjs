@@ -90,3 +90,16 @@ test("approved late-capture refund validates payment ID, idempotency key and amo
   assert.match(razorpayFunction, /Approved late refund details are invalid/);
   assert.match(razorpayFunction, /recovery_type: "late_capture"/);
 });
+
+
+test("payment edge routes normalize JSON arrays and null bodies before accessing request fields", () => {
+  assert.equal((razorpayFunction.match(/body = asRecord\(await req\.json\(\)\)/g) ?? []).length, 5);
+  assert.match(razorpayFunction, /function asRecord\(value: unknown\)/);
+});
+
+test("payment verification keeps strict Razorpay order, payment and signature formats", () => {
+  assert.match(razorpayFunction, /\^order_\[A-Za-z0-9\]\+\$/);
+  assert.match(razorpayFunction, /\^pay_\[A-Za-z0-9\]\+\$/);
+  assert.match(razorpayFunction, /\^\[a-f0-9\]\{64\}\$/i);
+  assert.match(razorpayFunction, /customer_can_verify_razorpay_order/);
+});
