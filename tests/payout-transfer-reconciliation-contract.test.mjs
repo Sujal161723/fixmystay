@@ -125,3 +125,35 @@ test("payout booking items cannot be changed after payout approval", () => {
   assert.match(payoutAmountSnapshot, /where id=v_new_payout_id and status='draft'[\s\S]*?for update/i);
   assert.match(payoutAmountSnapshot, /Booking items of an approved or settled payout are immutable/i);
 });
+
+const payoutWebhookIdentity = await readFile(
+  new URL("supabase/migrations/20270104140000_validate_razorpayx_payout_webhook_identity.sql", root),
+  "utf8",
+);
+const payoutWebhookEdge = await readFile(
+  new URL("supabase/functions/razorpayx-payout-webhook/index.ts", root),
+  "utf8",
+);
+
+test("RazorpayX webhook must match immutable reference and provider payout identity", () => {
+  assert.match(payoutWebhookIdentity, /where reference_id=v_reference_id/i);
+  assert.match(payoutWebhookIdentity, /where provider_payout_id=v_provider_id/i);
+  assert.match(payoutWebhookIdentity, /Provider payout ID mismatch/i);
+  assert.match(payoutWebhookIdentity, /Merchant reference mismatch/i);
+});
+
+test("RazorpayX webhook validates amount, currency and beneficiary before settlement", () => {
+  assert.match(payoutWebhookIdentity, /v_amount<>v_op\.amount_paise/i);
+  assert.match(payoutWebhookIdentity, /v_currency<>upper\(v_op\.currency\)/i);
+  assert.match(payoutWebhookIdentity, /v_fund_account_id<>v_op\.fund_account_id/i);
+  assert.match(payoutWebhookIdentity, /amount missing or does not match transfer snapshot/i);
+  assert.match(payoutWebhookEdge, /"amount", "currency", "fund_account_id"/);
+});
+
+test("RazorpayX webhook retains event idempotency and ignores stale state regressions", () => {
+  assert.match(payoutWebhookIdentity, /on conflict\(event_id\) do nothing/i);
+  assert.match(payoutWebhookIdentity, /v_existing_status not in \('unmatched','rejected','received'\)/i);
+  assert.match(payoutWebhookIdentity, /v_op\.status='reversed'/i);
+  assert.match(payoutWebhookIdentity, /v_op\.status='processed'/i);
+  assert.match(payoutWebhookIdentity, /'stale_ignored'/i);
+});
