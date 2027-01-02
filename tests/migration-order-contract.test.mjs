@@ -51,7 +51,7 @@ test("contract tests reference migration filenames that exist in the repository"
   const testFiles = (await readdir(testDir)).filter((name) => name.endsWith(".mjs"));
   for (const testFile of testFiles) {
     const source = await readFile(new URL(testFile, testDir), "utf8");
-    for (const match of source.matchAll(/supabase\\/migrations\\/([A-Za-z0-9_.-]+\\.sql)/g)) {
+    for (const match of source.matchAll(/supabase\/migrations\/([A-Za-z0-9_.-]+\.sql)/g)) {
       assert.ok(names.includes(match[1]), `${testFile} references missing migration ${match[1]}`);
     }
   }
